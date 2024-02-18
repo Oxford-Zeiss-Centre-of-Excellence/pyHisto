@@ -1,0 +1,6 @@
+aicsimageio
+aicspylibczi
+setuptools
+tqdm
+matplotlib
+pyvips
