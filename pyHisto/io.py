@@ -36,7 +36,7 @@ def read_tile(args):
         "image_tile":image_tile
         }
 
-def czi_read(path,scene=0):
+def czi_read(path,scene=0, skip=1):
     image = aicspylibczi.CziFile(pathlib.Path(path))
 
     assert len(image.get_dims_shape()) > scene, "Provided scene number larger than number of scene in the file"
@@ -54,8 +54,7 @@ def czi_read(path,scene=0):
         data_to_process.append((path, m, scene, {"x":bbox.x, "y":bbox.y, "w":bbox.w, "h":bbox.h}, np.min(x_), np.min(y_)))
 
     with multiprocessing.Pool(multiprocessing.cpu_count()) as pool:
-        SKIP=1 # for debug only, otherwise set to 1
-        results = list(tqdm(pool.imap(read_tile, data_to_process[::SKIP]), total=len(tle_bboxes), desc="Reading tiles"))
+        results = list(tqdm(pool.imap(read_tile, data_to_process[::skip]), total=int(len(tle_bboxes)//skip), desc="Reading tiles"))
 
     for res in tqdm(results,desc="Merging"):
         image_np[res["x_start"]:res["x_end"],res["y_start"]:res["y_end"],:] = res["image_tile"]

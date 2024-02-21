@@ -3,4 +3,6 @@ aicspylibczi
 setuptools
 tqdm
 matplotlib
+matplotlib-scalebar
 pyvips
+histomicstk --find-links https://girder.github.io/large_image_wheels
