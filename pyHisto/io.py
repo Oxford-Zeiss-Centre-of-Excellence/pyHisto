@@ -1,6 +1,7 @@
 import os
 from aicsimageio import AICSImage, types
 import aicspylibczi
+# from pylibCZIrw import czi as pyczi
 import pathlib
 import numpy as np
 import pyvips
@@ -12,21 +13,40 @@ from multiprocessing import Pool
 from tqdm import tqdm
 
 def read_tile(args):
-    path, m, scene, bbox, x_offset, y_offset = args
-    image = aicspylibczi.CziFile(pathlib.Path(path))
+    path, channel, m, scene, bbox, x_offset, y_offset = args
 
-    tile = image.read_mosaic((
-        image.get_mosaic_tile_bounding_box(M=m,S=scene).x, 
-        image.get_mosaic_tile_bounding_box(M=m,S=scene).y, 
-        image.get_mosaic_tile_bounding_box(M=m,S=scene).w, 
-        image.get_mosaic_tile_bounding_box(M=m,S=scene).h
-    ), C=0)
+    image = aicspylibczi.CziFile(pathlib.Path(path))
+    chs = image.get_dims_shape()[0]["C"][1]
+
+    if channel == -1:
+        tile = []
+        for c in range(chs):
+            try:
+                tile.append(image.read_mosaic((
+                    image.get_mosaic_tile_bounding_box(M=m,S=scene, C=c).x, 
+                    image.get_mosaic_tile_bounding_box(M=m,S=scene, C=c).y, 
+                    image.get_mosaic_tile_bounding_box(M=m,S=scene, C=c).w, 
+                    image.get_mosaic_tile_bounding_box(M=m,S=scene, C=c).h
+                ),C=c))
+            except Exception as e:
+                print("error:", e)
+                tqdm.write("Scene: {}, Tile: {}, Channel: {}".format(str(scene),str(m), str(c)))
+                return
+        tile = np.concatenate(tile,axis=0)
+    else:
+        tile =image.read_mosaic((
+                image.get_mosaic_tile_bounding_box(M=m,S=scene, C=channel).x, 
+                image.get_mosaic_tile_bounding_box(M=m,S=scene, C=channel).y, 
+                image.get_mosaic_tile_bounding_box(M=m,S=scene, C=channel).w, 
+                image.get_mosaic_tile_bounding_box(M=m,S=scene, C=channel).h
+            ),C=channel)
 
     x_start =  bbox["x"]-x_offset
     x_end = x_start+bbox["w"]
     y_start = bbox["y"]-y_offset
     y_end = y_start+bbox["h"]
-    image_tile = np.transpose(tile[0,:,:,:],(1,0,2)).astype(np.uint16)
+    # image_tile = np.transpose(tile[0,:,:,:],(1,0,2)).astype(np.uint16)
+    image_tile = np.transpose(tile).astype(np.uint16)
 
     return {
         "x_start":x_start,
@@ -36,22 +56,31 @@ def read_tile(args):
         "image_tile":image_tile
         }
 
-def czi_read(path,scene=0, skip=1):
+def czi_read(path,channel=-1,scene=0, skip=1):
+    '''
+    channel=-1 will take all channels, otherwise return a single channel result with 2D+1C size array
+    '''
+
     image = aicspylibczi.CziFile(pathlib.Path(path))
 
     assert len(image.get_dims_shape()) > scene, "Provided scene number larger than number of scene in the file"
 
-    image_np = np.zeros((image.get_mosaic_scene_bounding_box(scene).w, image.get_mosaic_scene_bounding_box(scene).h,3), dtype=np.uint16)
+    chs = image.get_dims_shape()[0]["C"][1]
+    if channel == -1:
+        image_np = np.zeros((image.get_mosaic_scene_bounding_box(scene).w, image.get_mosaic_scene_bounding_box(scene).h,chs), dtype=np.uint16)
+    else:
+        image_np = np.zeros((image.get_mosaic_scene_bounding_box(scene).w, image.get_mosaic_scene_bounding_box(scene).h,1), dtype=np.uint16)
     print("image size (px):",image_np.shape)
-    tle_bboxes = image.get_all_mosaic_tile_bounding_boxes(S=scene)
 
-    x_ = [bbox.x for bbox in tle_bboxes.values()]
-    y_ = [bbox.y for bbox in tle_bboxes.values()]
+    tle_bboxes = list(image.get_all_mosaic_tile_bounding_boxes(S=scene).values())[:chs]
+
+    x_ = [bbox.x for bbox in tle_bboxes]
+    y_ = [bbox.y for bbox in tle_bboxes]
 
     # prepare process regions
     data_to_process = []
-    for m, bbox in tqdm(enumerate(tle_bboxes.values()),desc="Preparing tile bounds",total=len(tle_bboxes)):
-        data_to_process.append((path, m, scene, {"x":bbox.x, "y":bbox.y, "w":bbox.w, "h":bbox.h}, np.min(x_), np.min(y_)))
+    for m, bbox in tqdm(enumerate(tle_bboxes),desc="Preparing tile bounds",total=len(tle_bboxes)):
+        data_to_process.append((path, channel, m, scene, {"x":bbox.x, "y":bbox.y, "w":bbox.w, "h":bbox.h}, np.min(x_), np.min(y_)))
 
     with multiprocessing.Pool(multiprocessing.cpu_count()) as pool:
         results = list(tqdm(pool.imap(read_tile, data_to_process[::skip]), total=int(len(tle_bboxes)//skip), desc="Reading tiles"))
@@ -140,3 +169,14 @@ def pyramidal_ome_tiff_write(image, path, resX=1.0, resY=1.0, units="µm", tile_
         subifd=True,
         bigtiff=True
         )
+    
+def czi_dask_read(path,scene=0,order=None):
+    '''
+    Wrapper function for AICSImageIO dask reader, returns out-of-memory dask array
+    '''
+    img_aics.set_scene(scene)
+    if order is not None:
+        img_dask = img_aics.get_image_dask_data(order)
+        return img_dask
+    else:
+        return img_aics.dask_data
