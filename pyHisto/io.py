@@ -65,7 +65,11 @@ def czi_read(path,channel=-1,scene=0, skip=1):
 
     assert len(image.get_dims_shape()) > scene, "Provided scene number larger than number of scene in the file"
 
-    chs = image.get_dims_shape()[0]["C"][1]
+    if "A" in image.get_dims_shape()[0]:
+        chs = image.get_dims_shape()[0]["A"][1]
+    else:
+        chs = image.get_dims_shape()[0]["C"][1]
+    
     if channel == -1:
         image_np = np.zeros((image.get_mosaic_scene_bounding_box(scene).w, image.get_mosaic_scene_bounding_box(scene).h,chs), dtype=np.uint16)
     else:
