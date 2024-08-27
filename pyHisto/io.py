@@ -91,7 +91,10 @@ def czi_read(path,channel=-1,scene=0, skip=1):
     print("image size (px):",image_np.shape)
 
     tle_bboxes = list(image.get_all_mosaic_tile_bounding_boxes(S=scene).values())
-    tiles = len(tle_bboxes)//chs
+    if ch_dim == "C":
+        tiles = len(tle_bboxes)//chs
+    else:
+        tiles = len(tle_bboxes)
     tle_bboxes = tle_bboxes[0:tiles] # may need to multiply by scene id, to be tested
 
     x_ = [bbox.x for bbox in tle_bboxes]
