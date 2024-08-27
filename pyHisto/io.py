@@ -68,7 +68,7 @@ def read_tile(args):
         "image_tile":image_tile
         }
 
-def czi_read(path,channel=-1,scene=0, skip=1, ch_dim="C"):
+def czi_read(path,channel=-1,scene=0, skip=1):
     '''
     channel=-1 will take all channels, otherwise return a single channel result with 2D+1C size array
     '''
@@ -76,6 +76,11 @@ def czi_read(path,channel=-1,scene=0, skip=1, ch_dim="C"):
     image = aicspylibczi.CziFile(pathlib.Path(path))
 
     assert len(image.get_dims_shape()) > scene, "Provided scene number larger than number of scene in the file"
+
+    if "A" in image.dims:
+        ch_dim = "A"
+    else:
+        ch_dim = "C"
 
     chs = image.get_dims_shape()[0][ch_dim][1]
     
