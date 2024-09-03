@@ -4,6 +4,12 @@ from scipy import ndimage
 from tqdm import tqdm
 from skimage.transform import resize
 from skimage.filters import threshold_multiotsu
+import geopandas as gpd
+import rasterio
+from rasterio import features
+from affine import Affine
+from shapely.affinity import scale,rotate,affine_transform
+from shapely.geometry import mapping, shape, MultiPolygon, MultiLineString, Polygon, LineString, Point, GeometryCollection
 
 def tiled_resize(image, target_size=None, out_tile_size=2048,anti_aliasing=True, verbose=False):
     # Calculate the new dimensions
@@ -104,6 +110,23 @@ def get_tissue_mask(image,subsample=-1,background_offset=0.1,verbose=True, closi
     tissue_mask = tiled_resize(tissue_mask.astype(bool), image.shape[0:2],anti_aliasing=False,verbose=False)
 
     return tissue_mask.astype(np.uint8)
+
+def get_tissue_mask_geojson(gdf, image_shape, scaling_factor=1.0):
+    gdf['geometry'] = gdf['geometry'].apply(lambda geom: affine_transform(geom, [0, 1*scaling_factor, 1*scaling_factor, 0, 0, 0]))
+
+    # Create an empty image (all zeros)
+    tissue_mask = np.zeros(image_shape, dtype=np.uint8)
+    
+    # Rasterize the geometries to the mask
+    shapes = ((geom, 1) for geom in gdf.geometry)
+    tissue_mask = features.rasterize(shapes=shapes, out_shape=image_shape, fill=0)
+
+    return tissue_mask.astype(np.uint8)
+
+def get_tissue_mask_geojson_from_file(path, image_shape, scaling_factor=1.0):
+    gdf = gpd.read_file(path)
+    tissue_mask = get_tissue_mask_geojson(gdf,image_shape, scaling_factor)
+    return tissue_mask
 
 def get_tissue_mask_multiotsu(image, subsample=-1, closing=None, fill_holes=5 ,dilate=None, erode=None,otsu_classes=3,otsu_level=1,verbose=True):
     if verbose:

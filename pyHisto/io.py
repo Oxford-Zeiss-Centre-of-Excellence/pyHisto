@@ -114,6 +114,31 @@ def czi_read(path,channel=-1,scene=0, skip=1):
 
     return image_np
 
+def tiff_read(path,channel=-1,scene=0, skip=1):
+    '''
+    channel=-1 will take all channels, otherwise return a single channel result with 2D+1C size array
+    '''
+
+    image = AICSImage(path)
+    image.set_scene(scene)
+
+    # TODO: handle channel selection
+    if "S" in image.dims.order and image.dims["S"][0] > 1:
+        image_lazy = image.get_image_dask_data("CXYS")
+    else:
+        image_lazy = image.get_image_dask_data("CXY")
+    image_np = image_lazy.compute()
+    
+    if "S" in image.dims.order and image.dims["S"][0] > 1:
+        image_np = image_np[0]
+    else:
+        if channel != -1:
+            image_np = [channel,...]
+        else:
+            image_np = np.transpose(image_np,axes=(1,2,0))
+
+    return image_np
+
 def get_czi_physical_pixel_size(path):
     image = AICSImage(path)
     return image.physical_pixel_sizes
