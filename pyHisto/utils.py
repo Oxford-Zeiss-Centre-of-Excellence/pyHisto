@@ -56,10 +56,13 @@ def tiled_resize(image, target_size=None, out_tile_size=2048,anti_aliasing=True,
             # Crop, resize, and paste the region onto the new image
             region = image[original_left:original_right, original_lower:original_upper]
             
-            # TODO: provide option for parallel processing, remind to consider memory consumption
-            region = resize(region, (right-left,upper-lower), anti_aliasing=anti_aliasing)
+            if not (0 in region.shape): # check if the input region size is valid
+                # TODO: provide option for parallel processing, remind to consider memory consumption
+                region = resize(region, (right-left,upper-lower), anti_aliasing=anti_aliasing)
 
-            new_image[left:right, lower:upper] = region
+                new_image[left:right, lower:upper] = region
+            else:
+                pass
             pbar.update(1)
 
     return new_image
@@ -107,6 +110,7 @@ def get_tissue_mask(image,subsample=-1,background_offset=0.1,verbose=True, closi
     # tissue_mask = resize(tissue_mask_subsampled.astype(bool), psr_image.shape,anti_aliasing=False)
     if verbose:
         print("Upsizing filled tissue mask to full scale...")
+
     tissue_mask = tiled_resize(tissue_mask.astype(bool), image.shape[0:2],anti_aliasing=False,verbose=False)
 
     return tissue_mask.astype(np.uint8)
