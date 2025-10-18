@@ -1,6 +1,7 @@
 import os
-from aicsimageio import AICSImage, types
-import aicspylibczi
+import warnings
+
+from bioio import BioImage
 # from pylibCZIrw import czi as pyczi
 import pathlib
 import numpy as np
@@ -12,50 +13,122 @@ from multiprocessing import Pool
 
 from tqdm import tqdm
 
+
+def _detect_channel_dimension(image):
+    """Return the dimension character that represents channels or samples."""
+
+    dims_order = getattr(getattr(image, "dims", None), "order", "")
+    if "C" in dims_order:
+        return "C"
+    if "S" in dims_order:
+        return "S"
+    return None
+
+
+def _prepare_dimension_selection(image, keep_dims, overrides=None):
+    """Build kwargs for `get_image_dask_data` selecting index 0 for unused dims."""
+
+    selection = {} if overrides is None else dict(overrides)
+    dims = getattr(image, "dims", None)
+
+    if dims is None:
+        return selection
+
+    keep = set(keep_dims)
+    for dim, size in dims.items():
+        if dim in keep or dim in selection:
+            continue
+
+        if size > 1:
+            warnings.warn(
+                f"Dimension '{dim}' has size {size}; defaulting to index 0.",
+                RuntimeWarning,
+                stacklevel=3,
+            )
+
+        selection[dim] = 0
+
+    return selection
+
+
+def _read_image_xyc(image, channel):
+    """Read image data ensuring the returned array is shaped X x Y x C."""
+
+    channel_dim = _detect_channel_dimension(image)
+
+    if channel_dim == "C":
+        if channel == -1:
+            dims = "XYC"
+            kwargs = _prepare_dimension_selection(image, dims)
+            data = image.get_image_dask_data(dims, **kwargs).compute()
+        else:
+            dims = "XY"
+            kwargs = _prepare_dimension_selection(image, dims, overrides={"C": channel})
+            data = image.get_image_dask_data(dims, **kwargs).compute()[..., np.newaxis]
+
+    elif channel_dim == "S":
+        if channel == -1:
+            dims = "XYS"
+            kwargs = _prepare_dimension_selection(image, dims)
+            data = image.get_image_dask_data(dims, **kwargs).compute()
+        else:
+            dims = "XY"
+            overrides = {"S": channel}
+            kwargs = _prepare_dimension_selection(image, dims, overrides=overrides)
+            data = image.get_image_dask_data(dims, **kwargs).compute()[..., np.newaxis]
+
+    else:
+        dims = "XY"
+        kwargs = _prepare_dimension_selection(image, dims)
+        data = image.get_image_dask_data(dims, **kwargs).compute()[..., np.newaxis]
+
+    return data
+
 def read_tile(args):
     path, channel, m, scene, bbox, x_offset, y_offset, ch_dim = args
 
-    image = aicspylibczi.CziFile(pathlib.Path(path))
+    # Use BioImage to read individual mosaic tiles
+    # Note: For complex mosaic operations, BioImage can read tiles via M dimension
+    image = BioImage(path, reconstruct_mosaic=False)
 
+    # Get tile data using BioImage's mosaic tile access
+    # BioImage uses M dimension for mosaic tiles
     if ch_dim == "C":
-        chs = image.get_dims_shape()[0]["C"][1]
+        # Get number of channels from the image
+        if "C" in image.dims:
+            chs = image.dims.C
 
         if channel == -1:
-            tile = []
-            for c in range(chs):
-                try:
-                    tile.append(image.read_mosaic((
-                        image.get_mosaic_tile_bounding_box(M=m,S=scene, C=c).x, 
-                        image.get_mosaic_tile_bounding_box(M=m,S=scene, C=c).y, 
-                        image.get_mosaic_tile_bounding_box(M=m,S=scene, C=c).w, 
-                        image.get_mosaic_tile_bounding_box(M=m,S=scene, C=c).h
-                    ),C=c))
-                except Exception as e:
-                    print("error:", e)
-                    tqdm.write("Scene: {}, Tile: {}, Channel: {}".format(str(scene),str(m), str(c)))
-                    return
-            tile = np.concatenate(tile,axis=0)
+            # Read all channels for this tile
+            try:
+                # Get tile data: M=m for the mosaic tile index
+                tile_data = image.get_image_dask_data("CYX", M=m, S=scene).compute()
+                image_tile = np.transpose(tile_data, (1, 2, 0)).astype(np.uint16)
+            except Exception as e:
+                print("error:", e)
+                tqdm.write("Scene: {}, Tile: {}, Channel: all".format(str(scene), str(m)))
+                return
         else:
-            tile = image.read_mosaic((
-                    image.get_mosaic_tile_bounding_box(M=m,S=scene, C=channel).x, 
-                    image.get_mosaic_tile_bounding_box(M=m,S=scene, C=channel).y, 
-                    image.get_mosaic_tile_bounding_box(M=m,S=scene, C=channel).w, 
-                    image.get_mosaic_tile_bounding_box(M=m,S=scene, C=channel).h
-                ),C=channel)
-
-        image_tile = np.transpose(tile).astype(np.uint16)
+            # Read single channel for this tile
+            try:
+                tile_data = image.get_image_dask_data("YX", M=m, S=scene, C=channel).compute()
+                image_tile = tile_data[..., np.newaxis].astype(np.uint16)
+            except Exception as e:
+                print("error:", e)
+                tqdm.write("Scene: {}, Tile: {}, Channel: {}".format(str(scene), str(m), str(channel)))
+                return
     elif ch_dim == "A":
-        # read RGB type pixel
-        tile = image.read_mosaic((
-                    image.get_mosaic_tile_bounding_box(M=m,S=scene, C=0).x, 
-                    image.get_mosaic_tile_bounding_box(M=m,S=scene, C=0).y, 
-                    image.get_mosaic_tile_bounding_box(M=m,S=scene, C=0).w, 
-                    image.get_mosaic_tile_bounding_box(M=m,S=scene, C=0).h
-                ),C=0)
+        # read RGB type pixel (samples dimension)
+        try:
+            # For RGB images, channels are in the samples dimension
+            tile_data = image.get_image_dask_data("YXS", M=m, S=scene).compute()
+            image_tile = tile_data.astype(np.uint16)
+        except Exception as e:
+            print("error:", e)
+            tqdm.write("Scene: {}, Tile: {}".format(str(scene), str(m)))
+            return
 
-        image_tile = np.transpose(tile[0,:,:,:],(1,0,2)).astype(np.uint16)
-        
-    x_start =  bbox["x"]-x_offset
+    x_start = bbox["x"]-x_offset
     x_end = x_start+bbox["w"]
     y_start = bbox["y"]-y_offset
     y_end = y_start+bbox["h"]
@@ -73,74 +146,66 @@ def czi_read(path,channel=-1,scene=0, skip=1):
     channel=-1 will take all channels, otherwise return a single channel result with 2D+1C size array
     '''
 
-    image = aicspylibczi.CziFile(pathlib.Path(path))
+    # Try mosaic reconstruction first (more robust for CZI files with complex structure)
+    try:
+        image_reconstructed = BioImage(path, reconstruct_mosaic=True)
 
-    assert len(image.get_dims_shape()) > scene, "Provided scene number larger than number of scene in the file"
+        # Validate scene index using scenes list instead of dims
+        if hasattr(image_reconstructed, 'scenes') and len(image_reconstructed.scenes) > 0:
+            if scene >= len(image_reconstructed.scenes):
+                raise AssertionError("Provided scene number larger than number of scenes in the file")
 
-    if "A" in image.dims:
-        ch_dim = "A"
-    else:
-        ch_dim = "C"
+        image_reconstructed.set_scene(scene)
 
-    chs = image.get_dims_shape()[0][ch_dim][1]
-    
-    if channel == -1:
-        image_np = np.zeros((image.get_mosaic_scene_bounding_box(scene).w, image.get_mosaic_scene_bounding_box(scene).h,chs), dtype=np.uint16)
-    else:
-        image_np = np.zeros((image.get_mosaic_scene_bounding_box(scene).w, image.get_mosaic_scene_bounding_box(scene).h,1), dtype=np.uint16)
-    print("image size (px):",image_np.shape)
+        output_data = _read_image_xyc(image_reconstructed, channel)
 
-    tle_bboxes = list(image.get_all_mosaic_tile_bounding_boxes(S=scene).values())
-    if ch_dim == "C":
-        tiles = len(tle_bboxes)//chs
-    else:
-        tiles = len(tle_bboxes)
-    tle_bboxes = tle_bboxes[0:tiles] # may need to multiply by scene id, to be tested
+        print("image size (px):", output_data.shape)
+        return output_data.astype(np.uint16)
 
-    x_ = [bbox.x for bbox in tle_bboxes]
-    y_ = [bbox.y for bbox in tle_bboxes]
+    except Exception as e:
+        print(f"Mosaic reconstruction failed: {e}")
+        print("Attempting non-mosaic read...")
 
-    # prepare process regions
-    data_to_process = []
-    for m, bbox in tqdm(enumerate(tle_bboxes),desc="Preparing tile bounds",total=len(tle_bboxes)):
-        data_to_process.append((path, channel, m, scene, {"x":bbox.x, "y":bbox.y, "w":bbox.w, "h":bbox.h}, np.min(x_), np.min(y_),ch_dim))
+        # Fallback: simple read without mosaic reconstruction
+        try:
+            image = BioImage(path, reconstruct_mosaic=False)
+            image.set_scene(scene)
 
-    with multiprocessing.Pool(multiprocessing.cpu_count()) as pool:
-        results = list(tqdm(pool.imap(read_tile, data_to_process[::skip]), total=int(len(tle_bboxes)//skip), desc="Reading tiles"))
+            image_data = _read_image_xyc(image, channel)
 
-    for res in tqdm(results,desc="Merging"):
-        image_np[res["x_start"]:res["x_end"],res["y_start"]:res["y_end"],:] = res["image_tile"]
-        del res
-
-    return image_np
+            print("image size (px):", image_data.shape)
+            return image_data.astype(np.uint16)
+        except Exception as e2:
+            print(f"Non-mosaic read also failed: {e2}")
+            raise
 
 def tiff_read(path,channel=-1,scene=0, skip=1):
     '''
     channel=-1 will take all channels, otherwise return a single channel result with 2D+1C size array
     '''
 
-    image = AICSImage(path)
+    image = BioImage(path)
     image.set_scene(scene)
 
     # TODO: handle channel selection
-    if "S" in image.dims.order and image.dims["S"][0] > 1:
+    if "S" in image.dims.order and image.dims.S > 1:
         image_lazy = image.get_image_dask_data("CXYS")
     else:
         image_lazy = image.get_image_dask_data("CXY")
     image_np = image_lazy.compute()
-    
-    if "S" in image.dims.order and image.dims["S"][0] > 1:
+
+    if "S" in image.dims.order and image.dims.S > 1:
         image_np = image_np[0]
     else:
         if channel != -1:
-            image_np = [channel,...]
+            image_np = image_np[channel,...]
         else:
             image_np = np.transpose(image_np,axes=(1,2,0))
 
     return image_np
 
 def get_czi_physical_pixel_size(path):
-    image = AICSImage(path)
+    image = BioImage(path)
     return image.physical_pixel_sizes
 
 def pyramidal_ome_tiff_write(image, path, resX=1.0, resY=1.0, units="µm", tile_size=2048, channel_colors=None):
@@ -220,11 +285,12 @@ def pyramidal_ome_tiff_write(image, path, resX=1.0, resY=1.0, units="µm", tile_
     
 def czi_dask_read(path,scene=0,order=None):
     '''
-    Wrapper function for AICSImageIO dask reader, returns out-of-memory dask array
+    Wrapper function for BioImage dask reader, returns out-of-memory dask array
     '''
-    img_aics.set_scene(scene)
+    img_bio = BioImage(path)
+    img_bio.set_scene(scene)
     if order is not None:
-        img_dask = img_aics.get_image_dask_data(order)
+        img_dask = img_bio.get_image_dask_data(order)
         return img_dask
     else:
-        return img_aics.dask_data
+        return img_bio.dask_data

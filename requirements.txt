@@ -1,8 +1,10 @@
-aicsimageio
-aicspylibczi
+bioio
+bioio-czi
+bioio-ome-tiff
 setuptools
 tqdm
 matplotlib
 matplotlib-scalebar
-pyvips
-histomicstk --find-links https://girder.github.io/large_image_wheels
+pyvips[binary]
+# --find-links https://girder.github.io/large_image_wheels
+# histomicstk

@@ -1,0 +1,54 @@
+[build-system]
+requires = ["setuptools>=70", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pyHisto"
+version = "1.0.0"
+description = "Utilities for processing large whole-slide histology images."
+readme = {file = "README.md", content-type = "text/markdown"}
+requires-python = ">=3.9"
+# TODO: add an explicit license expression or reference once chosen.
+authors = [{name = "Oxford-Zeiss Centre of Excellence"}]
+keywords = ["histology", "whole-slide-imaging", "digital-pathology"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Topic :: Scientific/Engineering :: Image Processing",
+    "Programming Language :: Python",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+]
+dependencies = [
+    "affine",
+    "bioio",
+    "bioio-czi",
+    "bioio-ome-tiff",
+    "geopandas",
+    "histomicstk",
+    "matplotlib",
+    "matplotlib-scalebar",
+    "numpy",
+    "ome-types",
+    "pyvips",
+    "rasterio",
+    "scikit-image",
+    "scipy",
+    "shapely",
+    "tqdm",
+]
+
+[project.urls]
+Homepage = "https://github.com/Oxford-Zeiss-Centre-of-Excellence/pyHisto"
+Repository = "https://github.com/Oxford-Zeiss-Centre-of-Excellence/pyHisto"
+Issues = "https://github.com/Oxford-Zeiss-Centre-of-Excellence/pyHisto/issues"
+
+[project.scripts]
+histo = "pyHisto.main:main"
+
+[tool.setuptools.packages.find]
+include = ["pyHisto*"]
