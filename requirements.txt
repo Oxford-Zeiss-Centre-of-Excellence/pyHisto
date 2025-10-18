@@ -5,6 +5,5 @@ setuptools
 tqdm
 matplotlib
 matplotlib-scalebar
-pyvips[binary]
-# --find-links https://girder.github.io/large_image_wheels
-# histomicstk
+--find-links https://girder.github.io/large_image_wheels
+histomicstk
