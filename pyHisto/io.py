@@ -191,13 +191,9 @@ def _read_mosaic_tiles(image, channel, parallel=True, n_workers=None):
 
     print(f"Stitching {image.dims.M} tiles into {output_height}x{output_width} image...")
 
-    # Get the image path for parallel loading
-    image_path = image.reader.path if hasattr(image.reader, 'path') else None
-    if parallel and image_path is None:
-        print("Warning: Cannot determine image path for parallel loading, falling back to sequential")
-        parallel = False
-
     if parallel:
+        # Get the image path for parallel loading
+        image_path = image.reader.path
         # Parallel tile loading
         if n_workers is None:
             n_workers = multiprocessing.cpu_count()
