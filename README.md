@@ -4,7 +4,42 @@ Python package for large whole slide image scanning processing.
 
 ## Installation
 
-### From source
+### Using Pixi (Recommended)
+
+[Pixi](https://pixi.sh) is a fast, cross-platform package manager that handles both conda and PyPI packages. This is the recommended method for setting up the pyHisto environment.
+
+```bash
+# Install pixi if you haven't already
+curl -fsSL https://pixi.sh/install.sh | bash
+
+# Clone the repository
+git clone https://github.com/Oxford-Zeiss-Centre-of-Excellence/pyHisto
+cd pyHisto
+
+# Install dependencies and the package
+pixi install
+pixi run install
+
+# Run tests
+pixi run test
+```
+
+### Using Docker
+
+A Dockerfile is provided that builds a pixi environment for the project:
+
+```bash
+# Build the Docker image
+docker build -t pyhisto:latest .
+
+# Run the container with a test file mounted
+docker run -it -v /path/to/your/data:/data pyhisto:latest
+
+# Inside the container, run tests
+pixi run test
+```
+
+### From source (Traditional method)
 Create python virtual environment, recommended [miniforge](https://github.com/conda-forge/miniforge?tab=readme-ov-file#download) over Anaconda.
 ```bash
 git clone https://github.com/Oxford-Zeiss-Centre-of-Excellence/pyHisto

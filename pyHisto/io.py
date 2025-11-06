@@ -84,6 +84,125 @@ def _read_image_xyc(image, channel):
 
     return data
 
+
+def _read_mosaic_tiles(image, channel):
+    """
+    Read and stitch mosaic/tiled CZI images manually.
+
+    This function handles tiled images by:
+    1. Getting mosaic tile positions
+    2. Reading each tile individually
+    3. Stitching them into a single output array
+
+    Supports both RGB (samples dimension S) and multichannel (C dimension).
+    """
+    from bioio_czi import Reader
+
+    # Access the underlying reader to get tile positions
+    reader = image.reader
+    if hasattr(reader, '_implementation'):
+        impl = reader._implementation
+    else:
+        impl = reader
+
+    # Get mosaic tile positions
+    tile_positions_list = impl.get_mosaic_tile_positions()
+
+    # Convert list to dict if needed (index -> position)
+    if isinstance(tile_positions_list, list):
+        tile_positions = {i: pos for i, pos in enumerate(tile_positions_list)}
+    else:
+        tile_positions = tile_positions_list
+
+    # Determine the bounding box for the entire mosaic
+    x_coords = [pos[0] for pos in tile_positions.values()]
+    y_coords = [pos[1] for pos in tile_positions.values()]
+
+    min_x, max_x = min(x_coords), max(x_coords)
+    min_y, max_y = min(y_coords), max(y_coords)
+
+    # Get tile dimensions
+    tile_y = image.dims.Y
+    tile_x = image.dims.X
+
+    # Calculate output dimensions
+    output_width = max_x - min_x + tile_x
+    output_height = max_y - min_y + tile_y
+
+    # Determine channel dimension and number of channels
+    channel_dim = _detect_channel_dimension(image)
+
+    if channel_dim == "S":
+        # RGB/samples dimension
+        n_channels = image.dims.S if channel == -1 else 1
+        dims_str = "YXS"
+    elif channel_dim == "C":
+        # Regular channel dimension
+        n_channels = image.dims.C if channel == -1 else 1
+        dims_str = "YXC"
+    else:
+        # No channel dimension
+        n_channels = 1
+        dims_str = "YX"
+
+    # Initialize output array
+    if n_channels > 1 or channel == -1:
+        output = np.zeros((output_height, output_width, n_channels), dtype=np.uint16)
+    else:
+        output = np.zeros((output_height, output_width, 1), dtype=np.uint16)
+
+    print(f"Stitching {image.dims.M} tiles into {output_height}x{output_width} image...")
+
+    # Read and place each tile
+    for m_idx in tqdm(range(image.dims.M), desc="Reading tiles"):
+        # Get tile position
+        pos = tile_positions.get(m_idx)
+        if pos is None:
+            continue
+
+        tile_x_offset = pos[0] - min_x
+        tile_y_offset = pos[1] - min_y
+
+        # Read tile data
+        try:
+            if channel_dim == "S":
+                # RGB samples
+                if channel == -1:
+                    tile_data = image.get_image_dask_data("YXS", M=m_idx).compute()
+                else:
+                    tile_data = image.get_image_dask_data("YX", M=m_idx, S=channel).compute()
+                    tile_data = tile_data[..., np.newaxis]
+            elif channel_dim == "C":
+                # Regular channels
+                if channel == -1:
+                    tile_data = image.get_image_dask_data("YXC", M=m_idx).compute()
+                else:
+                    tile_data = image.get_image_dask_data("YX", M=m_idx, C=channel).compute()
+                    tile_data = tile_data[..., np.newaxis]
+            else:
+                # No channels
+                tile_data = image.get_image_dask_data("YX", M=m_idx).compute()
+                tile_data = tile_data[..., np.newaxis]
+
+            # Place tile in output array
+            y_start = tile_y_offset
+            y_end = tile_y_offset + tile_data.shape[0]
+            x_start = tile_x_offset
+            x_end = tile_x_offset + tile_data.shape[1]
+
+            # Handle overlapping tiles - later tiles overwrite earlier ones
+            output[y_start:y_end, x_start:x_end] = tile_data.astype(np.uint16)
+
+        except Exception as e:
+            print(f"Warning: Failed to read tile {m_idx}: {e}")
+            continue
+
+    # Transpose to XYC order
+    output = np.transpose(output, (1, 0, 2))
+
+    return output
+
+
 def read_tile(args):
     path, channel, m, scene, bbox, x_offset, y_offset, ch_dim = args
 
@@ -143,40 +262,56 @@ def read_tile(args):
 
 def czi_read(path,channel=-1,scene=0, skip=1):
     '''
+    Read CZI file with support for both regular and tiled/mosaic images.
+
+    For tiled/mosaic images (especially RGB brightfield), uses aicspylibczi backend
+    to access individual tiles and stitch them manually.
+
     channel=-1 will take all channels, otherwise return a single channel result with 2D+1C size array
     '''
 
-    # Try mosaic reconstruction first (more robust for CZI files with complex structure)
+    # Try using aicspylibczi backend for tiled images
     try:
-        image_reconstructed = BioImage(path, reconstruct_mosaic=True)
+        image = BioImage(path, reconstruct_mosaic=False, use_aicspylibczi=True)
 
-        # Validate scene index using scenes list instead of dims
-        if hasattr(image_reconstructed, 'scenes') and len(image_reconstructed.scenes) > 0:
-            if scene >= len(image_reconstructed.scenes):
+        # Validate scene index
+        if hasattr(image, 'scenes') and len(image.scenes) > 0:
+            if scene >= len(image.scenes):
                 raise AssertionError("Provided scene number larger than number of scenes in the file")
 
-        image_reconstructed.set_scene(scene)
+        image.set_scene(scene)
 
-        output_data = _read_image_xyc(image_reconstructed, channel)
+        # Check if this is a tiled/mosaic image
+        if 'M' in image.dims.order and image.dims.M > 1:
+            print(f"Detected tiled/mosaic image with {image.dims.M} tiles")
+            output_data = _read_mosaic_tiles(image, channel)
+        else:
+            # Regular non-tiled image
+            output_data = _read_image_xyc(image, channel)
 
         print("image size (px):", output_data.shape)
         return output_data.astype(np.uint16)
 
     except Exception as e:
-        print(f"Mosaic reconstruction failed: {e}")
-        print("Attempting non-mosaic read...")
+        print(f"aicspylibczi backend failed: {e}")
+        print("Attempting fallback with pylibczirw backend...")
 
-        # Fallback: simple read without mosaic reconstruction
+        # Fallback: try default backend with mosaic reconstruction
         try:
-            image = BioImage(path, reconstruct_mosaic=False)
+            image = BioImage(path, reconstruct_mosaic=True)
+
+            if hasattr(image, 'scenes') and len(image.scenes) > 0:
+                if scene >= len(image.scenes):
+                    raise AssertionError("Provided scene number larger than number of scenes in the file")
+
             image.set_scene(scene)
+            output_data = _read_image_xyc(image, channel)
 
-            image_data = _read_image_xyc(image, channel)
+            print("image size (px):", output_data.shape)
+            return output_data.astype(np.uint16)
 
-            print("image size (px):", image_data.shape)
-            return image_data.astype(np.uint16)
         except Exception as e2:
-            print(f"Non-mosaic read also failed: {e2}")
+            print(f"Fallback also failed: {e2}")
             raise
 
 def tiff_read(path,channel=-1,scene=0, skip=1):
