@@ -85,16 +85,54 @@ def _read_image_xyc(image, channel):
     return data
 
 
-def _read_mosaic_tiles(image, channel):
+def _load_single_tile(args):
+    """Helper function to load a single tile in parallel."""
+    image_path, m_idx, channel, channel_dim = args
+
+    # Create a new BioImage instance for this process
+    image = BioImage(image_path, reconstruct_mosaic=False, use_aicspylibczi=True)
+
+    try:
+        if channel_dim == "S":
+            # RGB samples
+            if channel == -1:
+                tile_data = image.get_image_dask_data("YXS", M=m_idx).compute()
+            else:
+                tile_data = image.get_image_dask_data("YX", M=m_idx, S=channel).compute()
+                tile_data = tile_data[..., np.newaxis]
+        elif channel_dim == "C":
+            # Regular channels
+            if channel == -1:
+                tile_data = image.get_image_dask_data("YXC", M=m_idx).compute()
+            else:
+                tile_data = image.get_image_dask_data("YX", M=m_idx, C=channel).compute()
+                tile_data = tile_data[..., np.newaxis]
+        else:
+            # No channels
+            tile_data = image.get_image_dask_data("YX", M=m_idx).compute()
+            tile_data = tile_data[..., np.newaxis]
+
+        return (m_idx, tile_data.astype(np.uint16), None)
+    except Exception as e:
+        return (m_idx, None, str(e))
+
+
+def _read_mosaic_tiles(image, channel, parallel=True, n_workers=None):
     """
     Read and stitch mosaic/tiled CZI images manually.
 
     This function handles tiled images by:
     1. Getting mosaic tile positions
-    2. Reading each tile individually
+    2. Reading each tile individually (optionally in parallel)
     3. Stitching them into a single output array
 
     Supports both RGB (samples dimension S) and multichannel (C dimension).
+
+    Args:
+        image: BioImage object
+        channel: Channel index to read (-1 for all channels)
+        parallel: Whether to use parallel loading (default: True)
+        n_workers: Number of worker processes (default: CPU count)
     """
     from bioio_czi import Reader
 
@@ -153,49 +191,102 @@ def _read_mosaic_tiles(image, channel):
 
     print(f"Stitching {image.dims.M} tiles into {output_height}x{output_width} image...")
 
-    # Read and place each tile
-    for m_idx in tqdm(range(image.dims.M), desc="Reading tiles"):
-        # Get tile position
-        pos = tile_positions.get(m_idx)
-        if pos is None:
-            continue
+    # Get the image path for parallel loading
+    image_path = image.reader.path if hasattr(image.reader, 'path') else None
+    if parallel and image_path is None:
+        print("Warning: Cannot determine image path for parallel loading, falling back to sequential")
+        parallel = False
 
-        tile_x_offset = pos[0] - min_x
-        tile_y_offset = pos[1] - min_y
+    if parallel:
+        # Parallel tile loading
+        if n_workers is None:
+            n_workers = multiprocessing.cpu_count()
 
-        # Read tile data
-        try:
-            if channel_dim == "S":
-                # RGB samples
-                if channel == -1:
-                    tile_data = image.get_image_dask_data("YXS", M=m_idx).compute()
-                else:
-                    tile_data = image.get_image_dask_data("YX", M=m_idx, S=channel).compute()
-                    tile_data = tile_data[..., np.newaxis]
-            elif channel_dim == "C":
-                # Regular channels
-                if channel == -1:
-                    tile_data = image.get_image_dask_data("YXC", M=m_idx).compute()
-                else:
-                    tile_data = image.get_image_dask_data("YX", M=m_idx, C=channel).compute()
-                    tile_data = tile_data[..., np.newaxis]
-            else:
-                # No channels
-                tile_data = image.get_image_dask_data("YX", M=m_idx).compute()
-                tile_data = tile_data[..., np.newaxis]
+        print(f"Loading tiles in parallel using {n_workers} workers...")
 
-            # Place tile in output array
+        # Prepare arguments for parallel processing
+        tile_args = [
+            (image_path, m_idx, channel, channel_dim)
+            for m_idx in range(image.dims.M)
+            if tile_positions.get(m_idx) is not None
+        ]
+
+        # Load tiles in parallel
+        with Pool(n_workers) as pool:
+            results = list(tqdm(
+                pool.imap(_load_single_tile, tile_args),
+                total=len(tile_args),
+                desc="Reading tiles"
+            ))
+
+        # Place tiles in output array
+        for m_idx, tile_data, error in results:
+            if error is not None:
+                print(f"Warning: Failed to read tile {m_idx}: {error}")
+                continue
+
+            if tile_data is None:
+                continue
+
+            pos = tile_positions.get(m_idx)
+            if pos is None:
+                continue
+
+            tile_x_offset = pos[0] - min_x
+            tile_y_offset = pos[1] - min_y
+
             y_start = tile_y_offset
             y_end = tile_y_offset + tile_data.shape[0]
             x_start = tile_x_offset
             x_end = tile_x_offset + tile_data.shape[1]
 
             # Handle overlapping tiles - later tiles overwrite earlier ones
-            output[y_start:y_end, x_start:x_end] = tile_data.astype(np.uint16)
+            output[y_start:y_end, x_start:x_end] = tile_data
 
-        except Exception as e:
-            print(f"Warning: Failed to read tile {m_idx}: {e}")
-            continue
+    else:
+        # Sequential tile loading (original implementation)
+        for m_idx in tqdm(range(image.dims.M), desc="Reading tiles"):
+            # Get tile position
+            pos = tile_positions.get(m_idx)
+            if pos is None:
+                continue
+
+            tile_x_offset = pos[0] - min_x
+            tile_y_offset = pos[1] - min_y
+
+            # Read tile data
+            try:
+                if channel_dim == "S":
+                    # RGB samples
+                    if channel == -1:
+                        tile_data = image.get_image_dask_data("YXS", M=m_idx).compute()
+                    else:
+                        tile_data = image.get_image_dask_data("YX", M=m_idx, S=channel).compute()
+                        tile_data = tile_data[..., np.newaxis]
+                elif channel_dim == "C":
+                    # Regular channels
+                    if channel == -1:
+                        tile_data = image.get_image_dask_data("YXC", M=m_idx).compute()
+                    else:
+                        tile_data = image.get_image_dask_data("YX", M=m_idx, C=channel).compute()
+                        tile_data = tile_data[..., np.newaxis]
+                else:
+                    # No channels
+                    tile_data = image.get_image_dask_data("YX", M=m_idx).compute()
+                    tile_data = tile_data[..., np.newaxis]
+
+                # Place tile in output array
+                y_start = tile_y_offset
+                y_end = tile_y_offset + tile_data.shape[0]
+                x_start = tile_x_offset
+                x_end = tile_x_offset + tile_data.shape[1]
+
+                # Handle overlapping tiles - later tiles overwrite earlier ones
+                output[y_start:y_end, x_start:x_end] = tile_data.astype(np.uint16)
+
+            except Exception as e:
+                print(f"Warning: Failed to read tile {m_idx}: {e}")
+                continue
 
     # Transpose to XYC order
     output = np.transpose(output, (1, 0, 2))
@@ -260,14 +351,23 @@ def read_tile(args):
         "image_tile":image_tile
         }
 
-def czi_read(path,channel=-1,scene=0, skip=1):
+def czi_read(path, channel=-1, scene=0, skip=1, parallel=True, n_workers=None):
     '''
     Read CZI file with support for both regular and tiled/mosaic images.
 
     For tiled/mosaic images (especially RGB brightfield), uses aicspylibczi backend
     to access individual tiles and stitch them manually.
 
-    channel=-1 will take all channels, otherwise return a single channel result with 2D+1C size array
+    Args:
+        path: Path to the CZI file
+        channel: Channel index (-1 for all channels)
+        scene: Scene index (default: 0)
+        skip: Skip parameter (currently unused)
+        parallel: Whether to use parallel loading for tiled images (default: True)
+        n_workers: Number of worker processes for parallel loading (default: CPU count)
+
+    Returns:
+        numpy array with dimensions XYC
     '''
 
     # Try using aicspylibczi backend for tiled images
@@ -284,7 +384,7 @@ def czi_read(path,channel=-1,scene=0, skip=1):
         # Check if this is a tiled/mosaic image
         if 'M' in image.dims.order and image.dims.M > 1:
             print(f"Detected tiled/mosaic image with {image.dims.M} tiles")
-            output_data = _read_mosaic_tiles(image, channel)
+            output_data = _read_mosaic_tiles(image, channel, parallel=parallel, n_workers=n_workers)
         else:
             # Regular non-tiled image
             output_data = _read_image_xyc(image, channel)
