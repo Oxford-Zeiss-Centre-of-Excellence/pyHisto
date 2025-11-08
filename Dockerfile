@@ -32,5 +32,8 @@ COPY tests ./tests
 # Set environment to use pixi
 ENV PATH="/app/.pixi/envs/default/bin:$PATH"
 
-# Default command runs bash
+# Expose Jupyter port
+EXPOSE 8888
+
+# Default command runs bash (can override to run jupyter)
 CMD ["/bin/bash"]
