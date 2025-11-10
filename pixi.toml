@@ -1,0 +1,46 @@
+[workspace]
+name = "pyHisto"
+version = "1.0.0"
+description = "Utilities for processing large whole-slide histology images."
+channels = ["conda-forge"]
+platforms = ["linux-64"]
+
+[dependencies]
+python = ">=3.9,<3.12"
+pip = "*"
+ome-types = "*"
+pyvips = "*"
+pytest = ">=7.0"
+setuptools = ">=70"
+wheel = "*"
+# Install geopandas and dependencies via conda to avoid dependency conflicts
+geopandas = ">=0.10"
+pyproj = "*"
+shapely = "*"
+rasterio = "*"
+# Jupyter for interactive development
+jupyterlab = "*"
+notebook = "*"
+ipykernel = "*"
+ipywidgets = "*"
+tqdm = "*"
+
+[pypi-dependencies]
+bioio = "*"
+bioio-czi = "*"
+bioio-ome-tiff = "*"
+matplotlib = "*"
+matplotlib-scalebar = "*"
+pytest-cov = "*"
+affine = "*"
+numpy = "*"
+scikit-image = "*"
+scipy = "*"
+
+[tasks]
+install-histomicstk = "pip install --find-links https://girder.github.io/large_image_wheels histomicstk"
+install = {depends-on = ["install-histomicstk"], cmd = "pip install -e ."}
+test = "pytest tests/"
+test-read = "pytest tests/test_read_czi.py -v"
+jupyter = "jupyter lab --ip=0.0.0.0 --port=8888 --no-browser --allow-root"
+notebook = "jupyter notebook --ip=0.0.0.0 --port=8888 --no-browser --allow-root"

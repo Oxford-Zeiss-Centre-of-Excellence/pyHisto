@@ -42,6 +42,12 @@ dependencies = [
     "tqdm",
 ]
 
+[project.optional-dependencies]
+test = [
+    "pytest>=7.0",
+    "pytest-cov",
+]
+
 [project.urls]
 Homepage = "https://github.com/Oxford-Zeiss-Centre-of-Excellence/pyHisto"
 Repository = "https://github.com/Oxford-Zeiss-Centre-of-Excellence/pyHisto"
