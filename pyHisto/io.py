@@ -6,12 +6,83 @@ from ome_types.model import OME, Image, Pixels, Channel
 from bioio import BioImage
 
 import multiprocessing
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
 
 from tqdm.auto import tqdm
 
 
-def czi_read(path, channel=-1, scene=0, skip=1, parallel=True, n_workers=None, verbose=False, batch_size=50):
+def _read_tile_data(img, dims_shape, bbox, channel, ch_dim, verbose):
+    """Read a single tile from an open CZI handle."""
+    try:
+        if ch_dim == "C":
+            chs = dims_shape['C'][1]
+            if channel == -1:
+                tile = []
+                for c in range(chs):
+                    try:
+                        tile.append(img.read_mosaic((bbox["x"], bbox["y"], bbox["w"], bbox["h"]), C=c))
+                    except Exception as e:
+                        if verbose:
+                            print(f"Failed to read tile channel {c}: {e}")
+                        continue
+                if tile:
+                    tile = np.concatenate(tile, axis=0)
+                    image_tile = np.transpose(tile, (1, 2, 0)).astype(np.uint16)
+                else:
+                    return None
+            else:
+                tile = img.read_mosaic((bbox["x"], bbox["y"], bbox["w"], bbox["h"]), C=channel)
+                image_tile = np.transpose(tile, (1, 2, 0)).astype(np.uint16)
+
+        elif ch_dim == "A":
+            tile = img.read_mosaic((bbox["x"], bbox["y"], bbox["w"], bbox["h"]), C=0)
+            image_tile = tile[0, :, :, :].astype(np.uint16)
+
+        else:
+            tile = img.read_mosaic((bbox["x"], bbox["y"], bbox["w"], bbox["h"]))
+            image_tile = np.transpose(tile, (1, 2, 0)).astype(np.uint16)
+            if image_tile.ndim == 2:
+                image_tile = image_tile[..., np.newaxis]
+
+        return image_tile
+    except Exception as e:
+        if verbose:
+            print(f"Failed to read tile at ({bbox['x']}, {bbox['y']}): {e}")
+        return None
+
+
+def _process_tile_batch(args):
+    """Helper to load a batch of tiles (supports threading/multiprocessing)."""
+    (path, dims_shape, channel, tile_batch, min_x, min_y, ch_dim, verbose) = args
+    import aicspylibczi
+
+    img = aicspylibczi.CziFile(pathlib.Path(path))
+    results = []
+
+    try:
+        for m_idx, bbox in tile_batch:
+            image_tile = _read_tile_data(img, dims_shape, bbox, channel, ch_dim, verbose)
+            if image_tile is None:
+                continue
+
+            results.append({
+                "x_start": bbox["x"] - min_x,
+                "x_end": bbox["x"] - min_x + bbox["w"],
+                "y_start": bbox["y"] - min_y,
+                "y_end": bbox["y"] - min_y + bbox["h"],
+                "image_tile": image_tile
+            })
+    finally:
+        try:
+            img.close()
+        except AttributeError:
+            pass
+
+    return results
+
+
+def czi_read(path, channel=-1, scene=0, skip=1, parallel=True, n_workers=None,
+             verbose=False, batch_size=50, parallel_mode="thread", max_tiles=None):
     '''
     Read CZI file using manual tile loading method with aicspylibczi.
 
@@ -25,10 +96,12 @@ def czi_read(path, channel=-1, scene=0, skip=1, parallel=True, n_workers=None, v
         skip: Skip parameter (currently unused)
         parallel: Whether to use parallel loading for tiled images (default: False)
                  Uses threading to load tiles in parallel. For large images with many tiles, this may come with memory overhead and kill the loading process.
-        n_workers: Number of worker threads for parallel loading (default: min(CPU count, 8))
+        n_workers: Number of worker threads/processes for parallel loading (default: min(CPU count, 8))
         verbose: Whether to print debug information during tile loading (default: False)
         batch_size: Number of tiles to process per batch in parallel mode (default: 50)
                    Each batch is processed by a single thread to minimize memory usage.
+        parallel_mode: "thread" (default) or "process" backend for parallel loading
+        max_tiles: Optional cap on the number of tiles to load (useful for debugging/tests)
 
     Returns:
         numpy array with dimensions XYC
@@ -36,6 +109,9 @@ def czi_read(path, channel=-1, scene=0, skip=1, parallel=True, n_workers=None, v
     _ = skip  # Reserved for future use
 
     import aicspylibczi
+
+    if parallel_mode not in {"thread", "process"}:
+        raise ValueError(f"parallel_mode must be 'thread' or 'process', got {parallel_mode}")
 
     print("Using manual tile loading with aicspylibczi...")
 
@@ -67,18 +143,18 @@ def czi_read(path, channel=-1, scene=0, skip=1, parallel=True, n_workers=None, v
 
     # Get number of tiles
     if 'M' in dims_shape:
-        n_tiles = dims_shape['M'][1]
+        total_tiles = dims_shape['M'][1]
     else:
         raise ValueError("No mosaic dimension 'M' found in CZI file")
 
-    print(f"Detected {n_tiles} tiles with channel dimension: {ch_dim}")
+    print(f"Detected {total_tiles} tiles with channel dimension: {ch_dim}")
 
     # Calculate output dimensions from bounding boxes
     x_coords = []
     y_coords = []
     tile_bboxes = {}
 
-    for m_idx in range(n_tiles):
+    for m_idx in range(total_tiles):
         try:
             if ch_dim == "C":
                 c_idx = 0 if channel == -1 else channel
@@ -104,11 +180,30 @@ def czi_read(path, channel=-1, scene=0, skip=1, parallel=True, n_workers=None, v
     if not x_coords:
         raise ValueError("No valid tiles found in CZI file")
 
-    min_x, max_x = min(x_coords), max(x_coords)
-    min_y, max_y = min(y_coords), max(y_coords)
+    tile_indices = list(tile_bboxes.keys())
 
-    # Get tile dimensions from first valid tile
-    first_bbox = next(iter(tile_bboxes.values()))
+    if max_tiles is not None and max_tiles > 0:
+        limited_indices = tile_indices[:max_tiles]
+        if len(limited_indices) < len(tile_indices):
+            print(f"Processing subset of {len(limited_indices)} / {len(tile_indices)} tiles (max_tiles={max_tiles})")
+        tile_bboxes = {idx: tile_bboxes[idx] for idx in limited_indices}
+        tile_indices = limited_indices
+
+    if not tile_indices:
+        raise ValueError("No tile indices selected for processing")
+
+    n_tiles = len(tile_indices)
+
+    if batch_size < 1:
+        raise ValueError("batch_size must be a positive integer")
+
+    min_x = min(tile_bboxes[idx]["x"] for idx in tile_indices)
+    max_x = max(tile_bboxes[idx]["x"] for idx in tile_indices)
+    min_y = min(tile_bboxes[idx]["y"] for idx in tile_indices)
+    max_y = max(tile_bboxes[idx]["y"] for idx in tile_indices)
+
+    # Get tile dimensions from first valid tile in selection
+    first_bbox = tile_bboxes[tile_indices[0]]
     tile_w = first_bbox["w"]
     tile_h = first_bbox["h"]
 
@@ -121,155 +216,53 @@ def czi_read(path, channel=-1, scene=0, skip=1, parallel=True, n_workers=None, v
 
     print(f"Stitching {n_tiles} tiles into {output_height}x{output_width} image...")
 
+    tile_items = [(idx, tile_bboxes[idx]) for idx in tile_indices]
+
     if parallel and n_workers != 1:
-        # Parallel tile loading using threading (more memory-efficient than multiprocessing)
         if n_workers is None:
-            n_workers = min(multiprocessing.cpu_count(), 8)  # Cap at 8 to avoid too many open files
+            n_workers = min(multiprocessing.cpu_count(), 8)
+        if n_workers < 1:
+            raise ValueError("n_workers must be at least 1")
 
-        print(f"Loading tiles in parallel with {n_workers} threads...")
+        backend_cls = ThreadPoolExecutor if parallel_mode == "thread" else ProcessPoolExecutor
+        backend_kwargs = {"max_workers": n_workers}
+        if parallel_mode == "process":
+            backend_kwargs["mp_context"] = multiprocessing.get_context("spawn")
 
-        def process_tile_batch(tile_indices):
-            """Process a batch of tiles in a single thread"""
-            import aicspylibczi
+        worker_label = "threads" if parallel_mode == "thread" else "processes"
+        print(f"Loading tiles in parallel with {n_workers} {worker_label} (batch size={batch_size})...")
 
-            # Open CZI file in this thread
-            img = aicspylibczi.CziFile(pathlib.Path(path))
-            results = []
-
-            for m_idx in tile_indices:
-                bbox = tile_bboxes[m_idx]
-                args = (path, channel, m_idx, scene, bbox, min_x, min_y, ch_dim)
-
-                # Read tile directly (simpler than calling read_tile function)
-                try:
-                    if ch_dim == "C":
-                        chs = dims_shape['C'][1]
-                        if channel == -1:
-                            tile = []
-                            for c in range(chs):
-                                try:
-                                    tile.append(img.read_mosaic((bbox["x"], bbox["y"], bbox["w"], bbox["h"]), C=c))
-                                except Exception as e:
-                                    if verbose:
-                                        print(f"Failed to read tile {m_idx} channel {c}: {e}")
-                                    continue
-                            if tile:
-                                tile = np.concatenate(tile, axis=0)
-                                image_tile = np.transpose(tile, (1, 2, 0)).astype(np.uint16)
-                            else:
-                                continue
-                        else:
-                            tile = img.read_mosaic((bbox["x"], bbox["y"], bbox["w"], bbox["h"]), C=channel)
-                            image_tile = np.transpose(tile, (1, 2, 0)).astype(np.uint16)
-
-                    elif ch_dim == "A":
-                        tile = img.read_mosaic((bbox["x"], bbox["y"], bbox["w"], bbox["h"]), C=0)
-                        image_tile = tile[0, :, :, :].astype(np.uint16)
-
-                    else:
-                        tile = img.read_mosaic((bbox["x"], bbox["y"], bbox["w"], bbox["h"]))
-                        image_tile = np.transpose(tile, (1, 2, 0)).astype(np.uint16)
-                        if image_tile.ndim == 2:
-                            image_tile = image_tile[..., np.newaxis]
-
-                    results.append({
-                        "x_start": bbox["x"] - min_x,
-                        "x_end": bbox["x"] - min_x + bbox["w"],
-                        "y_start": bbox["y"] - min_y,
-                        "y_end": bbox["y"] - min_y + bbox["h"],
-                        "image_tile": image_tile
-                    })
-                except Exception as e:
-                    if verbose:
-                        print(f"Failed to read tile {m_idx}: {e}")
-                    continue
-
-            return results
-
-        # Split tiles into batches for threading
-        tile_indices = list(tile_bboxes.keys())
-
-        # Process tiles using ThreadPoolExecutor
-        with ThreadPoolExecutor(max_workers=n_workers) as executor:
-            # Split into batches
+        with backend_cls(**backend_kwargs) as executor:
             futures = []
-            for batch_start in range(0, len(tile_indices), batch_size):
-                batch_end = min(batch_start + batch_size, len(tile_indices))
-                batch_indices = tile_indices[batch_start:batch_end]
-                futures.append(executor.submit(process_tile_batch, batch_indices))
+            for batch_start in range(0, len(tile_items), batch_size):
+                batch_end = min(batch_start + batch_size, len(tile_items))
+                batch = tile_items[batch_start:batch_end]
+                args = (path, dims_shape, channel, batch, min_x, min_y, ch_dim, verbose)
+                futures.append(executor.submit(_process_tile_batch, args))
 
-            # Collect results with progress bar
-            for future in tqdm(futures, desc="Loading tile batches"):
+            for future in tqdm(as_completed(futures), total=len(futures), desc="Loading tile batches"):
                 results = future.result()
-
-                # Place tiles in output
                 for result in results:
-                    y_start = result["y_start"]
-                    y_end = result["y_end"]
-                    x_start = result["x_start"]
-                    x_end = result["x_end"]
-                    output[y_start:y_end, x_start:x_end] = result["image_tile"]
+                    output[result["y_start"]:result["y_end"], result["x_start"]:result["x_end"]] = result["image_tile"]
 
     else:
-        # Sequential tile loading
         print("Loading tiles sequentially...")
-        for m_idx in tqdm(tile_bboxes.keys(), desc="Reading tiles"):
-            bbox = tile_bboxes[m_idx]
-
-            try:
-                if ch_dim == "C":
-                    chs = dims_shape['C'][1]
-
-                    if channel == -1:
-                        # Read all channels
-                        tile = []
-                        for c in range(chs):
-                            try:
-                                tile_data = image.read_mosaic((bbox["x"], bbox["y"], bbox["w"], bbox["h"]), C=c)
-                                tile.append(tile_data)
-                            except Exception as e:
-                                if verbose:
-                                    print(f"Failed to read tile {m_idx} channel {c}: {e}")
-                                continue
-
-                        if tile:
-                            tile = np.concatenate(tile, axis=0)
-                            # tile shape: (C, H, W) -> transpose to (H, W, C)
-                            image_tile = np.transpose(tile, (1, 2, 0)).astype(np.uint16)
-                        else:
-                            continue
-                    else:
-                        # Read single channel
-                        tile = image.read_mosaic((bbox["x"], bbox["y"], bbox["w"], bbox["h"]), C=channel)
-                        # tile shape: (1, H, W) -> transpose to (H, W, 1)
-                        image_tile = np.transpose(tile, (1, 2, 0)).astype(np.uint16)
-
-                elif ch_dim == "A":
-                    # Read RGB type pixel
-                    tile = image.read_mosaic((bbox["x"], bbox["y"], bbox["w"], bbox["h"]), C=0)
-                    # tile shape: (1, H, W, 3) -> take first dim to get (H, W, 3)
-                    image_tile = tile[0, :, :, :].astype(np.uint16)
-
-                else:
-                    # No channels
-                    tile = image.read_mosaic((bbox["x"], bbox["y"], bbox["w"], bbox["h"]))
-                    # tile shape: (C, H, W) -> transpose to (H, W, C)
-                    image_tile = np.transpose(tile, (1, 2, 0)).astype(np.uint16)
-                    if image_tile.ndim == 2:
-                        image_tile = image_tile[..., np.newaxis]
-
-                # Place tile in output (output array is H, W, C)
-                x_start = bbox["x"] - min_x
-                x_end = x_start + bbox["w"]
-                y_start = bbox["y"] - min_y
-                y_end = y_start + bbox["h"]
-
-                output[y_start:y_end, x_start:x_end] = image_tile
-
-            except Exception as e:
-                if verbose:
-                    print(f"Failed to read tile {m_idx}: {e}")
+        for _, bbox in tqdm(tile_items, desc="Reading tiles"):
+            image_tile = _read_tile_data(image, dims_shape, bbox, channel, ch_dim, verbose)
+            if image_tile is None:
                 continue
+
+            y_start = bbox["y"] - min_y
+            y_end = y_start + bbox["h"]
+            x_start = bbox["x"] - min_x
+            x_end = x_start + bbox["w"]
+
+            output[y_start:y_end, x_start:x_end] = image_tile
+
+    try:
+        image.close()
+    except AttributeError:
+        pass
 
     # Transpose to XYC order
     output = np.transpose(output, (1, 0, 2))
