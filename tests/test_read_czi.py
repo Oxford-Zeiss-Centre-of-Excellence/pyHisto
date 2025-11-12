@@ -62,6 +62,30 @@ class TestCZIRead:
         print(f"  Shape: {image_data.shape} (X, Y, C)")
         print(f"  Data type: {image_data.dtype}")
 
+    @pytest.mark.parametrize("parallel_mode", ["thread", "process"])
+    def test_czi_parallel_subset(self, test_czi_path, parallel_mode):
+        """Ensure threaded and multiprocess tile loading both succeed."""
+        if not test_czi_path.exists():
+            pytest.skip(f"Test file not found at {test_czi_path}")
+
+        image_data = io.czi_read(
+            str(test_czi_path),
+            channel=-1,
+            scene=0,
+            parallel=True,
+            n_workers=2,
+            batch_size=2,
+            parallel_mode=parallel_mode,
+            max_tiles=4
+        )
+
+        assert image_data is not None
+        assert image_data.dtype == np.uint16
+        assert image_data.ndim == 3
+        assert image_data.shape[0] > 0 and image_data.shape[1] > 0
+        assert image_data.shape[2] > 0
+        assert np.any(image_data), "Parallel-loaded tiles should contain signal"
+
     def test_get_physical_pixel_size(self, test_czi_path):
         """Test getting physical pixel size from CZI file"""
         if not test_czi_path.exists():
