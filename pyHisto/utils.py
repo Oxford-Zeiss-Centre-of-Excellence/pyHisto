@@ -10,6 +10,14 @@ from rasterio import features
 from affine import Affine
 from shapely.affinity import scale,rotate,affine_transform
 from shapely.geometry import mapping, shape, MultiPolygon, MultiLineString, Polygon, LineString, Point, GeometryCollection
+import os
+import argparse
+
+def is_valid_file_or_directory(path):
+    """argparse type= validator: check that a given path exists (file or directory)."""
+    if not os.path.exists(path):
+        raise argparse.ArgumentTypeError(f"Path '{path}' does not exist.")
+    return path
 
 def tiled_resize(image, target_size=None, out_tile_size=2048,anti_aliasing=True, verbose=False):
     # Calculate the new dimensions
@@ -131,6 +139,43 @@ def get_tissue_mask_geojson_from_file(path, image_shape, scaling_factor=1.0):
     gdf = gpd.read_file(path)
     tissue_mask = get_tissue_mask_geojson(gdf,image_shape, scaling_factor)
     return tissue_mask
+
+def mask_to_geojson(mask, out_path=None, scaling_factor=1.0, min_area=0):
+    """
+    Convert a binary/label mask into vector polygon ROIs (inverse of
+    get_tissue_mask_geojson): raster mask -> shapely polygons -> GeoDataFrame,
+    optionally written out as a GeoJSON file loadable in QuPath/Fiji.
+
+    Args:
+        mask: 2D array. Non-zero pixels are treated as foreground and vectorized
+              into one polygon per 4-connected region.
+        out_path: If given, write the resulting polygons to this path as GeoJSON.
+        scaling_factor: Scale applied to polygon coordinates before returning/
+                        writing, e.g. to map a mask computed on a downsampled
+                        image back to full-resolution image coordinates.
+        min_area: Discard polygons with area (in scaled coordinate units) below
+                  this threshold, e.g. to drop single-pixel noise.
+
+    Returns:
+        geopandas.GeoDataFrame with one row per connected foreground region.
+    """
+    mask_bool = mask.astype(bool)
+
+    shapes_gen = features.shapes(mask.astype(np.int32), mask=mask_bool)
+    geoms = [shape(geom) for geom, _value in shapes_gen]
+
+    if scaling_factor != 1.0:
+        geoms = [scale(geom, xfact=scaling_factor, yfact=scaling_factor, origin=(0, 0)) for geom in geoms]
+
+    gdf = gpd.GeoDataFrame(geometry=geoms)
+
+    if min_area > 0 and len(gdf) > 0:
+        gdf = gdf[gdf.geometry.area >= min_area].reset_index(drop=True)
+
+    if out_path is not None:
+        gdf.to_file(out_path, driver="GeoJSON")
+
+    return gdf
 
 def get_tissue_mask_multiotsu(image, subsample=-1, closing=None, fill_holes=5 ,dilate=None, erode=None,otsu_classes=3,otsu_level=1,verbose=True):
     if verbose:

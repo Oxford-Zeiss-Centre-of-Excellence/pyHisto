@@ -81,8 +81,29 @@ def _process_tile_batch(args):
     return results
 
 
+def sort_tile_items_spatially(tile_items):
+    '''
+    Sort (index, bbox) tile items in row-major (Y then X) order.
+
+    Reading tiles in spatial order shortens the average seek distance between
+    consecutive reads on the underlying storage, since neighbouring tiles in
+    the CZI mosaic tend to be stored close together on disk. This is a pure
+    reordering with no effect on the resulting stitched image.
+
+    Args:
+        tile_items: iterable of (index, bbox) tuples, where bbox is a dict
+            with at least "x" and "y" keys (as produced by czi_read's
+            tile_bboxes).
+
+    Returns:
+        list of (index, bbox) tuples sorted by (y, x).
+    '''
+    return sorted(tile_items, key=lambda item: (item[1]["y"], item[1]["x"]))
+
+
 def czi_read(path, channel=-1, scene=0, skip=1, parallel=True, n_workers=None,
-             verbose=False, batch_size=50, parallel_mode="thread", max_tiles=None):
+             verbose=False, batch_size=50, parallel_mode="thread", max_tiles=None,
+             sort_tiles=True):
     '''
     Read CZI file using manual tile loading method with aicspylibczi.
 
@@ -102,6 +123,9 @@ def czi_read(path, channel=-1, scene=0, skip=1, parallel=True, n_workers=None,
                    Each batch is processed by a single thread to minimize memory usage.
         parallel_mode: "thread" (default) or "process" backend for parallel loading
         max_tiles: Optional cap on the number of tiles to load (useful for debugging/tests)
+        sort_tiles: Whether to read tiles in spatial (Y then X) order to reduce disk
+                   seek distance between consecutive reads (default: True). Purely
+                   an I/O ordering optimization; does not affect the output image.
 
     Returns:
         numpy array with dimensions XYC
@@ -218,6 +242,9 @@ def czi_read(path, channel=-1, scene=0, skip=1, parallel=True, n_workers=None,
 
     tile_items = [(idx, tile_bboxes[idx]) for idx in tile_indices]
 
+    if sort_tiles:
+        tile_items = sort_tile_items_spatially(tile_items)
+
     if parallel and n_workers != 1:
         if n_workers is None:
             n_workers = min(multiprocessing.cpu_count(), 8)
@@ -271,6 +298,254 @@ def czi_read(path, channel=-1, scene=0, skip=1, parallel=True, n_workers=None,
     return output.astype(np.uint16)
 
 
+def stream_czi_to_ome_zarr(path, out_path, channel=-1, scene=0, verbose=False,
+                            sort_tiles=True, scale_num_levels=4, scale_factor=2.0,
+                            zarr_format=3, chunk_shape=None, shard_shape=None,
+                            channel_names=None, channel_colors=None,
+                            parallel=True, n_workers=None, batch_size=50):
+    """
+    Stream a CZI file directly into a multiresolution OME-Zarr, one mosaic tile
+    at a time, without ever materializing the full stitched image in memory.
+
+    Unlike czi_read() + write_ome_zarr_multires() (which builds one large
+    in-memory array first), this reads and writes each CZI tile individually
+    via OMEZarrWriter.write_region(), keeping peak memory bounded to roughly
+    one tile (plus its downsampled copies across pyramid levels) rather than
+    the whole slide. This is the required ingestion path for whole slide
+    images that don't fit in memory at full resolution -- e.g. a 795MB CZI
+    can stitch out to an 80000x110000px array that alone needs 50GB+ of RAM,
+    which non-streaming ingestion has been observed to OOM-kill on.
+
+    Sharding: by default, chunks are bundled into shards spanning the full
+    channel/Z extent and a several-chunk XY block, so the resulting store has
+    far fewer files than an unsharded layout (chunk_shape=1024 with
+    shard_shape=4096 bundles 16 XY chunks per shard file). This specifically
+    matters when the store is later read back over an SMB/Windows share
+    (as this project's data commonly is, per the Kennedy network drives) --
+    per-file open overhead on large file counts is much higher there than on
+    local Linux/Mac storage, so fewer/larger shard files read noticeably
+    faster.
+
+    Args:
+        path: input CZI file path.
+        out_path: output .zarr directory path. Removed and recreated if it
+                  already exists.
+        channel: Channel index (-1 for all channels).
+        scene: Scene index (default: 0).
+        verbose: print per-tile read failures.
+        sort_tiles: read/write tiles in spatial (Y then X) order (see
+                    sort_tile_items_spatially).
+        scale_num_levels: number of pyramid levels to generate.
+        scale_factor: downsampling factor between consecutive pyramid levels.
+        zarr_format: 2 or 3 (default 3).
+        chunk_shape: per-array chunk shape in CZYX order (default derived
+                     from image size, capped at 1024 in Y/X).
+        shard_shape: per-array shard shape in CZYX order (default derived
+                     from image size, capped at 4096 in Y/X -- see Sharding
+                     note above).
+        channel_names: list of channel name strings.
+        channel_colors: list of colors, one per channel ("#RRGGBB" hex
+                        strings, or bare hex ints).
+        parallel: read tiles using multiple worker processes (default True).
+                  Only the (CPU-bound) tile *read/decode* step is parallelized
+                  -- all zarr *writes* stay on the main process/thread, since
+                  neighbouring tiles can share a shard file and concurrent
+                  unsynchronized writes to the same shard would race.
+        n_workers: number of worker processes (default: min(cpu_count(), 8)).
+        batch_size: tiles per worker task (default 50, amortizes the cost of
+                    each worker opening its own CZI file handle).
+
+    Returns:
+        dict with keys "path", "shape" (level-0 CZYX shape), "dtype", "n_tiles".
+    """
+    import shutil
+    import aicspylibczi
+    from bioio_ome_zarr.writers import OMEZarrWriter
+
+    image = aicspylibczi.CziFile(pathlib.Path(path))
+    dims_shape = image.get_dims_shape()[0]
+
+    if 'S' in dims_shape:
+        n_scenes = dims_shape['S'][1]
+        if scene >= n_scenes:
+            raise AssertionError(f"Provided scene number {scene} larger than number of scenes {n_scenes} in the file")
+
+    has_c = 'C' in dims_shape
+    has_a = 'A' in dims_shape
+    if has_a:
+        ch_dim = "A"
+        n_channels = dims_shape['A'][1] if channel == -1 else 1
+    elif has_c:
+        ch_dim = "C"
+        n_channels = dims_shape['C'][1] if channel == -1 else 1
+    else:
+        ch_dim = None
+        n_channels = 1
+
+    if 'M' not in dims_shape:
+        raise ValueError("No mosaic dimension 'M' found in CZI file")
+    total_tiles = dims_shape['M'][1]
+
+    tile_bboxes = {}
+    x_coords, y_coords = [], []
+    for m_idx in range(total_tiles):
+        try:
+            if ch_dim == "C":
+                c_idx = 0 if channel == -1 else channel
+                bbox = image.get_mosaic_tile_bounding_box(M=m_idx, S=scene, C=c_idx)
+            elif ch_dim == "A":
+                bbox = image.get_mosaic_tile_bounding_box(M=m_idx, S=scene, C=0)
+            else:
+                bbox = image.get_mosaic_tile_bounding_box(M=m_idx, S=scene)
+            tile_bboxes[m_idx] = {"x": bbox.x, "y": bbox.y, "w": bbox.w, "h": bbox.h}
+            x_coords.append(bbox.x)
+            y_coords.append(bbox.y)
+        except Exception as e:
+            if verbose:
+                print(f"Could not get bbox for tile {m_idx}: {e}")
+            continue
+
+    if not x_coords:
+        raise ValueError("No valid tiles found in CZI file")
+
+    min_x = min(tile_bboxes[i]["x"] for i in tile_bboxes)
+    min_y = min(tile_bboxes[i]["y"] for i in tile_bboxes)
+    max_x = max(tile_bboxes[i]["x"] + tile_bboxes[i]["w"] for i in tile_bboxes)
+    max_y = max(tile_bboxes[i]["y"] + tile_bboxes[i]["h"] for i in tile_bboxes)
+
+    width = max_x - min_x
+    height = max_y - min_y
+    level0_shape = (n_channels, 1, height, width)  # CZYX
+
+    if chunk_shape is None:
+        chunk_shape = (n_channels, 1, min(1024, height), min(1024, width))
+    if shard_shape is None:
+        shard_shape = (n_channels, 1, min(4096, height), min(4096, width))
+
+    level_shapes = _compute_pyramid_level_shapes(level0_shape, scale_num_levels, scale_factor)
+
+    channels = None
+    if channel_names is not None:
+        from bioio_ome_zarr.writers.metadata import Channel
+        if channel_colors is None:
+            channel_colors = ["FFFFFF"] * len(channel_names)
+        channels = [
+            Channel(label=name, color=color if isinstance(color, str) else f"{color:06X}")
+            for name, color in zip(channel_names, channel_colors)
+        ]
+
+    out_path = str(out_path)
+    if os.path.exists(out_path):
+        shutil.rmtree(out_path)
+
+    writer = OMEZarrWriter(
+        out_path,
+        level_shapes,
+        np.uint16,
+        zarr_format=zarr_format,
+        chunk_shape=chunk_shape,
+        shard_shape=shard_shape,
+        image_name=os.path.splitext(os.path.basename(out_path.rstrip("/")))[0],
+        channels=channels,
+        axes_names=["c", "z", "y", "x"],
+    )
+    writer.initialize()
+
+    tile_items = [(idx, tile_bboxes[idx]) for idx in tile_bboxes]
+    if sort_tiles:
+        tile_items = sort_tile_items_spatially(tile_items)
+
+    # Write only level 0 per tile here (a single zarr write per tile, not one
+    # per pyramid level). write_region() would instead resize-and-write into
+    # every level for every tile, which -- combined with sharding -- means
+    # each shard gets repeatedly read-modify-written as neighbouring tiles
+    # land in it; this was measured to roughly double per-tile time versus
+    # plain reading. Levels 1..N are built afterward in one bulk, chunk-
+    # aligned pass per level (see below), which needs far fewer, larger
+    # writes than doing it tile-by-tile.
+    level0 = writer.datasets[0]
+
+    def _write_tile(bbox, tile):
+        # tile is HWC uint16 -> CZYX with Z=1
+        tile_czyx = tile.transpose(2, 0, 1)[:, np.newaxis, :, :]
+        y_start = bbox["y"] - min_y
+        x_start = bbox["x"] - min_x
+        region = (
+            slice(0, n_channels),
+            slice(0, 1),
+            slice(y_start, y_start + bbox["h"]),
+            slice(x_start, x_start + bbox["w"]),
+        )
+        level0[region] = tile_czyx
+
+    n_written = 0
+
+    if parallel and n_workers != 1 and len(tile_items) > 1:
+        if n_workers is None:
+            n_workers = min(multiprocessing.cpu_count(), 8)
+        if batch_size < 1:
+            raise ValueError("batch_size must be a positive integer")
+
+        # Only the CPU-bound tile decode is parallelized across worker
+        # processes (reusing czi_read's own batch-read helper); every zarr
+        # write happens back on this process, one batch at a time, as each
+        # worker's results arrive -- this keeps writes strictly serialized
+        # (no cross-process shard race) while still overlapping read/decode
+        # of the *next* batches with writing of already-decoded ones.
+        print(f"Reading tiles in parallel with {n_workers} processes (batch size={batch_size})...")
+        with ProcessPoolExecutor(max_workers=n_workers, mp_context=multiprocessing.get_context("fork")) as executor:
+            futures = []
+            for batch_start in range(0, len(tile_items), batch_size):
+                batch = tile_items[batch_start:batch_start + batch_size]
+                args = (path, dims_shape, channel, batch, min_x, min_y, ch_dim, verbose)
+                futures.append(executor.submit(_process_tile_batch, args))
+
+            pbar = tqdm(total=len(tile_items), desc="Streaming tiles to zarr (level 0, parallel)")
+            for future in as_completed(futures):
+                for result in future.result():
+                    bbox = {
+                        "x": result["x_start"] + min_x,
+                        "y": result["y_start"] + min_y,
+                        "w": result["x_end"] - result["x_start"],
+                        "h": result["y_end"] - result["y_start"],
+                    }
+                    _write_tile(bbox, result["image_tile"])
+                    n_written += 1
+                    pbar.update(1)
+            pbar.close()
+    else:
+        for m_idx, bbox in tqdm(tile_items, desc="Streaming tiles to zarr (level 0)"):
+            tile = _read_tile_data(image, dims_shape, bbox, channel, ch_dim, verbose)
+            if tile is None:
+                continue
+            _write_tile(bbox, tile)
+            n_written += 1
+
+    # Build the remaining pyramid levels from the now-complete level 0,
+    # lazily via dask so the full-res array is never materialized in memory
+    # -- one bulk store operation per level instead of one per tile.
+    if scale_num_levels > 1:
+        import dask.array as da
+        from bioio_ome_zarr.writers.utils import resize as _zarr_resize
+
+        cur = da.from_array(level0, chunks=level0.chunks)
+        for level_index in tqdm(range(1, scale_num_levels), desc="Building pyramid levels"):
+            target_shape = tuple(level_shapes[level_index])
+            cur = _zarr_resize(cur, target_shape, order=0).astype(level0.dtype)
+            tgt_chunks = writer.datasets[level_index].chunks
+            src = cur if cur.chunks == tgt_chunks else cur.rechunk(tgt_chunks)
+            da.store(src, writer.datasets[level_index], lock=True)
+            cur = da.from_array(writer.datasets[level_index], chunks=tgt_chunks)
+
+    writer.close()
+    try:
+        image.close()
+    except AttributeError:
+        pass
+
+    return {"path": out_path, "shape": level0_shape, "dtype": np.uint16, "n_tiles": n_written}
+
+
 def tiff_read(path, channel=-1, scene=0, skip=1):
     '''
     channel=-1 will take all channels, otherwise return a single channel result with 2D+1C size array
@@ -307,6 +582,98 @@ def tiff_read(path, channel=-1, scene=0, skip=1):
 def get_czi_physical_pixel_size(path):
     image = BioImage(path)
     return image.physical_pixel_sizes
+
+
+def _compute_pyramid_level_shapes(full_shape, scale_num_levels, scale_factor):
+    """
+    Compute per-level array shapes for a pyramid, downsampling only the last two
+    axes (Y, X) by `scale_factor` at each successive level. Level 0 is full_shape.
+    """
+    shapes = [tuple(int(s) for s in full_shape)]
+    cur = list(full_shape)
+    for _ in range(scale_num_levels - 1):
+        cur[-2] = max(1, int(round(cur[-2] / scale_factor)))
+        cur[-1] = max(1, int(round(cur[-1] / scale_factor)))
+        shapes.append(tuple(int(s) for s in cur))
+    return shapes
+
+
+def write_ome_zarr_multires(image, path, physical_pixel_sizes=None, channel_names=None,
+                             channel_colors=None, scale_num_levels=4, scale_factor=2.0,
+                             dimension_order="CZYX", zarr_format=3, shard_shape=None):
+    """
+    Write a multiresolution (pyramidal) OME-Zarr from an in-memory array.
+
+    Intended as the one-time CZI -> Zarr conversion step: once written, downstream
+    processing (tissue masking on a low-res level, chunk-parallel deconvolution/
+    segmentation on an appropriate-res level) can read directly from this store
+    instead of re-reading the original CZI tile-by-tile. Uses Zarr v3 by default;
+    pass `shard_shape` to enable sharding for faster chunked/parallel reads.
+
+    Args:
+        image: numpy array in `dimension_order` layout (default CZYX, i.e. a
+               single Z/T plane with channel-first XY image data -- an XYC array
+               from czi_read must be transposed to CYX before calling, e.g.
+               `image.transpose(2, 0, 1)[:, np.newaxis, :, :]` for CZYX with Z=1).
+        path: output .zarr directory path. Removed and recreated if it already exists.
+        physical_pixel_sizes: bioio PhysicalPixelSizes (or compatible object with
+                               X/Y/Z attributes), used for the OME multiscale metadata.
+        channel_names: list of channel name strings.
+        channel_colors: list of colors, one per channel, as "#RRGGBB" hex strings
+                        (or bare hex ints, which are converted).
+        scale_num_levels: number of pyramid levels to generate (level 0 = full res).
+        scale_factor: downsampling factor between consecutive pyramid levels.
+        dimension_order: dimension order of `image` (default "CZYX").
+        zarr_format: 2 or 3 (default 3).
+        shard_shape: optional shard shape (same rank as level shapes) for Zarr v3 sharding.
+
+    Returns:
+        path (str)
+    """
+    import shutil
+    from bioio_ome_zarr.writers import OMEZarrWriter
+    from bioio_ome_zarr.writers.metadata import Channel
+
+    path = str(path)
+    if os.path.exists(path):
+        shutil.rmtree(path)
+
+    image_name = os.path.splitext(os.path.basename(path.rstrip("/")))[0]
+
+    level_shapes = _compute_pyramid_level_shapes(image.shape, scale_num_levels, scale_factor)
+
+    channels = None
+    if channel_names is not None:
+        if channel_colors is None:
+            channel_colors = ["FFFFFF"] * len(channel_names)
+        channels = [
+            Channel(label=name, color=color if isinstance(color, str) else f"{color:06X}")
+            for name, color in zip(channel_names, channel_colors)
+        ]
+
+    physical_pixel_size = None
+    if physical_pixel_sizes is not None:
+        physical_pixel_size = [
+            getattr(physical_pixel_sizes, "Z", None) or 1.0,
+            physical_pixel_sizes.Y,
+            physical_pixel_sizes.X,
+        ]
+
+    writer = OMEZarrWriter(
+        path,
+        level_shapes,
+        image.dtype,
+        zarr_format=zarr_format,
+        shard_shape=shard_shape,
+        image_name=image_name,
+        channels=channels,
+        physical_pixel_size=physical_pixel_size,
+        axes_names=list(dimension_order.lower()),
+    )
+    writer.write_full_volume(image)
+    writer.close()
+
+    return path
 
 
 def pyramidal_ome_tiff_write(image, path, resX=1.0, resY=1.0, units="µm", tile_size=2048, channel_colors=None):
