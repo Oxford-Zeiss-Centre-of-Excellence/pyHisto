@@ -6,7 +6,7 @@ from ome_types.model import OME, Image, Pixels, Channel
 from bioio import BioImage
 
 import multiprocessing
-from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_completed
+from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, ThreadPoolExecutor, as_completed, wait
 
 from tqdm.auto import tqdm
 
@@ -497,24 +497,51 @@ def stream_czi_to_ome_zarr(path, out_path, channel=-1, scene=0, verbose=False,
         # of the *next* batches with writing of already-decoded ones.
         log(f"Reading tiles in parallel with {n_workers} processes (batch size={batch_size})...")
         with ProcessPoolExecutor(max_workers=n_workers, mp_context=multiprocessing.get_context("fork")) as executor:
-            futures = []
-            for batch_start in range(0, len(tile_items), batch_size):
+            # Bounded sliding window: submitting every batch upfront let fast
+            # workers race arbitrarily far ahead of the single-threaded zarr
+            # writer (which can be slow -- shard read-modify-write), leaving
+            # an unbounded number of completed-but-unwritten batches (each up
+            # to batch_size full-resolution tiles) buffered in memory at
+            # once. Observed in practice as RSS climbing steadily over a run
+            # and OOM-killing partway through. Capping in-flight batches to
+            # a small multiple of n_workers bounds that backlog regardless
+            # of how far behind the writer falls.
+            batch_starts = iter(range(0, len(tile_items), batch_size))
+            max_pending = max(2, n_workers * 2)
+
+            def _submit_next():
+                batch_start = next(batch_starts, None)
+                if batch_start is None:
+                    return None
                 batch = tile_items[batch_start:batch_start + batch_size]
                 args = (path, dims_shape, channel, batch, min_x, min_y, ch_dim, verbose)
-                futures.append(executor.submit(_process_tile_batch, args))
+                return executor.submit(_process_tile_batch, args)
+
+            pending = set()
+            for _ in range(max_pending):
+                future = _submit_next()
+                if future is None:
+                    break
+                pending.add(future)
 
             pbar = tqdm(total=len(tile_items), desc="Streaming tiles to zarr (level 0, parallel)")
-            for future in as_completed(futures):
-                for result in future.result():
-                    bbox = {
-                        "x": result["x_start"] + min_x,
-                        "y": result["y_start"] + min_y,
-                        "w": result["x_end"] - result["x_start"],
-                        "h": result["y_end"] - result["y_start"],
-                    }
-                    _write_tile(bbox, result["image_tile"])
-                    n_written += 1
-                    pbar.update(1)
+            while pending:
+                done, pending = wait(pending, return_when=FIRST_COMPLETED)
+                for future in done:
+                    for result in future.result():
+                        bbox = {
+                            "x": result["x_start"] + min_x,
+                            "y": result["y_start"] + min_y,
+                            "w": result["x_end"] - result["x_start"],
+                            "h": result["y_end"] - result["y_start"],
+                        }
+                        _write_tile(bbox, result["image_tile"])
+                        n_written += 1
+                        pbar.update(1)
+
+                    next_future = _submit_next()
+                    if next_future is not None:
+                        pending.add(next_future)
             pbar.close()
     else:
         for m_idx, bbox in tqdm(tile_items, desc="Streaming tiles to zarr (level 0)"):
