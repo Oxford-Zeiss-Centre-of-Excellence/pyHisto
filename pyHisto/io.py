@@ -539,6 +539,25 @@ def stream_czi_to_ome_zarr(path, out_path, channel=-1, scene=0, verbose=False,
                         n_written += 1
                         pbar.update(1)
 
+                        # Diagnostic checkpoint: RSS has been observed
+                        # growing roughly linearly with tiles processed on
+                        # real data, but four separate isolated tests
+                        # (zarr writes alone, realistic misaligned writes at
+                        # production shard scale, the executor pattern
+                        # alone, and the full combination with realistic
+                        # tile sizes) all stayed flat/bounded -- pointing at
+                        # something specific to the real aicspylibczi read
+                        # path that hasn't been reproduced synthetically.
+                        # This logs the actual main-process RSS during real
+                        # runs so the next one pinpoints it empirically.
+                        if n_written % 50 == 0:
+                            try:
+                                import psutil
+                                rss_mb = psutil.Process().memory_info().rss / 1024 / 1024
+                                log(f"  [diagnostic] after {n_written} tiles written: main process RSS = {rss_mb:.0f} MB")
+                            except ImportError:
+                                pass
+
                     next_future = _submit_next()
                     if next_future is not None:
                         pending.add(next_future)
