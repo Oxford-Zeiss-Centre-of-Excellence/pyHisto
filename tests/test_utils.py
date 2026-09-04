@@ -74,3 +74,28 @@ class TestMaskToGeojson:
         import geopandas as gpd
         reloaded = gpd.read_file(str(out_path))
         assert len(reloaded) == 1
+
+
+class TestEnsureZarrRootGroup:
+    def test_creates_group_when_missing(self, tmp_path):
+        from pyHisto.utils import ensure_zarr_root_group
+        zarr = pytest.importorskip("zarr")
+
+        group_path = str(tmp_path / "data.zarr")
+        ensure_zarr_root_group(group_path)
+
+        g = zarr.open_group(group_path, mode="r")
+        assert list(g.keys()) == []
+
+    def test_idempotent_when_already_exists(self, tmp_path):
+        from pyHisto.utils import ensure_zarr_root_group
+        zarr = pytest.importorskip("zarr")
+
+        group_path = str(tmp_path / "data.zarr")
+        ensure_zarr_root_group(group_path)
+        zarr.create_array(str(tmp_path / "data.zarr" / "psr"), shape=(4, 4), dtype="uint8")
+
+        ensure_zarr_root_group(group_path)  # must not raise or clobber "psr"
+
+        g = zarr.open_group(group_path, mode="r")
+        assert list(g.keys()) == ["psr"]

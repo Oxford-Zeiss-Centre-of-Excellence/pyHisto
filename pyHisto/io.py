@@ -10,6 +10,8 @@ from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, as_compl
 
 from tqdm.auto import tqdm
 
+from pyHisto.utils import log
+
 
 def _read_tile_data(img, dims_shape, bbox, channel, ch_dim, verbose):
     """Read a single tile from an open CZI handle."""
@@ -478,6 +480,7 @@ def stream_czi_to_ome_zarr(path, out_path, channel=-1, scene=0, verbose=False,
         )
         level0[region] = tile_czyx
 
+    log(f"Writing level 0 ({len(tile_items)} tiles)...")
     n_written = 0
 
     if parallel and n_workers != 1 and len(tile_items) > 1:
@@ -492,7 +495,7 @@ def stream_czi_to_ome_zarr(path, out_path, channel=-1, scene=0, verbose=False,
         # worker's results arrive -- this keeps writes strictly serialized
         # (no cross-process shard race) while still overlapping read/decode
         # of the *next* batches with writing of already-decoded ones.
-        print(f"Reading tiles in parallel with {n_workers} processes (batch size={batch_size})...")
+        log(f"Reading tiles in parallel with {n_workers} processes (batch size={batch_size})...")
         with ProcessPoolExecutor(max_workers=n_workers, mp_context=multiprocessing.get_context("fork")) as executor:
             futures = []
             for batch_start in range(0, len(tile_items), batch_size):
@@ -528,6 +531,7 @@ def stream_czi_to_ome_zarr(path, out_path, channel=-1, scene=0, verbose=False,
         import dask.array as da
         from bioio_ome_zarr.writers.utils import resize as _zarr_resize
 
+        log(f"Level 0 done ({n_written} tiles). Building {scale_num_levels - 1} pyramid level(s)...")
         cur = da.from_array(level0, chunks=level0.chunks)
         for level_index in tqdm(range(1, scale_num_levels), desc="Building pyramid levels"):
             target_shape = tuple(level_shapes[level_index])
@@ -543,6 +547,7 @@ def stream_czi_to_ome_zarr(path, out_path, channel=-1, scene=0, verbose=False,
     except AttributeError:
         pass
 
+    log(f"Done: {n_written} tiles written to {out_path}")
     return {"path": out_path, "shape": level0_shape, "dtype": np.uint16, "n_tiles": n_written}
 
 

@@ -12,6 +12,35 @@ from shapely.affinity import scale,rotate,affine_transform
 from shapely.geometry import mapping, shape, MultiPolygon, MultiLineString, Polygon, LineString, Point, GeometryCollection
 import os
 import argparse
+import gc
+import time
+
+def log(msg):
+    """Print a message prefixed with a wall-clock timestamp -- lets you see
+    how long each phase of a long-running script actually took from its
+    console/log output, without relying on tqdm timers (which reset per bar
+    and don't compose across phases within one process)."""
+    print(f"[{time.strftime('%H:%M:%S')}] {msg}")
+
+
+def ensure_zarr_root_group(path, zarr_format=3):
+    """
+    Idempotently ensure `path` is a valid zarr group, creating it if it
+    doesn't exist yet. Used to consolidate a sample's raw/psr/mask/collagen
+    arrays as named children of one shared zarr store (e.g. data.zarr/raw,
+    data.zarr/psr, ...) instead of separate top-level .zarr directories --
+    zarr.create_group() itself raises if the group already exists (no
+    exist_ok flag), so callers that may run this more than once (e.g. once
+    per pipeline stage writing into the same store) need this check-first
+    wrapper rather than calling create_group() directly.
+    """
+    import zarr
+
+    if os.path.exists(os.path.join(path, "zarr.json")) or os.path.exists(os.path.join(path, ".zgroup")):
+        return
+    os.makedirs(path, exist_ok=True)
+    zarr.create_group(path, zarr_format=zarr_format)
+
 
 def is_valid_file_or_directory(path):
     """argparse type= validator: check that a given path exists (file or directory)."""
@@ -140,11 +169,21 @@ def get_tissue_mask_geojson_from_file(path, image_shape, scaling_factor=1.0):
     tissue_mask = get_tissue_mask_geojson(gdf,image_shape, scaling_factor)
     return tissue_mask
 
-def mask_to_geojson(mask, out_path=None, scaling_factor=1.0, min_area=0):
+def mask_to_geojson(mask, out_path=None, scaling_factor=1.0, min_area=0, verbose=True):
     """
     Convert a binary/label mask into vector polygon ROIs (inverse of
     get_tissue_mask_geojson): raster mask -> shapely polygons -> GeoDataFrame,
     optionally written out as a GeoJSON file loadable in QuPath/Fiji.
+
+    For a whole-slide-scale binary mask, features.shapes() can yield a very
+    large number of small disconnected regions (e.g. fragmented collagen
+    fibres), so polygons are scaled and area-filtered incrementally as they
+    are generated (skipping min_area rejects before they ever become
+    GeoDataFrame rows) rather than building the full unfiltered list first --
+    this bounds peak memory to roughly the surviving polygons, not every
+    raw region. The source mask is passed to rasterio as uint8 (its natural
+    dtype for a 0/1 mask), not upcast to int32, to avoid needlessly
+    quadrupling memory for a full-resolution array.
 
     Args:
         mask: 2D array. Non-zero pixels are treated as foreground and vectorized
@@ -155,24 +194,52 @@ def mask_to_geojson(mask, out_path=None, scaling_factor=1.0, min_area=0):
                         image back to full-resolution image coordinates.
         min_area: Discard polygons with area (in scaled coordinate units) below
                   this threshold, e.g. to drop single-pixel noise.
+        verbose: Show a live tqdm progress readout (polygon count/rate) while
+                 extracting -- there is no known total up front (it depends on
+                 how fragmented the mask is), so this reports counts, not a
+                 percentage.
 
     Returns:
         geopandas.GeoDataFrame with one row per connected foreground region.
     """
-    mask_bool = mask.astype(bool)
+    mask_uint8 = (mask > 0).astype(np.uint8)
 
-    shapes_gen = features.shapes(mask.astype(np.int32), mask=mask_bool)
-    geoms = [shape(geom) for geom, _value in shapes_gen]
+    shapes_gen = features.shapes(mask_uint8, mask=mask_uint8.astype(bool))
+    if verbose:
+        shapes_gen = tqdm(shapes_gen, desc="Extracting ROI polygons", unit="poly")
 
-    if scaling_factor != 1.0:
-        geoms = [scale(geom, xfact=scaling_factor, yfact=scaling_factor, origin=(0, 0)) for geom in geoms]
+    # A whole-slide mask can yield hundreds of thousands of polygons. Python's
+    # cyclic GC periodically does a full mark-sweep over the growing `geoms`
+    # list even though shapely Polygon objects don't form reference cycles
+    # that need it -- pure overhead here, and it gets slower as the list
+    # grows. Observed in practice as recurring multi-second stalls (throughput
+    # dropping from ~25k to near 0 poly/s and back) roughly every ~100k
+    # objects. Refcounting alone (GC disabled) still frees everything that
+    # isn't referenced; gc.collect() after this block picks up anything that
+    # genuinely needs the cyclic collector.
+    gc_was_enabled = gc.isenabled()
+    gc.disable()
+    try:
+        geoms = []
+        for geom, _value in shapes_gen:
+            g = shape(geom)
+            if scaling_factor != 1.0:
+                g = scale(g, xfact=scaling_factor, yfact=scaling_factor, origin=(0, 0))
+            if min_area > 0 and g.area < min_area:
+                continue
+            geoms.append(g)
+    finally:
+        if gc_was_enabled:
+            gc.enable()
+        gc.collect()
 
+    if verbose:
+        log(f"Extracted {len(geoms)} polygon(s) after filtering; building GeoDataFrame...")
     gdf = gpd.GeoDataFrame(geometry=geoms)
 
-    if min_area > 0 and len(gdf) > 0:
-        gdf = gdf[gdf.geometry.area >= min_area].reset_index(drop=True)
-
     if out_path is not None:
+        if verbose:
+            log(f"Writing {out_path}...")
         gdf.to_file(out_path, driver="GeoJSON")
 
     return gdf
