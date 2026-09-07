@@ -467,6 +467,25 @@ def stream_czi_to_ome_zarr(path, out_path, channel=-1, scene=0, verbose=False,
     # writes than doing it tile-by-tile.
     level0 = writer.datasets[0]
 
+    # NOTE on the known memory growth issue: real runs show the main
+    # process's RSS growing roughly linearly with tiles written and
+    # eventually getting OOM-killed. Confirmed NOT explained by:
+    #   - unbounded future submission (fixed separately, insufficient alone)
+    #   - the OMEZarrWriter object's own state -- periodically closing and
+    #     reopening it via OMEZarrWriter.open() (tested here, then removed)
+    #     did NOT slow the growth at all across three recycle points in a
+    #     real run (293MB -> 2GB -> 4.8GB -> 9.4GB through tiles 0/25/50/75),
+    #     ruling out per-object accumulation and pointing at something
+    #     process-level (native allocator arena, thread pool, or async event
+    #     loop state) that a fresh Python object doesn't clear.
+    # Four isolated synthetic tests (plain zarr writes, realistic misaligned
+    # writes at production shard scale, the bounded executor pattern alone,
+    # and the full combination with realistic tile sizes) also could not
+    # reproduce the growth rate seen on real data, so the remaining prime
+    # suspect is the real aicspylibczi read path specifically. Until this is
+    # root-caused, `parallel=False` (sequential, no fork-based worker pool)
+    # is the safe fallback -- slower, but not known to exhibit this growth.
+
     def _write_tile(bbox, tile):
         # tile is HWC uint16 -> CZYX with Z=1
         tile_czyx = tile.transpose(2, 0, 1)[:, np.newaxis, :, :]
