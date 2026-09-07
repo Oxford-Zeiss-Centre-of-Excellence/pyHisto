@@ -19,8 +19,11 @@ def log(msg):
     """Print a message prefixed with a wall-clock timestamp -- lets you see
     how long each phase of a long-running script actually took from its
     console/log output, without relying on tqdm timers (which reset per bar
-    and don't compose across phases within one process)."""
-    print(f"[{time.strftime('%H:%M:%S')}] {msg}")
+    and don't compose across phases within one process). flush=True since
+    stdout is fully block-buffered (not line-buffered) whenever it's piped
+    rather than a TTY (e.g. through `| tee`), so without an explicit flush
+    these can sit invisible in the process's internal buffer for a long time."""
+    print(f"[{time.strftime('%H:%M:%S')}] {msg}", flush=True)
 
 
 def ensure_zarr_root_group(path, zarr_format=3):
