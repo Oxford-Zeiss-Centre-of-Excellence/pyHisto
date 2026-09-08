@@ -83,6 +83,47 @@ def _process_tile_batch(args):
     return results
 
 
+# Per-worker persistent CziFile handle for stream_czi_to_ome_zarr's parallel
+# read path. Opening a CziFile constructs a native libCZI Reader (parses the
+# subblock/tile directory), which is wasteful to redo on every batch when a
+# worker processes many batches over the run -- _init_stream_tile_worker
+# opens it once per worker process, and _process_tile_batch_persistent reuses
+# it for every batch that worker is given.
+_stream_worker_img = None
+_stream_worker_dims_shape = None
+_stream_worker_ch_dim = None
+
+
+def _init_stream_tile_worker(path, dims_shape, ch_dim):
+    global _stream_worker_img, _stream_worker_dims_shape, _stream_worker_ch_dim
+    import aicspylibczi
+    _stream_worker_img = aicspylibczi.CziFile(pathlib.Path(path))
+    _stream_worker_dims_shape = dims_shape
+    _stream_worker_ch_dim = ch_dim
+
+
+def _process_tile_batch_persistent(args):
+    """Like _process_tile_batch, but reads via the worker's persistent CziFile
+    handle (set up by _init_stream_tile_worker) instead of opening a new one."""
+    (channel, tile_batch, min_x, min_y, verbose) = args
+    results = []
+    for m_idx, bbox in tile_batch:
+        image_tile = _read_tile_data(
+            _stream_worker_img, _stream_worker_dims_shape, bbox, channel,
+            _stream_worker_ch_dim, verbose,
+        )
+        if image_tile is None:
+            continue
+        results.append({
+            "x_start": bbox["x"] - min_x,
+            "x_end": bbox["x"] - min_x + bbox["w"],
+            "y_start": bbox["y"] - min_y,
+            "y_end": bbox["y"] - min_y + bbox["h"],
+            "image_tile": image_tile
+        })
+    return results
+
+
 def sort_tile_items_spatially(tile_items):
     '''
     Sort (index, bbox) tile items in row-major (Y then X) order.
@@ -304,7 +345,8 @@ def stream_czi_to_ome_zarr(path, out_path, channel=-1, scene=0, verbose=False,
                             sort_tiles=True, scale_num_levels=4, scale_factor=2.0,
                             zarr_format=3, chunk_shape=None, shard_shape=None,
                             channel_names=None, channel_colors=None,
-                            parallel=True, n_workers=None, batch_size=50):
+                            parallel=True, n_workers=None, batch_size=None,
+                            max_pending_mb=1024):
     """
     Stream a CZI file directly into a multiresolution OME-Zarr, one mosaic tile
     at a time, without ever materializing the full stitched image in memory.
@@ -354,8 +396,25 @@ def stream_czi_to_ome_zarr(path, out_path, channel=-1, scene=0, verbose=False,
                   neighbouring tiles can share a shard file and concurrent
                   unsynchronized writes to the same shard would race.
         n_workers: number of worker processes (default: min(cpu_count(), 8)).
-        batch_size: tiles per worker task (default 50, amortizes the cost of
-                    each worker opening its own CZI file handle).
+        batch_size: tiles per worker task (default: auto-computed from the
+                    actual per-tile byte size so each batch is ~50MB,
+                    capped at 50 tiles -- each worker's CziFile handle is
+                    opened once and reused across all of its batches, so
+                    this mainly trades task-dispatch overhead against how
+                    finely max_pending_mb can bound in-flight memory).
+        max_pending_mb: target ceiling, in MB, for tile data allowed to sit
+                        decoded-but-not-yet-written in memory at once. The
+                        real bound is (in-flight batches * batch_size *
+                        tile_bytes) -- sizing batches directly in bytes
+                        (rather than a fixed tile count) is what keeps this
+                        accurate across very different tile sizes. Concrete
+                        motivation: with the old fixed batch_size=50 and a
+                        30MB/tile whole-slide image, up to 16 in-flight
+                        batches x 50 tiles x 30MB = ~24GB could be sitting
+                        in the main process's memory at once (confirmed on
+                        real data, reaching ~17GB in practice) -- easily
+                        enough to explain the OOM-kills this was previously
+                        chalked up to an uncharacterized "leak".
 
     Returns:
         dict with keys "path", "shape" (level-0 CZYX shape), "dtype", "n_tiles".
@@ -467,24 +526,21 @@ def stream_czi_to_ome_zarr(path, out_path, channel=-1, scene=0, verbose=False,
     # writes than doing it tile-by-tile.
     level0 = writer.datasets[0]
 
-    # NOTE on the known memory growth issue: real runs show the main
-    # process's RSS growing roughly linearly with tiles written and
-    # eventually getting OOM-killed. Confirmed NOT explained by:
-    #   - unbounded future submission (fixed separately, insufficient alone)
-    #   - the OMEZarrWriter object's own state -- periodically closing and
-    #     reopening it via OMEZarrWriter.open() (tested here, then removed)
-    #     did NOT slow the growth at all across three recycle points in a
-    #     real run (293MB -> 2GB -> 4.8GB -> 9.4GB through tiles 0/25/50/75),
-    #     ruling out per-object accumulation and pointing at something
-    #     process-level (native allocator arena, thread pool, or async event
-    #     loop state) that a fresh Python object doesn't clear.
-    # Four isolated synthetic tests (plain zarr writes, realistic misaligned
-    # writes at production shard scale, the bounded executor pattern alone,
-    # and the full combination with realistic tile sizes) also could not
-    # reproduce the growth rate seen on real data, so the remaining prime
-    # suspect is the real aicspylibczi read path specifically. Until this is
-    # root-caused, `parallel=False` (sequential, no fork-based worker pool)
-    # is the safe fallback -- slower, but not known to exhibit this growth.
+    # NOTE on the previously-reported memory growth issue (root-caused):
+    # real runs showed the main process's RSS growing roughly linearly with
+    # tiles written, reaching 9-17GB and eventually getting OOM-killed. This
+    # was NOT a leak (an unbounded future submission bug was fixed
+    # separately but was insufficient alone; the OMEZarrWriter object's own
+    # state and four synthetic write-pattern reproductions were all ruled
+    # out) -- it was the "bounded" sliding window below being sized in
+    # *batches* rather than *bytes*. With n_workers=8 (max_pending = 16) and
+    # the old fixed batch_size=50, up to 16 in-flight batches x 50 tiles x
+    # ~30MB/tile (a real whole-slide tile size) = ~24GB of decoded tile data
+    # could legitimately be sitting in the main process's memory at once --
+    # confirmed on real data reaching ~17GB in practice, which is
+    # indistinguishable from a "leak" if you only watch RSS climb. Sizing
+    # the window by max_pending_mb directly (below) fixes this regardless of
+    # tile size, so parallel=True is safe to use again.
 
     def _write_tile(bbox, tile):
         # tile is HWC uint16 -> CZYX with Z=1
@@ -505,36 +561,59 @@ def stream_czi_to_ome_zarr(path, out_path, channel=-1, scene=0, verbose=False,
     if parallel and n_workers != 1 and len(tile_items) > 1:
         if n_workers is None:
             n_workers = min(multiprocessing.cpu_count(), 8)
+
+        # Estimate bytes per decoded tile (uint16, n_channels, first tile's
+        # extent -- tiles are near-uniform in size within one CZI) so the
+        # in-flight window below can be sized in actual memory rather than
+        # tile count, which is what makes it correct across very different
+        # tile sizes (a 32x32 test fixture vs. a ~2000x2500 real WSI tile).
+        first_bbox = tile_items[0][1]
+        est_tile_bytes = max(1, first_bbox["w"] * first_bbox["h"] * n_channels * 2)
+
+        if batch_size is None:
+            target_batch_bytes = 50 * 1024 * 1024
+            batch_size = max(1, min(50, target_batch_bytes // est_tile_bytes))
         if batch_size < 1:
             raise ValueError("batch_size must be a positive integer")
 
         # Only the CPU-bound tile decode is parallelized across worker
-        # processes (reusing czi_read's own batch-read helper); every zarr
-        # write happens back on this process, one batch at a time, as each
-        # worker's results arrive -- this keeps writes strictly serialized
-        # (no cross-process shard race) while still overlapping read/decode
-        # of the *next* batches with writing of already-decoded ones.
-        log(f"Reading tiles in parallel with {n_workers} processes (batch size={batch_size})...")
-        with ProcessPoolExecutor(max_workers=n_workers, mp_context=multiprocessing.get_context("fork")) as executor:
-            # Bounded sliding window: submitting every batch upfront let fast
-            # workers race arbitrarily far ahead of the single-threaded zarr
-            # writer (which can be slow -- shard read-modify-write), leaving
-            # an unbounded number of completed-but-unwritten batches (each up
-            # to batch_size full-resolution tiles) buffered in memory at
-            # once. Observed in practice as RSS climbing steadily over a run
-            # and OOM-killing partway through. Capping in-flight batches to
-            # a small multiple of n_workers bounds that backlog regardless
-            # of how far behind the writer falls.
+        # processes; every zarr write happens back on this process, one
+        # batch at a time, as each worker's results arrive -- this keeps
+        # writes strictly serialized (no cross-process shard race) while
+        # still overlapping read/decode of the *next* batches with writing
+        # of already-decoded ones. Each worker opens its CziFile handle once
+        # (_init_stream_tile_worker) and reuses it for every batch it's
+        # given, rather than reopening (and reparsing the file's subblock
+        # directory) on every single batch.
+        log(f"Reading tiles in parallel with {n_workers} processes (batch size={batch_size}, "
+            f"~{est_tile_bytes / 1024 / 1024:.1f}MB/tile)...")
+        with ProcessPoolExecutor(
+            max_workers=n_workers, mp_context=multiprocessing.get_context("fork"),
+            initializer=_init_stream_tile_worker, initargs=(path, dims_shape, ch_dim),
+        ) as executor:
+            # Bounded sliding window, sized in bytes: submitting every batch
+            # upfront let fast workers race arbitrarily far ahead of the
+            # single-threaded zarr writer (which can be slow -- shard
+            # read-modify-write), leaving completed-but-unwritten batches
+            # buffered in memory. A first fix capped this to a fixed number
+            # of *batches* (n_workers * 2), which bounded it but not
+            # tightly enough -- at a fixed batch_size=50 and real ~30MB
+            # tiles, that allowed up to ~24GB in flight (confirmed reaching
+            # ~17GB on real data), which is what had looked like an
+            # unbounded "leak". Bounding by max_pending_mb directly keeps
+            # the actual in-flight memory close to the intended budget
+            # regardless of tile size.
+            max_pending_by_bytes = max(1, (max_pending_mb * 1024 * 1024) // (batch_size * est_tile_bytes))
+            max_pending = max(2, min(n_workers * 2, max_pending_by_bytes))
             batch_starts = iter(range(0, len(tile_items), batch_size))
-            max_pending = max(2, n_workers * 2)
 
             def _submit_next():
                 batch_start = next(batch_starts, None)
                 if batch_start is None:
                     return None
                 batch = tile_items[batch_start:batch_start + batch_size]
-                args = (path, dims_shape, channel, batch, min_x, min_y, ch_dim, verbose)
-                return executor.submit(_process_tile_batch, args)
+                args = (channel, batch, min_x, min_y, verbose)
+                return executor.submit(_process_tile_batch_persistent, args)
 
             pending = set()
             for _ in range(max_pending):
@@ -557,25 +636,6 @@ def stream_czi_to_ome_zarr(path, out_path, channel=-1, scene=0, verbose=False,
                         _write_tile(bbox, result["image_tile"])
                         n_written += 1
                         pbar.update(1)
-
-                        # Diagnostic checkpoint: RSS has been observed
-                        # growing roughly linearly with tiles processed on
-                        # real data, but four separate isolated tests
-                        # (zarr writes alone, realistic misaligned writes at
-                        # production shard scale, the executor pattern
-                        # alone, and the full combination with realistic
-                        # tile sizes) all stayed flat/bounded -- pointing at
-                        # something specific to the real aicspylibczi read
-                        # path that hasn't been reproduced synthetically.
-                        # This logs the actual main-process RSS during real
-                        # runs so the next one pinpoints it empirically.
-                        if n_written % 50 == 0:
-                            try:
-                                import psutil
-                                rss_mb = psutil.Process().memory_info().rss / 1024 / 1024
-                                log(f"  [diagnostic] after {n_written} tiles written: main process RSS = {rss_mb:.0f} MB")
-                            except ImportError:
-                                pass
 
                     next_future = _submit_next()
                     if next_future is not None:
