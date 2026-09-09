@@ -341,7 +341,7 @@ def czi_read(path, channel=-1, scene=0, skip=1, parallel=True, n_workers=None,
     return output.astype(np.uint16)
 
 
-def stream_czi_to_ome_zarr(path, out_path, channel=-1, scene=0, verbose=False,
+def stream_czi_to_ome_zarr(path, out_path, channel=-1, scene="auto", verbose=False,
                             sort_tiles=True, scale_num_levels=4, scale_factor=2.0,
                             zarr_format=3, chunk_shape=None, shard_shape=None,
                             channel_names=None, channel_colors=None,
@@ -375,7 +375,15 @@ def stream_czi_to_ome_zarr(path, out_path, channel=-1, scene=0, verbose=False,
         out_path: output .zarr directory path. Removed and recreated if it
                   already exists.
         channel: Channel index (-1 for all channels).
-        scene: Scene index (default: 0).
+        scene: Scene index, or "auto" (default) to pick the scene with the
+               most mosaic tiles. Some CZI files (e.g. an Axioscan run that
+               captured a small label/overview image alongside the actual
+               slide scan) contain multiple scenes of wildly different
+               size -- always using scene 0 silently processed the small
+               overview instead of the real tissue on at least one real
+               sample in this cohort (47 tiles vs. 3450 in the real scan),
+               with no error, just a much smaller image and misleadingly
+               low collagen quantification.
         verbose: print per-tile read failures.
         sort_tiles: read/write tiles in spatial (Y then X) order (see
                     sort_tile_items_spatially).
@@ -424,12 +432,30 @@ def stream_czi_to_ome_zarr(path, out_path, channel=-1, scene=0, verbose=False,
     from bioio_ome_zarr.writers import OMEZarrWriter
 
     image = aicspylibczi.CziFile(pathlib.Path(path))
-    dims_shape = image.get_dims_shape()[0]
+    all_dims_shapes = image.get_dims_shape()
 
-    if 'S' in dims_shape:
-        n_scenes = dims_shape['S'][1]
-        if scene >= n_scenes:
-            raise AssertionError(f"Provided scene number {scene} larger than number of scenes {n_scenes} in the file")
+    # aicspylibczi.get_dims_shape() returns one dims dict per contiguous
+    # scene *range* sharing the same dims shape (a single-scene file has one
+    # entry; a file with N differently-shaped scenes has N entries), each
+    # carrying its own "S": (start, count) and "M": (0, n_tiles) for that
+    # range -- NOT one entry per individual scene index. "auto" picks the
+    # range with the most mosaic tiles and uses its first scene.
+    if scene == "auto":
+        best = max(all_dims_shapes, key=lambda d: d.get("M", (0, 0))[1])
+        scene = best.get("S", (0, 1))[0]
+        if len(all_dims_shapes) > 1:
+            log(f"Auto-detected scene {scene} ({best.get('M', (0, 0))[1]} tiles) "
+                f"as the largest of {len(all_dims_shapes)} scene(s) in {path}")
+
+    total_n_scenes = max((d.get("S", (0, 1))[0] + d.get("S", (0, 1))[1] for d in all_dims_shapes), default=1)
+    if scene >= total_n_scenes:
+        raise AssertionError(f"Provided scene number {scene} larger than number of scenes {total_n_scenes} in the file")
+
+    dims_shape = next(
+        (d for d in all_dims_shapes
+         if d.get("S", (0, 1))[0] <= scene < d.get("S", (0, 1))[0] + d.get("S", (0, 1))[1]),
+        all_dims_shapes[0],
+    )
 
     has_c = 'C' in dims_shape
     has_a = 'A' in dims_shape

@@ -58,6 +58,49 @@ def fake_czi(monkeypatch):
     monkeypatch.setattr(aicspylibczi, "CziFile", _FakeCziFile)
 
 
+class _MultiSceneFakeCziFile:
+    """
+    Two scenes: scene 0 is a small 1-tile "overview" image, scene 1 is the
+    real 2x2-tile scan -- mimics a real Axioscan CZI in this cohort that
+    captured a small label/overview scene alongside the actual whole-slide
+    scan. Confirmed on real data that always reading scene 0 silently
+    processed the overview (47 tiles) instead of the real scan (3450 tiles),
+    with no error -- just a much smaller image and a misleadingly low
+    collagen result. "auto" scene selection must pick the larger one.
+    """
+
+    SMALL_TILE = 16
+    LARGE_TILE = 32
+    LARGE_GRID = 2
+
+    def __init__(self, _path):
+        pass
+
+    def get_dims_shape(self):
+        return [
+            {"M": (0, 1), "A": (0, 3), "S": (0, 1)},
+            {"M": (0, self.LARGE_GRID * self.LARGE_GRID), "A": (0, 3), "S": (1, 1)},
+        ]
+
+    def get_mosaic_tile_bounding_box(self, M, S, C=0):
+        if S == 0:
+            return _FakeBBox(x=0, y=0, w=self.SMALL_TILE, h=self.SMALL_TILE)
+        row, col = divmod(M, self.LARGE_GRID)
+        return _FakeBBox(x=col * self.LARGE_TILE, y=row * self.LARGE_TILE, w=self.LARGE_TILE, h=self.LARGE_TILE)
+
+    def read_mosaic(self, region, C=0):
+        x, y, w, h = region
+        return np.full((1, h, w, 3), fill_value=1, dtype=np.uint16)
+
+    def close(self):
+        pass
+
+
+@pytest.fixture
+def multi_scene_fake_czi(monkeypatch):
+    monkeypatch.setattr(aicspylibczi, "CziFile", _MultiSceneFakeCziFile)
+
+
 class _SlowFakeCziFile(_FakeCziFile):
     """
     Same fake mosaic as _FakeCziFile, but with a small artificial delay per
@@ -133,6 +176,29 @@ class TestStreamCziToOmeZarr:
         )
 
         assert not (out_path / "stale_marker.txt").exists()
+
+    def test_auto_scene_picks_largest_not_scene_zero(self, multi_scene_fake_czi, tmp_path):
+        out_path = tmp_path / "out.zarr"
+        result = io_module.stream_czi_to_ome_zarr(
+            "fake.czi", str(out_path), scale_num_levels=1,
+            chunk_shape=(3, 1, 32, 32), shard_shape=(3, 1, 64, 64),
+        )
+
+        # Scene 1 (2x2 grid of 32px tiles = 4 tiles, 64x64) is the real scan;
+        # scene 0 (a single 16x16 tile) is the small overview that a naive
+        # scene=0 default would have processed instead.
+        assert result["n_tiles"] == 4
+        assert result["shape"] == (3, 1, 64, 64)
+
+    def test_explicit_scene_zero_still_honored(self, multi_scene_fake_czi, tmp_path):
+        out_path = tmp_path / "out.zarr"
+        result = io_module.stream_czi_to_ome_zarr(
+            "fake.czi", str(out_path), scene=0, scale_num_levels=1,
+            chunk_shape=(3, 1, 16, 16), shard_shape=(3, 1, 16, 16),
+        )
+
+        assert result["n_tiles"] == 1
+        assert result["shape"] == (3, 1, 16, 16)
 
 
 class TestStreamCziToOmeZarrThroughput:
