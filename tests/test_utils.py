@@ -5,7 +5,7 @@ import argparse
 import numpy as np
 import pytest
 
-from pyHisto.utils import is_valid_file_or_directory, mask_to_geojson
+from pyHisto.utils import is_valid_file_or_directory, mask_to_geojson, get_tissue_mask
 
 
 class TestIsValidFileOrDirectory:
@@ -99,3 +99,16 @@ class TestEnsureZarrRootGroup:
 
         g = zarr.open_group(group_path, mode="r")
         assert list(g.keys()) == ["psr"]
+
+
+class TestGetTissueMask:
+    def test_small_image_does_not_raise_zero_step_slice(self):
+        # A small enough image (e.g. a modest whole-slide scan's coarsest
+        # pyramid level) makes the auto subsample heuristic (shape // 2048)
+        # evaluate to 0 unless clamped, which raises
+        # "ValueError: slice step cannot be zero" -- confirmed on real data
+        # (a sample whose full image was ~11500x20600px, coarsest level
+        # 1435x2578px) crashing a batch run on its very last sample.
+        image = np.full((500, 500, 3), 200, dtype=np.uint8)
+        mask = get_tissue_mask(image, verbose=False)
+        assert mask.shape == (500, 500)

@@ -119,8 +119,12 @@ def get_tissue_mask(image,subsample=-1,background_offset=0.1,verbose=True, closi
     DIMS=len(image.shape)
 
     if subsample == -1:
-        subsample = int(min([image.shape[0]//2048,image.shape[1]//2048]))
-    
+        # Clamp to 1: for a small enough image (e.g. a modest whole-slide
+        # scan whose coarsest pyramid level is already under 2048px), the
+        # //2048 heuristic evaluates to 0, and image[::0, ::0, :] raises
+        # ValueError: slice step cannot be zero.
+        subsample = max(1, int(min([image.shape[0]//2048,image.shape[1]//2048])))
+
     image_subsample = image[::subsample, ::subsample, :]
 
     region_mask = np.any(image_subsample != np.zeros(DIMS), axis=2)
@@ -252,7 +256,7 @@ def get_tissue_mask_multiotsu(image, subsample=-1, closing=None, fill_holes=5 ,d
         print("Performing tissue mask detection on single channel data...")
     # Down sample for quick computation
     if subsample == -1:
-        subsample = int(min([image.shape[0]//2048,image.shape[1]//2048]))
+        subsample = max(1, int(min([image.shape[0]//2048,image.shape[1]//2048])))
 
     if not isinstance(image,np.ndarray):
         image_subsampled = image[::subsample,::subsample].compute()
