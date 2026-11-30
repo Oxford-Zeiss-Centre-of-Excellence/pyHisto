@@ -12,11 +12,16 @@ percentage of a Picrosirius Red + Fast Green section), rests on vectors you
 can check.
 
 <figure markdown="span">
-  ![A Masson's trichrome mouse kidney crop, then the same crop split into an aniline-blue (collagen) channel, a Biebrich-scarlet (cytoplasm) channel and a nearly empty Residual](assets/img/figures/home_trichrome_concept.jpg)
+  ![A Masson's trichrome mouse kidney crop, then the same crop split into an aniline-blue channel (collagen and nuclei), a Biebrich-scarlet (cytoplasm) channel and a nearly empty Residual, and the collagen mask from the aniline-blue channel with the nuclei excluded](assets/img/figures/home_trichrome_concept.jpg)
   <figcaption markdown>pyHisto measures each stain's colour from the slide itself and
-  separates the stains: here aniline blue (collagen) and Biebrich scarlet (cytoplasm).
-  Trichrome has a third dye, the nuclear haematoxylin; being blue-black, it lands mostly
-  in the blue channel rather than in the Residual, which stays nearly empty.
+  separates the stains: here aniline blue (collagen) and Biebrich scarlet (cytoplasm) on
+  an open Masson's trichrome slide. Trichrome has a third dye, the nuclear hematoxylin;
+  being blue-black, it lands in the aniline-blue channel rather than in the Residual. The
+  last panel therefore removes the nuclei before counting collagen: nuclei = the darkest
+  class of a 4-class multi-Otsu of the aniline-blue amount, dilated by 2 px; collagen =
+  aniline-blue amount above the first multi-Otsu threshold, larger than the scarlet
+  amount, and not a nucleus (20.0 % of the tissue in this crop; an illustration, not a
+  validated collagen measurement).
   Image: OpenSlide test data, Zeiss-5 (Masson's trichrome, mouse kidney), Venklab, Pathology, UTHSCSA — CC0 1.0.</figcaption>
 </figure>
 
@@ -54,38 +59,17 @@ is used. The CZI files are first converted to OME-Zarr by
 [tanoa](https://github.com/Oxford-Zeiss-Centre-of-Excellence/Tanoa), a separate Oxford-Zeiss Centre of Excellence tool:
 
 <figure markdown="span">
-  ![The pipeline on one real slide, left to right: the CZI slide overview; the same overview as a stack of pyramid levels after tanoa; the overview with the 12 numbered regions histo calibrate sampled; a QC sheet; a crop with its blue and red stain channels; and the crop with the collagen mask in yellow](assets/img/figures/home_pipeline.jpg)
-  <figcaption markdown>The same steps on one real slide: CZI scene, OME-Zarr pyramid,
-  12 calibration regions, the QC sheet, the stain separation of one crop and the
-  collagen mask (multi-Otsu, 4 classes, darkest class of the blue channel). On this
-  trichrome the blue channel also holds the nuclei, so the % is an illustration, not a
-  collagen measurement.
+  ![The pipeline on one real slide, in two rows. Top: the CZI slide overview; a 3-D view of the OME-Zarr pyramid after tanoa, four levels with their 1024-pixel chunk grid in yellow and the corners of consecutive levels joined by straight lines; the overview with the 12 regions histo calibrate sampled. Bottom: a crop of the QC sheet with the overview and one region; a crop with its aniline-blue and scarlet channels; and the crop with the collagen mask in yellow](assets/img/figures/home_pipeline.jpg)
+  <figcaption markdown>The same steps on one real slide: CZI scene, OME-Zarr pyramid
+  written by tanoa (four levels; yellow = the 1024 px chunk grid of each level),
+  12 calibration regions (vector spread between regions: median 2.7° aniline blue,
+  3.1° Biebrich scarlet), a crop of the QC sheet, the stain separation of one crop and its
+  collagen mask (aniline blue, nuclei excluded, as above).
   Image: OpenSlide test data, Zeiss-5 (Masson's trichrome, mouse kidney), Venklab, Pathology, UTHSCSA — CC0 1.0.</figcaption>
 </figure>
 
-The same flow as a diagram, with the files each step writes:
-
-```mermaid
-flowchart LR
-    CZI["CZI<br/>(Axioscan)"]:::raw
-    T["tanoa<br/>convert"]:::tool
-    Z[("OME-Zarr<br/>+ channel labels")]:::data
-    S["histo.open_slide<br/>true RGB"]:::py
-    C["histo calibrate<br/>many regions,<br/>many slides"]:::py
-    Q["QC report<br/>report.html,<br/>QC sheets"]:::out
-    M["stain_map.json<br/>calibration.json"]:::out
-    D["deconvolution +<br/>collagen segmentation"]:::next
-    CZI --> T --> Z --> S --> C
-    C --> Q
-    C --> M --> D
-
-    classDef raw  fill:#eceff1,stroke:#607d8b,color:#263238
-    classDef tool fill:#fff3e0,stroke:#ef6c00,color:#e65100
-    classDef data fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
-    classDef py   fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
-    classDef out  fill:#e8f5e9,stroke:#2e7d32,color:#1b5e20
-    classDef next fill:#ffffff,stroke:#78909c,stroke-dasharray: 6 4,color:#455a64
-```
+The files each step writes (`calibration.json`, `stain_map.json`, `report.html`,
+QC sheets) are described in [File formats](reference/file-formats.md).
 
 !!! tip "The rule"
     **Every new dataset gets its own calibration**, sampled across several of
