@@ -112,6 +112,26 @@ All tests in `.kaizen/test-strategy.md` pass. No manual exceptions.
    tissue outlines + collagen polygons >= 50 px (99.6% of area on a human lung test slide) + QC (scene
    overviews, tiled full-res samples with zoomed-out context). No full-size rasters on RFS;
    collagen % always computed from the full-res raster during the run.
+   Binding requirements (review 2026-11-30, before any agent starts this feature):
+   a. Tile-border merge BEFORE size filtering. Inside a tile, only fragments that do NOT
+      touch the tile border may be filtered by min_area_px; every border-touching
+      fragment, whatever its size, goes to a border buffer, is merged with its
+      neighbours' parts, and only then filtered. Mandatory red-first tests: an 80 px blob
+      split 40+40 by a tile boundary (and a blob spanning a 4-tile corner) must survive
+      min_area_px=50 as ONE polygon; output must be identical (area, polygon count) for
+      tile sizes 512/1024/4096 and an untiled reference on synthetic masks.
+   b. Default min_area_px is decided by measurement, not assumed: before the corrected
+      re-runs, benchmark a representative human lung slide at 50 px (~612k) and 500 px (~164k): GeoJSON size
+      (plain and gzip), headless-QuPath import time + peak JVM heap, .qpproj open/zoom
+      responsiveness on a typical Windows PC. If 50 px is sluggish, default to 500 px
+      (97.6% of area; reported % unaffected — computed from raster). Record results in
+      docs/design/.
+   c. QuPath project portability gate: before to_qupath_project is used in batch, build
+      a single-slide test project on Linux (on RFS) and open it on Windows (R:\...)
+      with NO relink dialog. Investigate how the target QuPath version stores image URIs
+      (project.qpproj / per-entry server JSON, file:/ URIs, relative-path support) and
+      choose the mechanism (relative URIs, or write the Windows URI for the RFS path, or
+      a documented path-mapping step). This is a manual acceptance check by the user.
 4. OME-Zarr-only ingestion: tanoa public API (`tanoa.to_ome_zarr`, `inspect`,
    `open_ome_zarr`) as the conversion step; pyHisto CZI readers deprecated one release
    (write omero channel labels meanwhile); `decon_seg_zarr` -> `Slide`. Channel-order
