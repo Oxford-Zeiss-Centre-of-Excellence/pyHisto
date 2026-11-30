@@ -11,9 +11,9 @@
   --md-code-font-family: var(--pyhisto-code), "Noto Sans TC";
 }
 
-/* -- colours: Oxford-Zeiss CoE palette, as the Wavu guide ---------------
-   Header and footer are Oxford blue in BOTH schemes (no Material purple). */
-:root > *, [data-md-color-scheme="slate"] {
+/* -- colours: Oxford-Zeiss CoE palette, as the Wavu guide (light theme only)
+   Header and footer are Oxford blue (no Material purple). */
+:root > * {
   --md-primary-fg-color: #002147;          /* Oxford blue: top bar */
   --md-primary-fg-color--light: #1d4f8c;
   --md-primary-fg-color--dark: #00152e;
@@ -23,32 +23,21 @@
   --md-footer-bg-color: #002147;            /* bottom bar = top bar */
   --md-footer-bg-color--dark: #002147;
 }
-:root > * { --md-typeset-a-color: #1d5fae; }             /* links on light */
-[data-md-color-scheme="slate"] {
-  --md-typeset-a-color: #7fb2f0;                          /* links on dark: AA contrast */
-  --md-default-bg-color: #12161c;
-}
+:root > * { --md-typeset-a-color: #1d5fae; --md-default-bg-color: #fbfcfe; }   /* links + page bg as Wavu */
 /* Active/hover tab underline and nav highlights use the accent, not purple. */
 .md-tabs { background-color: var(--md-primary-fg-color); }
 
 /* -- logo + title ------------------------------------------------------- */
 .md-header__title { font-weight: 700; }
 
-/* -- diagrams: readable Mermaid in both schemes --------------------------
-   Light: dark slate text on white label boxes. Dark: light text on dark label
-   boxes, brighter edges, node fills with enough contrast (WCAG AA). */
+/* -- diagrams: readable Mermaid labels ------------------------------------
+   Material draws labels in a light grey, too faint on the pale classDef fills.
+   Dark slate text, white label boxes, darker lines: WCAG AA (as Wavu). */
 :root > * {
   --md-mermaid-label-fg-color: #263238;
   --md-mermaid-label-bg-color: #ffffff;
   --md-mermaid-edge-color: #37474f;
   --md-mermaid-node-fg-color: #263238;
-}
-[data-md-color-scheme="slate"] {
-  --md-mermaid-label-fg-color: #e6edf3;
-  --md-mermaid-label-bg-color: #1e2733;
-  --md-mermaid-edge-color: #b0bec5;
-  --md-mermaid-node-fg-color: #e6edf3;
-  --md-mermaid-node-bg-color: #1f3a5f;
 }
 
 /* -- footer: one row = previous | logos + licence | next (Wavu layout) -- */

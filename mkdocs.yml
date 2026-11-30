@@ -45,20 +45,11 @@ theme:
     - content.code.annotate
     - content.tabs.link
     - content.tooltips
-  # Dark by default (listed first); the header toggle switches to light.
+  # Light theme only, as the Wavu guide (Oxford-blue header/footer: stylesheets/extra.css).
   palette:
-    - scheme: slate
-      primary: custom
-      accent: custom
-      toggle:
-        icon: material/brightness-4
-        name: Switch to light mode
-    - scheme: default
-      primary: custom
-      accent: custom
-      toggle:
-        icon: material/brightness-7
-        name: Switch to dark mode
+    scheme: default
+    primary: custom
+    accent: custom
 
 # Header/footer links: this repository and its ingestion companion tanoa.
 extra:
