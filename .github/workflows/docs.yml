@@ -4,20 +4,33 @@ name: docs
 # static analysis) and publishes it to GitHub Pages:
 # https://oxford-zeiss-centre-of-excellence.github.io/pyHisto/
 # One-time setup: Settings > Pages > Source = GitHub Actions.
-# Note: pyHisto is currently a PRIVATE repository. GitHub Pages for a private
-# repository needs a paid organisation plan (Team/Enterprise), and the
-# published site is PUBLIC unless the organisation is on Enterprise Cloud
-# with private (access-controlled) Pages enabled.
+# The API reference is generated from the code on every build, so any change
+# under pyHisto/ republishes it; pull requests get a strict build check
+# (broken links, missing pages, docstring errors) without deploying.
 
 on:
   push:
     branches: [main]
     paths:
       - "guide/**"
+      - "guide_overrides/**"
       - "mkdocs.yml"
       - "pyHisto/**"
+      - "pyproject.toml"
       - "pixi.toml"
       - "pixi.lock"
+      - "README.md"
+      - ".github/workflows/docs.yml"
+  pull_request:
+    paths:
+      - "guide/**"
+      - "guide_overrides/**"
+      - "mkdocs.yml"
+      - "pyHisto/**"
+      - "pyproject.toml"
+      - "pixi.toml"
+      - "pixi.lock"
+      - "README.md"
       - ".github/workflows/docs.yml"
   workflow_dispatch:
 
@@ -27,7 +40,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages
+  group: pages-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
   cancel-in-progress: false
 
 jobs:
@@ -43,10 +56,12 @@ jobs:
       - name: Build the site (strict)
         run: pixi run -e docs docs-build
       - uses: actions/upload-pages-artifact@v3
+        if: github.event_name != 'pull_request'
         with:
           path: site
 
   deploy:
+    if: github.event_name != 'pull_request'   # PRs: build check only
     needs: build
     runs-on: ubuntu-latest
     environment:
