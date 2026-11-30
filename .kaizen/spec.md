@@ -36,9 +36,14 @@ collagen repo will later wire into Snakemake (CLI + Snakemake rule = feature 4).
    across multiple slides; deterministic with a seed.
    `RegionSet` — list of regions {slide_id, level, x, y, w, h, source: auto|user, enabled};
    JSON round-trip (this is the file the future review web app edits).
-5. `calibrate(slides, regions, *, method) -> Calibration` — pooled estimate from all
-   enabled regions + per-region estimates; spread stats (per-vector angular deviation of
-   per-region vectors from pooled: median, p95, max), outlier flags, verdict
+5. `calibrate(slides, regions, *, method) -> Calibration` — aggregation decided
+   2026-11-30 (pooled-pixel estimate went ~37 deg wrong with FG-only regions mixed in):
+   run the estimator PER REGION; mark a region single-stain/degenerate (excluded from the
+   result, flagged) when its OD covariance eigenvalue ratio lambda2/lambda1 is below a
+   threshold or estimation fails; `.stains` = robust spherical median direction per stain
+   across the remaining regions (residual recomputed as cross product); `.pooled` =
+   pooled-pixel QuPath estimate kept as a diagnostic only; spread stats (per-vector angular deviation of
+   per-region vectors from the robust median `.stains`: median, p95, max), outlier flags, verdict
    PASS/WARN/FAIL against thresholds; reproducible (same inputs + seed => same JSON).
 6. QC: `qc.region_overlay()` (thumbnail per slide with numbered boxes, tissue mask
    outline), `qc.channel_separation()` (per sampled region: RGB | PSR | FG | Residual
