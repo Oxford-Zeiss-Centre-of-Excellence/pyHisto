@@ -39,6 +39,14 @@ TANOA_MPP = 0.1725
 # --------------------------------------------------------------------------- #
 # QuPath discovery / marker
 # --------------------------------------------------------------------------- #
+def rotate_towards(v, w, deg):
+    """Unit vector v rotated by ``deg`` degrees in the plane of (v, w), towards w."""
+    v, w = unit(v), unit(w)
+    perp = unit(w - np.dot(w, v) * v)
+    t = np.radians(deg)
+    return np.cos(t) * v + np.sin(t) * perp
+
+
 def find_qupath():
     """Return the QuPath launcher path or None (env PYHISTO_QUPATH, then PATH)."""
     env = os.environ.get("PYHISTO_QUPATH")
@@ -122,13 +130,14 @@ def two_stain_tissue(shape, *, seed, s1=PSR_TRUTH, s2=FG_TRUTH, block=8,
 
 
 def make_slide_rgb(shape=(512, 512), *, seed=0, background=BG_TRUTH, noise=0.6,
-                   tissue_boxes=None, nodata_cols=64):
+                   tissue_boxes=None, nodata_cols=64, stains=(PSR_TRUTH, FG_TRUTH)):
     """Synthetic slide RGB (Y, X, 3) uint8 plus its ground-truth tissue mask.
 
     tissue_boxes: sequence of (mode, (y0, x0, y1, x1)) painted with
     ``two_stain_tissue``; default: one "mix" square spanning 3/16..13/16 of
     each axis (96..416 for 512x512); the left ``nodata_cols`` columns are no-data (0,0,0)
-    like tanoa's uncovered mosaic canvas.
+    like tanoa's uncovered mosaic canvas.  ``stains`` = (s1, s2) OD vectors
+    used for painting (default: the PSR/FG truth).
     """
     rng = np.random.default_rng(seed)
     if tissue_boxes is None:
@@ -137,7 +146,8 @@ def make_slide_rgb(shape=(512, 512), *, seed=0, background=BG_TRUTH, noise=0.6,
     od = np.zeros(tuple(shape) + (3,), dtype=np.float64)
     tissue = np.zeros(tuple(shape), dtype=bool)
     for k, (mode, (y0, x0, y1, x1)) in enumerate(tissue_boxes):
-        od[y0:y1, x0:x1] = two_stain_tissue((y1 - y0, x1 - x0), seed=seed * 100 + k, mode=mode)
+        od[y0:y1, x0:x1] = two_stain_tissue((y1 - y0, x1 - x0), seed=seed * 100 + k, mode=mode,
+                                                    s1=stains[0], s2=stains[1])
         tissue[y0:y1, x0:x1] = True
     rgb = render_od(od, background, noise, rng)
     # Guarantee no real pixel is accidentally all-zero (that means no-data).

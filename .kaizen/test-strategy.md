@@ -3,9 +3,9 @@
 **Framework:** pytest + golden fixtures (QuPath 0.7.0 reference outputs stored in-repo)
 **Install:** already in collagen pixi env (pyHisto editable); live QuPath optional via PYHISTO_QUPATH
 **Test files:** tests/test_stain_matrix.py (22), test_stain_estimate.py (31), test_stain_golden.py (23),
-test_slide.py (23), test_stain_sampling.py (17), test_stain_calibrate.py (20), test_stain_qc_cli.py (14),
+test_slide.py (23), test_stain_sampling.py (17), test_stain_calibrate.py (31), test_stain_qc_cli.py (14),
 tests/conftest.py (tanoa-layout OME-Zarr writer, synthetic slides, requires_qupath marker — 6 tests)
-**Tests written:** 150 new
+**Tests written:** 161 new (calibrate revised 2026-11-30 for per-region robust-median aggregation, spec b54a0c9)
 **Status:** All failing (red) ✓ — new modules raise ImportError at collection; existing 48 pass / 7 skip unchanged.
 Commit a04bb00.
 
@@ -18,8 +18,14 @@ commons_math3_eigen.json (QuPath eigen signs on 100 seeded matrices). make_fixtu
 ## Key findings for implementation
 - Eigenvector sign changes picked pixels by 5-40 deg (lopsided alpha index + phi wrap) — port must
   reproduce Commons Math EigenDecomposition sign convention (fixture provided).
-- Pooled-pixel QuPath estimate fails (~37 deg) when FG-only regions are mixed in; tests cover only
-  PSR-only mixing. Aggregation design for calibrate() is an open decision for the user.
+- Pooled-pixel QuPath estimate fails (~37 deg) when FG-only regions are mixed in. Resolved by spec
+  b54a0c9: per-region estimates, single-stain regions excluded via OD-covariance lambda2/lambda1
+  (mixed 0.51-0.92 vs single-stain <=0.0004 on test data), `.stains` = spherical median, `.pooled`
+  diagnostic only. Calibration API used by tests: per_region, excluded {idx: "degenerate"|"failed"},
+  outliers, stats (vs median), thresholds {warn_deg, fail_deg, min_eigen_ratio} (partial override),
+  JSON keys stains/pooled/excluded/outliers/params/regions/stats/verdict/pyhisto_version.
+- Passability: a scratchpad reference implementation using QuPath's commons-math3 eigenvectors
+  passes all non-QC/CLI tests (calibrate 30 passed + 1 live-QuPath skip).
 
 ## Run command
 pixi run test
