@@ -27,8 +27,8 @@ starts in plain words and ends with the exact rules the code follows.
 
     ---
 
-    What the variance table tells you, and why pyHisto never says PASS or
-    FAIL.
+    What the variance table tells you, where stain variation comes from,
+    and how to judge whether it matters for your measurement.
 
     [:octicons-arrow-right-24: Stain variance](variance.md)
 

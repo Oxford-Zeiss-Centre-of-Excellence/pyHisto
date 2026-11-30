@@ -119,7 +119,7 @@ Centre of Excellence 的另一個工具）轉換成 OME-Zarr：
   [tanoa](https://github.com/Oxford-Zeiss-Centre-of-Excellence/Tanoa) 轉換 CZI
   （及其他格式）。`pyHisto.io` 裡較舊的 CZI 讀取器屬於
   [舊版](reference/legacy/index.md)。
-- **不下判定。** 校準只回報染色顏色的變異有多大，從不說 PASS 或 FAIL。請見
+- **染色變異是一種量測。** 校準會回報染色顏色在組織中變化有多大，由你來詮釋。請見
   [染色變異是一種量測](concepts/variance.md)。
 - **相關專案：**[tanoa](https://github.com/Oxford-Zeiss-Centre-of-Excellence/Tanoa)
   把 CZI 及其他顯微影像格式轉換成 pyHisto 讀取的 OME-Zarr。

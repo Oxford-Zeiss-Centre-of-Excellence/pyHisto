@@ -27,7 +27,7 @@
 
     ---
 
-    變異表告訴你什麼，以及 pyHisto 為什麼從不說 PASS 或 FAIL。
+    變異表告訴你什麼、染色變異從何而來，以及如何判斷它對你的量測是否重要。
 
     [:octicons-arrow-right-24: 染色變異](variance.md)
 

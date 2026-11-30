@@ -125,8 +125,8 @@ QC sheets) are described in [File formats](reference/file-formats.md).
 - **Input is OME-Zarr only.** Convert CZI (and other formats) with [tanoa](https://github.com/Oxford-Zeiss-Centre-of-Excellence/Tanoa)
   first. The older CZI readers in `pyHisto.io` are
   [legacy](reference/legacy/index.md).
-- **No verdicts.** Calibration reports how much the stain colour varies; it
-  never says PASS or FAIL. See
+- **Stain variance as a measurement.** Calibration reports how much the stain
+  colour varies across the tissue, for you to interpret. See
   [Stain variance is a measurement](concepts/variance.md).
 - **Related projects:** [tanoa](https://github.com/Oxford-Zeiss-Centre-of-Excellence/Tanoa) converts CZI and other microscopy
   formats into the OME-Zarr stores that pyHisto reads.

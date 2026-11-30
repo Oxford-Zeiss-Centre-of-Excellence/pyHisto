@@ -48,20 +48,40 @@ For orientation: the estimator itself reproduces QuPath within 1°, so
 deviations of a few degrees are real differences between regions, not
 numerical noise.
 
-## Why there is no PASS / FAIL
+## A measurement, not a grade
 
-An earlier design graded calibrations PASS/WARN/FAIL against angle
-thresholds and flagged "outlier" regions. It was removed on purpose:
+Stain colour is not a constant of the slide. The same dye looks slightly
+different in different places, for reasons that are real:
 
-- A threshold would be arbitrary. What spread is acceptable depends on the
-  tissue, the stain protocol and the question being asked.
-- A gate invites "tuning until it passes" instead of looking at the images.
-- A wide spread can be **biology**, not error: PSR on thin alveolar fibres
-  and on dense perivascular bundles need not look identical.
+- **Tissue.** Picrosirius Red bound to thin alveolar fibres and to dense
+  perivascular bundles absorbs light differently; so does a dye in a thick
+  versus a thin part of the section.
+- **Preparation.** Section thickness, staining time, washing and mounting vary
+  across a slide and between slides.
+- **Imaging.** Focus, lamp brightness and the white level of each scan shift
+  the recorded colours a little.
 
-So pyHisto always proceeds when vectors can be computed, reports the numbers,
-and leaves the judgement to a person looking at the QC sheets. The report
-shows numbers only: no badges, no red colouring of "bad" regions.
+The spread of the per-region vectors puts a number on all of this together. It
+answers *how much does the stain colour vary in this dataset?* There is no
+single angle above which a calibration becomes "wrong": whether 3° or 10°
+matters depends on the tissue, the stain protocol and the size of the effect
+you want to measure.
+
+So the useful questions are:
+
+1. **Is the spread small compared with what you are measuring?** If the groups
+   you compare differ by a few percentage points of collagen, check how much the
+   result moves when the stain vectors change by the observed spread (for
+   example by recalculating with a few of the per-region vectors).
+2. **Where does the spread come from?** Look at the regions with the largest
+   deviation on the QC sheet. A region full of blood, folds or out-of-focus
+   tissue explains a large angle; a region of normal tissue that simply stains
+   differently is part of the real variation.
+3. **Is it consistent across datasets?** Comparing the variance table between
+   staining batches is a quick way to spot a batch that behaves differently.
+
+The QC report therefore shows the numbers and the images side by side and
+leaves the interpretation to you.
 
 ## What to do with a large spread
 
