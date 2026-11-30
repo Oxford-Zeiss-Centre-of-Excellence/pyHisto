@@ -249,12 +249,13 @@ def add_scale_bar(img, um_per_px, *, frac: float = 0.2, colour=(0, 0, 0)):
     label = _um_label(um)
     thick = max(3, h // 120)
     font = _font(max(12, min(40, w // 22)))
+    shown = label if _ttf_path() else label.replace("µ", "u")  # built-in font has no micro sign
     pil = Image.fromarray(arr)
     d = ImageDraw.Draw(pil)
     try:
-        tl, tt, tr, tb = d.textbbox((0, 0), label, font=font)
+        tl, tt, tr, tb = d.textbbox((0, 0), shown, font=font)
     except AttributeError:  # pragma: no cover
-        tl, tt, tr, tb = 0, 0, 6 * len(label), 11
+        tl, tt, tr, tb = 0, 0, 6 * len(shown), 11
     tw, th = tr - tl, tb - tt
     pad = max(4, thick)
     x1 = w - pad * 2
@@ -264,7 +265,7 @@ def add_scale_bar(img, um_per_px, *, frac: float = 0.2, colour=(0, 0, 0)):
     ty = y0 - pad - th
     d.rectangle([min(x0, x1 - tw) - pad, ty - pad, x1 + pad, y1 + pad], fill=(255, 255, 255))
     d.rectangle([x0, y0, x1 - 1, y1 - 1], fill=colour)
-    d.text((x0 + (px - tw) / 2 - tl, ty - tt), label, fill=colour, font=font)
+    d.text((x0 + (px - tw) / 2 - tl, ty - tt), shown, fill=colour, font=font)
     return np.asarray(pil, dtype=np.uint8), {"um": um, "px": px, "label": label, "x": x0, "y": y0}
 
 
@@ -276,9 +277,31 @@ _GAP = 12
 _CAPTION_PX = 28
 
 
+def _ttf_path():
+    """A TrueType font with the micro sign: DejaVu Sans from matplotlib's package
+    data (located without importing matplotlib), else a common system path."""
+    import importlib.util
+    from pathlib import Path as _P
+
+    spec = importlib.util.find_spec("matplotlib")
+    cands = []
+    if spec and spec.submodule_search_locations:
+        for loc in spec.submodule_search_locations:
+            cands.append(_P(loc) / "mpl-data" / "fonts" / "ttf" / "DejaVuSans.ttf")
+    cands += [_P("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"), _P("C:/Windows/Fonts/arial.ttf")]
+    return next((str(c) for c in cands if c.is_file()), None)
+
+
 def _font(size):
+    """TrueType font of ``size`` px (DejaVu Sans when available)."""
     from PIL import ImageFont
 
+    path = _ttf_path()
+    if path:
+        try:
+            return ImageFont.truetype(path, size)
+        except OSError:  # pragma: no cover
+            pass
     try:
         return ImageFont.load_default(size=size)
     except TypeError:  # pragma: no cover - Pillow < 10.1
