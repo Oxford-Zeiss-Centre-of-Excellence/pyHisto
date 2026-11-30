@@ -74,7 +74,7 @@ release (install it with `pixi add --pypi pyhisto` then).
 
 ```bash
 pixi run test                         # the test suite
-pixi run -e docs docs-serve           # user guide with live preview, http://127.0.0.1:8765
+pixi run -e docs docs-serve           # user guide with live preview, http://127.0.0.1:8765/pyHisto/
 pixi run -e docs docs-build           # strict build, as in CI
 pixi run jupyter                      # notebooks/ (legacy examples)
 ```
