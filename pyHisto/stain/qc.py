@@ -5,11 +5,15 @@
   given).
 * :func:`channel_separation` -- RGB | stain 1 | stain 2 | residual panels of one
   region, deconvolved with a pure-NumPy inverse of the 3x3 OD stain matrix.
+* :func:`vector_plots` -- QuPath-style stain-vector plots (pixel OD scatter in
+  the R-G, R-B, G-B planes with the stain vectors); :func:`calibration_pixels`
+  collects the pixels of the regions a calibration used.
 * :func:`report` -- writes ``calibration.json``, ``stain_map.json``, the PNGs
   and one self-contained ``report.html`` (relative links) into ``out_dir``.
 
 Memory is bounded: only slide thumbnails and the sampled regions are read.
-NumPy + Pillow only (Pillow imported lazily); no histomicstk.
+NumPy + Pillow (imported lazily); matplotlib only inside :func:`vector_plots`;
+no histomicstk.
 """
 from __future__ import annotations
 
@@ -23,10 +27,11 @@ from .matrix import StainMatrix, angle_deg
 from .regions import RegionSet, _as_slide_dict, _tissue, background_rgb
 
 __all__ = ["region_overlay", "channel_separation", "deconvolve", "white_correct", "add_scale_bar",
-           "region_sheets", "report"]
+           "region_sheets", "vector_plots", "calibration_pixels", "report"]
 
 THUMB_MAX_PX = 1024
 _MAX_PANEL_PX = 1024          # long-side cap of one separation panel
+_REPORT_VP_PX_PER_REGION = 200_000  # pixels read per region for the report's vector plot
 
 _COL_USED = (0, 200, 255)     # region used for the calibration
 _COL_NOT_USED = (190, 190, 190)  # not used (single-stain / failed)
@@ -104,6 +109,188 @@ def channel_separation(rgb, stains: StainMatrix, background=(255, 255, 255), *,
         p[nodata] = 0
         panels.append(p)
     return np.concatenate(panels, axis=1)
+
+
+# --------------------------------------------------------------------------- #
+# Stain-vector plots (QuPath's Visual Stain Editor scatterplots)
+# --------------------------------------------------------------------------- #
+_VP_MIN_OD = 0.05             # QuPath: every channel OD >= 0.05 ...
+_VP_MAX_NORM = 1.0            # ... and ||OD|| <= 1.0
+_VP_PLANES = ((0, 1, "Red", "Green"), (0, 2, "Red", "Blue"), (1, 2, "Green", "Blue"))
+_QUPATH_STAINS_URL = ("https://qupath.readthedocs.io/en/stable/docs/tutorials/"
+                      "separating_stains.html#check-scatterplots")
+
+
+def _as_stain_matrix(stains) -> StainMatrix:
+    return stains if isinstance(stains, StainMatrix) else StainMatrix.from_dict(dict(stains))
+
+
+def _stain_colour(v) -> np.ndarray:
+    """QuPath's display colour of a stain: ``clip(1 - |unit v|, 0, 1)`` (RGB 0..1)."""
+    v = np.abs(np.asarray(v, dtype=np.float64))
+    return np.clip(1.0 - v / np.linalg.norm(v), 0.0, 1.0)
+
+
+def _vector_plot_data(rgb, stains, background=None, *, max_points=10000, seed=0,
+                      include_residual=False) -> dict:
+    """The numbers :func:`vector_plots` draws (no plotting).
+
+    Returns ``{"od": (n, 3), "colours": (n, 3) RGB 0..1, "n_kept": int,
+    "lim": float, "stains": [(name, unit vector, colour), ...]}`` with the
+    points in drawing order (decreasing OD sum, so pale points come last).
+    ``background`` may also be an (N, 3) array, one background per pixel of
+    the flattened ``rgb``.
+    """
+    sm = _as_stain_matrix(stains)
+    px = np.asarray(rgb)
+    if px.shape[-1] != 3 or px.ndim not in (2, 3):
+        raise ValueError(f"rgb must be (H, W, 3) or (N, 3), got {px.shape}")
+    px = px.reshape(-1, 3)
+    if background is None:
+        background = background_rgb(px)
+    bg = np.maximum(np.asarray(background, dtype=np.float64), 1.0)
+    if bg.ndim == 2 and bg.shape != px.shape:
+        raise ValueError(f"per-pixel background must be {px.shape}, got {bg.shape}")
+    if bg.ndim not in (1, 2) or bg.shape[-1] != 3:
+        raise ValueError(f"background must be (3,) or (N, 3), got {bg.shape}")
+    pxf = px.astype(np.float64)
+    od = np.maximum(-np.log10(np.maximum(pxf, 1.0) / bg), 0.0)
+    keep = (od >= _VP_MIN_OD).all(axis=1) & (np.linalg.norm(od, axis=1) <= _VP_MAX_NORM)
+    idx = np.flatnonzero(keep)
+    if idx.size == 0:
+        raise ValueError("no pixel passes the stain filter (every channel OD >= "
+                         f"{_VP_MIN_OD} and ||OD|| <= {_VP_MAX_NORM}); check the background")
+    if idx.size > max_points:
+        idx = np.sort(np.random.default_rng(seed).choice(idx, size=int(max_points), replace=False))
+    bgk = bg if bg.ndim == 1 else bg[idx]
+    od_k, col = od[idx], np.clip(pxf[idx] / bgk, 0.0, 1.0)
+    order = np.argsort(-od_k.sum(axis=1), kind="stable")
+    od_k, col = od_k[order], col[order]
+    lim = float(np.percentile(od_k.max(axis=1), 99.5)) * 1.05
+    vecs = [(n, np.asarray(v, dtype=np.float64), _stain_colour(v))
+            for n, v in zip(sm.names, sm.vectors)
+            if include_residual or n != StainMatrix.RESIDUAL_NAME]
+    return {"od": od_k, "colours": col, "n_kept": int(keep.sum()),
+            "lim": lim if lim > 0 else 1.0, "stains": vecs}
+
+
+def vector_plots(rgb, stains, background=None, *, max_points: int = 10000, seed: int = 0,
+                 include_residual: bool = False, size_in=(12, 4), dpi: int = 150) -> np.ndarray:
+    """QuPath-style stain-vector plots: pixel OD scatter with the stain vectors.
+
+    Three panels -- Red-Green, Red-Blue and Green-Blue optical density, the same
+    views as QuPath's *Visual Stain Editor* (see
+    https://qupath.readthedocs.io/en/stable/docs/tutorials/separating_stains.html#check-scatterplots).
+    Each point is one pixel, drawn in its own white-corrected colour
+    (``pixel / background``, clipped); pale points are drawn last so they are
+    not hidden under dark ones.  Each stain vector is drawn from the origin as a
+    line + end dot + label in QuPath's stain colour ``clip(1 - |unit v|, 0, 1)``.
+    A good stain vector runs along the edge of its stain's point cloud.
+
+    Pixels are filtered like QuPath: every channel OD >= 0.05 and
+    ``||OD|| <= 1.0`` (drops glass, no-data and saturated pixels); at most
+    ``max_points`` of them are drawn, picked at random with ``seed``.  Axes are
+    equal, from 0 to the 99.5th percentile of the per-pixel max OD (x 1.05).
+
+    Args:
+        rgb: true-RGB uint8 pixels, (H, W, 3) or (N, 3) -- e.g. the
+            concatenated region pixels from :func:`calibration_pixels`.
+        stains: :class:`~pyHisto.stain.StainMatrix` (or a ``{name: [r, g, b]}``
+            mapping).
+        background: RGB of glass (the I0 of the OD transform); ``None`` = the
+            per-channel mode of ``rgb`` (QuPath-style, no-data pixels ignored).
+            An (N, 3) array gives one background per pixel of the flattened
+            ``rgb`` (pixels from slides with different backgrounds).
+        max_points: maximum number of pixels plotted.
+        seed: random seed of the pixel subsample.
+        include_residual: also draw the residual (third) vector.
+        size_in: figure size in inches (width, height).
+        dpi: figure resolution.
+
+    Returns:
+        (round(h*dpi), round(w*dpi), 3) uint8 RGB image.
+
+    Raises:
+        ValueError: if no pixel passes the filter.
+
+    Matplotlib is imported here only, and drawn with its Agg canvas directly
+    (no ``pyplot``, global backend untouched).
+    """
+    d = _vector_plot_data(rgb, stains, background, max_points=max_points, seed=seed,
+                          include_residual=include_residual)
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+    from matplotlib.figure import Figure
+
+    od, col, lim = d["od"], d["colours"], d["lim"]
+    fig = Figure(figsize=tuple(size_in), dpi=dpi)
+    canvas = FigureCanvasAgg(fig)
+    axs = fig.subplots(1, 3)
+    for ax, (i, j, xl, yl) in zip(axs, _VP_PLANES):
+        ax.scatter(od[:, i], od[:, j], s=4, c=col, linewidths=0, rasterized=True)
+        for name, v, c in d["stains"]:
+            u = v * lim * 0.95
+            ax.plot([0, u[i]], [0, u[j]], color=c, lw=2.4, solid_capstyle="round", zorder=4)
+            ax.plot(u[i], u[j], "o", color=c, ms=7, zorder=5)
+            ax.annotate(name, (u[i], u[j]), textcoords="offset points", xytext=(6, 5), fontsize=9,
+                        color=c, zorder=6, fontweight="bold",
+                        bbox=dict(boxstyle="round,pad=0.15", fc="white", ec="none", alpha=0.85))
+        ax.set_xlim(0, lim)
+        ax.set_ylim(0, lim)
+        ax.set_aspect("equal")
+        ax.set_xlabel(f"{xl} OD")
+        ax.set_ylabel(f"{yl} OD")
+        for s in ("top", "right"):
+            ax.spines[s].set_visible(False)
+    fig.tight_layout()
+    canvas.draw()
+    return np.asarray(canvas.buffer_rgba())[..., :3].copy()
+
+
+def _used_regions(calibration):
+    regions = calibration.regions if isinstance(calibration.regions, RegionSet) \
+        else RegionSet(calibration.regions)
+    excluded = dict(calibration.excluded)
+    return [r for i, r in enumerate(regions.enabled()) if i not in excluded]
+
+
+def _calibration_pixels(slides, calibration, max_per_region=None, with_background=False):
+    slide_map = _as_slide_dict(slides)
+    rng = np.random.default_rng(0)
+    pxs, bgs = [], []
+    for r in _used_regions(calibration):
+        px = np.asarray(slide_map[r.slide_id].read_region(r.level, r.x, r.y, r.w, r.h),
+                        dtype=np.uint8).reshape(-1, 3)
+        if max_per_region is not None and len(px) > max_per_region:
+            px = px[np.sort(rng.choice(len(px), size=int(max_per_region), replace=False))]
+        pxs.append(px)
+        if with_background:
+            bgs.append(np.broadcast_to(np.asarray(_region_bg(calibration, r), dtype=np.float64),
+                                       px.shape))
+    px = np.concatenate(pxs) if pxs else np.zeros((0, 3), np.uint8)
+    if not with_background:
+        return px
+    return px, (np.concatenate(bgs) if bgs else np.zeros((0, 3)))
+
+
+def calibration_pixels(slides, calibration, *, max_per_region=None) -> np.ndarray:
+    """Concatenated true-RGB pixels of the regions a calibration used.
+
+    Reads (with ``Slide.read_region``) every enabled region that was not
+    excluded (single-stain / failed), in ``regions.enabled()`` order -- the
+    input for :func:`vector_plots`::
+
+        qc.vector_plots(qc.calibration_pixels(slides, cal), cal.stains, background)
+
+    Args:
+        slides: ``{slide_id: Slide}``, one Slide or an iterable of Slides.
+        calibration: the :class:`~pyHisto.stain.Calibration`.
+        max_per_region: keep at most this many pixels per region (a fixed-seed
+            random subsample); ``None`` = all.
+
+    Returns:
+        (N, 3) uint8 array.
+    """
+    return _calibration_pixels(slides, calibration, max_per_region)
 
 
 # --------------------------------------------------------------------------- #
@@ -465,7 +652,9 @@ def report(calibration, slides, out_dir) -> Path:
     Files: ``calibration.json`` (= ``calibration.to_json()``), ``stain_map.json``
     (legacy ``{"PSR":..,"FG":..,"Residual":..}`` of ``calibration.stains``),
     ``overlay_<slide>.png`` per slide, ``separation_<NNN>_<slide>.png`` per enabled
-    region (NNN = index in ``regions.enabled()``) and ``report.html``.
+    region (NNN = index in ``regions.enabled()``), ``stain_vectors.png``
+    (:func:`vector_plots` of the used regions' pixels, each region's pixels
+    taken against its own slide's background) and ``report.html``.
     """
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
@@ -503,6 +692,18 @@ def report(calibration, slides, out_dir) -> Path:
         _save_png(channel_separation(rgb, cal.stains, bg, um_per_px=upp), out / name)
         sep_files.append(name)
 
+    # stain-vector plots of the used regions' pixels ----------------------- #
+    # Each region's pixels use its own slide's background (OD and colour), so
+    # slides with different glass colour are pooled on a common OD scale.
+    vp_file = None
+    px, px_bg = _calibration_pixels(slide_map, cal, _REPORT_VP_PX_PER_REGION, with_background=True)
+    if len(px):
+        try:
+            _save_png(vector_plots(px, cal.stains, px_bg), out / "stain_vectors.png")
+            vp_file = "stain_vectors.png"
+        except ValueError:      # no stained pixel passes the filter: no plot
+            pass
+
     # QC sheets: overview on top + 2x4 region grid, per slide ------------- #
     sheet_files = {}
     for sid, s in slide_map.items():
@@ -513,7 +714,8 @@ def report(calibration, slides, out_dir) -> Path:
             files.append(name)
         sheet_files[sid] = files
 
-    (out / "report.html").write_text(_html_page(cal, enabled, overlay_files, sep_files, sheet_files))
+    (out / "report.html").write_text(_html_page(cal, enabled, overlay_files, sep_files, sheet_files,
+                                                     vp_file))
     return out / "report.html"
 
 
@@ -532,7 +734,7 @@ figure{margin:8px 0 18px}figcaption{font-size:90%;color:#555}
 """
 
 
-def _html_page(cal, enabled, overlay_files, sep_files, sheet_files=None) -> str:
+def _html_page(cal, enabled, overlay_files, sep_files, sheet_files=None, vp_file=None) -> str:
     e = _html.escape
     names = list(cal.stains.names)
     excluded = dict(cal.excluded)
@@ -617,6 +819,13 @@ def _html_page(cal, enabled, overlay_files, sep_files, sheet_files=None) -> str:
                 f"<a href='{e(s)}'>{e(s)}</a>" for s in sheets) + "</p>")
         previews.append("</section>")
 
+    vp_html = ""
+    if vp_file:
+        vp_html = (f"<figure><a href='{e(vp_file)}'><img src='{e(vp_file)}' alt='stain vectors'></a>"
+                   "<figcaption>Pixels of the used regions in optical density (each in its own "
+                   "colour) with the calibrated stain vectors, as in QuPath's "
+                   f"<a href='{_QUPATH_STAINS_URL}'>Visual Stain Editor</a>.</figcaption></figure>")
+
     params = cal.params if isinstance(cal.params, dict) else {}
     import json as _json
     params_txt = e(_json.dumps(params, indent=2, default=str))
@@ -642,6 +851,7 @@ median / mean / sd / p95 / max, {n_used} regions used.</p>
 {"".join(previews)}
 <h2>Stain vectors (RGB optical density)</h2>
 {vec_table}
+{vp_html}
 <p>Regions not used: {ex_list}</p>
 <h2>Regions</h2>
 {"".join(rg)}

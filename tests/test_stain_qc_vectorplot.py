@@ -184,12 +184,12 @@ def test_import_stays_light():
 
 
 def test_does_not_use_pyplot():
-    code = ("import sys, numpy as np, matplotlib; b = matplotlib.get_backend(); "
+    code = ("import sys, numpy as np, matplotlib; b = dict.__getitem__(matplotlib.rcParams, 'backend'); "
             "from pyHisto.stain import StainMatrix, qc; "
             "img = qc.vector_plots(np.array([[120, 60, 180]] * 4, np.uint8), "
             "StainMatrix(['a', 'b'], [[0.2, 0.85, 0.48], [0.9, 0.25, 0.36]]), (245, 243, 248), "
             "size_in=(3, 1), dpi=50); "
             "assert img.shape == (50, 150, 3); "
             "assert 'matplotlib.pyplot' not in sys.modules, 'pyplot imported'; "
-            "assert matplotlib.get_backend() == b")
+            "assert dict.__getitem__(matplotlib.rcParams, 'backend') == b")
     subprocess.run([sys.executable, "-c", code], check=True)
