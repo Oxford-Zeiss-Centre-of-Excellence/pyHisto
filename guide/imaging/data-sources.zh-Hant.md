@@ -4,17 +4,6 @@
 我們展示其影像的人。下面列出每個資料集的染色，以及適用的
 [染色方法](staining-protocols.md)。
 
-## 小鼠性腺白色脂肪組織（gWAT）
-
-| | |
-|---|---|
-| 染色 | **僅**天狼星紅（未使用 Fast Green 對比染色）：染色方法 `psr` |
-| 物種、組織 | 小鼠，性腺白色脂肪組織 |
-| 掃描器 | Zeiss Axioscan |
-| 出現位置 | [染色向量與校準](../concepts/calibration.md)（色彩去卷積面板） |
-| 來源 | 影像：Klara Piletic，Simon 研究組，牛津大學 Kennedy 風濕病研究所；Zeiss Axioscan。（Images: Klara Piletic, Simon Group, Kennedy Institute of Rheumatology, University of Oxford; Zeiss Axioscan.） |
-| 授權 | 經許可展示；不屬於 pyHisto 程式碼授權的範圍。 |
-
 ## 小鼠肺臟，第 16 週
 
 | | |
@@ -68,7 +57,7 @@
 
 ## 再利用
 
-同事的影像（gWAT、小鼠肺臟）經許可在此展示，**不**屬於 pyHisto 程式碼授權
+同事的影像（小鼠肺臟）經許可在此展示，**不**屬於 pyHisto 程式碼授權
 的範圍；再利用前請先徵詢標示的研究組。公開資料集的影像塊可依 CC BY 4.0 並
 附上上述出處再利用；OpenSlide 的三色染色與 H&E 影像採 CC0 1.0（沒有條件，但請保留
 出處）。

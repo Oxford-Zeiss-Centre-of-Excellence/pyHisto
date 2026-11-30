@@ -5,17 +5,6 @@ datasets. We thank everyone who let us show their images. Each dataset is
 listed with its stain and the [staining protocol](staining-protocols.md)
 that fits it.
 
-## Mouse gonadal white adipose tissue (gWAT)
-
-| | |
-|---|---|
-| Stain | Picrosirius Red **only** (no Fast Green counterstain): protocol `psr` |
-| Species, tissue | Mouse, gonadal white adipose tissue |
-| Scanner | Zeiss Axioscan |
-| Used in | [Stain vectors and calibration](../concepts/calibration.md) (colour-deconvolution panels) |
-| Credit | Images: Klara Piletic, Simon Group, Kennedy Institute of Rheumatology, University of Oxford; Zeiss Axioscan. |
-| Licence | Shown with permission; not covered by the pyHisto code licence. |
-
 ## Mouse lung, week 16
 
 | | |
@@ -70,7 +59,7 @@ synthetic.
 
 ## Reuse
 
-The colleagues' images (gWAT, mouse lung) are shown here with permission and
+The colleagues' images (mouse lung) are shown here with permission and
 are **not** covered by the pyHisto code licence; ask the credited group before
 reusing them. The open-data tiles may be reused under CC BY 4.0 with the
 attribution above; the OpenSlide trichrome and H&E images are CC0 1.0 (no conditions,

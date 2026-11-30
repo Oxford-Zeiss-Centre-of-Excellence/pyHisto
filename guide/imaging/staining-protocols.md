@@ -110,9 +110,8 @@ two vectors; the values are still measured from your slides.
 Picrosirius Red is used both **with** a Fast Green counterstain (`psr-fg`)
 and **without** one (`psr`). Without Fast Green, the second colour on the
 slide is the yellow of the picric acid and the pale non-collagen tissue, not a
-green dye; calling it "FG" would be wrong. The mouse gWAT images in
-[Stain vectors and calibration](../concepts/calibration.md) are PSR only, and
-so are the open human liver tiles below.
+green dye; calling it "FG" would be wrong. The open human liver tiles below
+are PSR only.
 
 <figure markdown="span">
   ![A PSR-stained human liver tile, its PSR (collagen) channel, its second, non-collagen channel, and the tile with two outlines: the collagen found by pyHisto in green and the expert's collagen annotation in blue; Dice 0.91](../assets/img/figures/psr_liver_fibrosis.jpg)
