@@ -5,7 +5,7 @@
 
 | 圖片 | 出現位置 | 來源 |
 |---|---|---|
-| 小鼠性腺白色脂肪組織（gWAT），PSR/FG：色彩去卷積面板 | [染色向量與校準](concepts/calibration.md) | 影像：Klara Piletic，Simon 研究組，牛津大學 Kennedy 風濕病研究所；Zeiss Axioscan。（Images: Klara Piletic, Simon Group, Kennedy Institute of Rheumatology, University of Oxford; Zeiss Axioscan.） |
+| 小鼠性腺白色脂肪組織（gWAT），PSR（未使用 Fast Green）：色彩去卷積面板 | [染色向量與校準](concepts/calibration.md) | 影像：Klara Piletic，Simon 研究組，牛津大學 Kennedy 風濕病研究所；Zeiss Axioscan。（Images: Klara Piletic, Simon Group, Kennedy Institute of Rheumatology, University of Oxford; Zeiss Axioscan.） |
 | 小鼠肺臟，第 16 週，PSR/FG：QC 表 | [第一次校準](start/first-calibration.md)、[解讀 QC 表](howto/read-qc-sheet.md) | 影像：Dafni Gyftaki-Venieri（轉譯研究員）與 Nan Yang，Nanchahal 研究組，牛津大學 Kennedy 風濕病研究所。（Images: Dafni Gyftaki-Venieri (Translational Research Fellow) and Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.） |
 | 附專家膠原蛋白遮罩的 PSR 染色肝臟影像塊 | [染色向量與校準](concepts/calibration.md) | Decoding Fibrosis / CoCoMASLD tiles — Wojciechowska M., Zenodo, doi:10.5281/zenodo.20929332, CC BY 4.0. |
 

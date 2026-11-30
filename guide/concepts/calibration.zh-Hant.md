@@ -28,9 +28,9 @@ $$
 反過來），膠原蛋白百分比也就跟著偏移。
 
 <figure markdown="span">
-  ![同一張小鼠脂肪切片的六個面板：RGB 掃描、色彩去卷積後的 PSR、FG 和 Residual 通道、膠原蛋白分割，以及分塊的膠原蛋白密度圖](../assets/img/figures/gwat_psr_deconvolution.jpg)
-  <figcaption markdown>一張 PSR/FG 染色小鼠性腺白色脂肪組織（gWAT）切片的色彩去卷積：
-  (a) RGB 掃描；(b) PSR、(c) FG、(d) Residual 的含量（越暗表示染劑越多）；
+  ![同一張小鼠脂肪切片的六個面板：RGB 掃描、色彩去卷積後的 PSR、第二通道（非膠原蛋白）和 Residual 通道、膠原蛋白分割，以及分塊的膠原蛋白密度圖](../assets/img/figures/gwat_psr_deconvolution.jpg)
+  <figcaption markdown>一張 PSR 染色（未使用 Fast Green 對比染色）小鼠性腺白色脂肪組織（gWAT）切片的色彩去卷積：
+  (a) RGB 掃描；(b) PSR、(c) 第二通道（非膠原蛋白組織與背景，主要為苦味酸的黃色）、(d) Residual 的含量（越暗表示染劑越多）；
   (e) 由 PSR 通道得到的膠原蛋白分割；(f) 每個區塊的膠原蛋白百分比。
   影像：Klara Piletic，Simon 研究組，牛津大學 Kennedy 風濕病研究所；Zeiss Axioscan。</figcaption>
 </figure>

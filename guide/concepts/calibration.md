@@ -32,10 +32,11 @@ If the vectors are wrong, the solver still returns amounts, just wrong ones:
 some FG is counted as PSR (or the reverse), and the collagen % moves.
 
 <figure markdown="span">
-  ![Six panels of one mouse adipose section: the RGB scan, the PSR, FG and Residual channels after colour deconvolution, the collagen segmentation and a tiled collagen-density map](../assets/img/figures/gwat_psr_deconvolution.jpg)
-  <figcaption markdown>Colour deconvolution of a PSR/FG-stained mouse gonadal white
-  adipose tissue (gWAT) section: (a) RGB scan, (b) PSR, (c) FG and (d) Residual
-  amounts (dark = more stain), (e) collagen segmentation of the PSR channel,
+  ![Six panels of one mouse adipose section: the RGB scan, the PSR, second (non-collagen) and Residual channels after colour deconvolution, the collagen segmentation and a tiled collagen-density map](../assets/img/figures/gwat_psr_deconvolution.jpg)
+  <figcaption markdown>Colour deconvolution of a PSR-stained mouse gonadal white
+  adipose tissue (gWAT) section (no Fast Green counterstain): (a) RGB scan, (b) PSR,
+  (c) second channel (non-collagen tissue and background, mostly picric acid yellow)
+  and (d) Residual amounts (dark = more stain), (e) collagen segmentation of the PSR channel,
   (f) collagen % per tile. Images: Klara Piletic, Simon Group, Kennedy Institute of Rheumatology, University of Oxford; Zeiss Axioscan.</figcaption>
 </figure>
 

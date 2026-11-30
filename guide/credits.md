@@ -5,7 +5,7 @@ We thank everyone who let us show their images.
 
 | Figure | Where it appears | Credit |
 |---|---|---|
-| Mouse gonadal white adipose tissue (gWAT), PSR/FG: colour-deconvolution panels | [Stain vectors and calibration](concepts/calibration.md) | Images: Klara Piletic, Simon Group, Kennedy Institute of Rheumatology, University of Oxford; Zeiss Axioscan. |
+| Mouse gonadal white adipose tissue (gWAT), PSR (no Fast Green): colour-deconvolution panels | [Stain vectors and calibration](concepts/calibration.md) | Images: Klara Piletic, Simon Group, Kennedy Institute of Rheumatology, University of Oxford; Zeiss Axioscan. |
 | Mouse lung, week 16, PSR/FG: QC sheet | [Your first calibration](start/first-calibration.md), [Interpret the QC sheet](howto/read-qc-sheet.md) | Images: Dafni Gyftaki-Venieri (Translational Research Fellow) and Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford. |
 | PSR-stained liver tile with expert collagen mask | [Stain vectors and calibration](concepts/calibration.md) | Decoding Fibrosis / CoCoMASLD tiles — Wojciechowska M., Zenodo, doi:10.5281/zenodo.20929332, CC BY 4.0. |
 
