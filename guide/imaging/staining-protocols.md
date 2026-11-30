@@ -92,11 +92,14 @@ two vectors; the values are still measured from your slides.
 
 ## PSR only vs PSR + Fast Green { #psr }
 
-Picrosirius Red is used both **with** a Fast Green counterstain (`psr-fg`)
-and **without** one (`psr`). Without Fast Green, the second colour on the
-slide is the yellow of the picric acid and the pale non-collagen tissue, not a
-green dye; calling it "FG" would be wrong. The open human liver tiles below
-are PSR only.
+Picrosirius Red is often used on its own (`psr`): collagen stains red, and
+the rest of the tissue takes only the pale yellow of the picric acid, so the
+slide is essentially a single colour on a light background. Fast Green is
+sometimes added as a counterstain (`psr-fg`) to improve contrast: it colours
+the non-collagenous tissue green, which makes the collagen easier to see and
+gives the second stain vector a distinct colour. Choose the protocol that
+matches how your slides were stained. The open human liver tiles below are
+PSR only.
 
 <figure markdown="span">
   ![A PSR-stained human liver tile, its PSR (collagen) channel, its second, non-collagen channel, and the tile with two outlines: the collagen found by pyHisto in green and the expert's collagen annotation in blue; Dice 0.91](../assets/img/figures/psr_liver_fibrosis.jpg)
