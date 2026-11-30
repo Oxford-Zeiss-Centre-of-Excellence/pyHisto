@@ -3,7 +3,7 @@
 <figure markdown="span">
   ![QC 表範例](../assets/qc_sheet_example.jpg)
   <figcaption markdown>PSR/FG 染色小鼠肺臟（第 16 週）的 QC 表。
-  影像：Dafni Gyftaki-Venieri與 Nan Yang，Nanchahal 研究組，牛津大學 Kennedy 風濕病研究所。</figcaption>
+  影像：Dafni Gyftaki-Venieri 與 Nan Yang，Nanchahal 研究組，牛津大學 Kennedy 風濕病研究所。</figcaption>
 </figure>
 
 ## 版面配置

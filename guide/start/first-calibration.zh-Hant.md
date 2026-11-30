@@ -94,7 +94,7 @@ report: qc/slide/report.html
 <figure markdown="span">
   ![QC 表：上方是切片總覽和編號的區域方框；下方是分成 2 欄的 8 個區域，每個區域是一條 RGB、PSR、FG 和 Residual 的條帶](../assets/qc_sheet_example.jpg)
   <figcaption markdown>PSR/FG 染色小鼠肺臟（第 16 週）的 QC 表。
-  影像：Dafni Gyftaki-Venieri與 Nan Yang，Nanchahal 研究組，牛津大學 Kennedy 風濕病研究所。</figcaption>
+  影像：Dafni Gyftaki-Venieri 與 Nan Yang，Nanchahal 研究組，牛津大學 Kennedy 風濕病研究所。</figcaption>
 </figure>
 
 - **上方**：整張切片，組織輪廓以綠色標示，掃描器未涵蓋的區域（無資料區域）
