@@ -22,7 +22,7 @@ import numpy as np
 from .matrix import StainMatrix, angle_deg
 from .regions import RegionSet, _as_slide_dict, _tissue, background_rgb
 
-__all__ = ["region_overlay", "channel_separation", "deconvolve", "report"]
+__all__ = ["region_overlay", "channel_separation", "deconvolve", "region_sheets", "report"]
 
 THUMB_MAX_PX = 1024
 _MAX_PANEL_PX = 1024          # long-side cap of one separation panel
@@ -178,6 +178,108 @@ def region_overlay(slide, regions, calibration=None, *, max_px: int = THUMB_MAX_
 
 
 # --------------------------------------------------------------------------- #
+# QC sheets: overview on top, region previews in a cols x rows grid below
+# --------------------------------------------------------------------------- #
+SHEET_WIDTH_PX = 2048
+_GAP = 12
+_CAPTION_PX = 28
+
+
+def _font(size):
+    from PIL import ImageFont
+
+    try:
+        return ImageFont.load_default(size=size)
+    except TypeError:  # pragma: no cover - Pillow < 10.1
+        return ImageFont.load_default()
+
+
+def _resize(arr, w, h):
+    from PIL import Image
+
+    return np.asarray(Image.fromarray(np.asarray(arr, dtype=np.uint8)).resize(
+        (max(1, int(w)), max(1, int(h))), Image.LANCZOS), dtype=np.uint8)
+
+
+def _quad(strip) -> np.ndarray:
+    """(H, 4W, 3) RGB|s1|s2|residual strip -> (2H, 2W, 3) 2x2 block."""
+    h, w4 = strip.shape[:2]
+    w = w4 // 4
+    p = [strip[:, k * w:(k + 1) * w] for k in range(4)]
+    return np.concatenate([np.concatenate(p[:2], axis=1), np.concatenate(p[2:], axis=1)], axis=0)
+
+
+def _region_bg(cal, r):
+    params = cal.params if isinstance(getattr(cal, "params", None), dict) else {}
+    return params.get("background") or params.get("background_per_slide", {}).get(r.slide_id) \
+        or (255, 255, 255)
+
+
+def region_sheets(slide, regions, calibration, *, cols: int = 2, rows: int = 4,
+                  width: int = SHEET_WIDTH_PX):
+    """QC sheets for one slide: the full slide overview (numbered region boxes)
+    across the top, and below it the slide's regions in a ``cols`` x ``rows``
+    grid, row-major in ``regions.enabled()`` order.  Each grid cell is a 2x2
+    block (RGB | stain 1 / stain 2 | residual) with a caption bar coloured by
+    status.  One sheet per ``cols*rows`` regions (at least one sheet).
+
+    Returns ``[(image, layout), ...]``; ``layout = {"overview": {x,y,w,h},
+    "cells": [{"index", "x", "y", "w", "h"}, ...]}`` in sheet pixels.
+    """
+    from PIL import Image, ImageDraw
+
+    if not isinstance(regions, RegionSet):
+        regions = RegionSet(regions)
+    enabled = regions.enabled()
+    mine = [i for i, r in enumerate(enabled) if r.slide_id == slide.slide_id]
+    per = int(cols) * int(rows)
+    names = list(calibration.stains.names)
+    excluded = dict(getattr(calibration, "excluded", {}) or {})
+    outliers = set(getattr(calibration, "outliers", []) or [])
+
+    ov = region_overlay(slide, regions, calibration, max_px=width)
+    oh = int(round(ov.shape[0] * width / ov.shape[1]))
+    ov = _resize(ov, width, oh)
+    cw = (width - (cols + 1) * _GAP) // cols
+    pw = cw // 2                                  # one stain panel inside the 2x2 block
+    ch = 2 * pw + _CAPTION_PX
+    font = _font(18)
+
+    sheets = []
+    for page in range(max(1, -(-len(mine) // per))):
+        idxs = mine[page * per:(page + 1) * per]
+        n_rows = max(1, -(-len(idxs) // cols)) if idxs else 0
+        H = oh + _GAP + n_rows * (ch + _GAP)
+        canvas = Image.new("RGB", (width, H), (255, 255, 255))
+        canvas.paste(Image.fromarray(ov), (0, 0))
+        draw = ImageDraw.Draw(canvas)
+        cells = []
+        for k, i in enumerate(idxs):
+            r = enabled[i]
+            x = _GAP + (k % cols) * (cw + _GAP)
+            y = oh + _GAP + (k // cols) * (ch + _GAP)
+            rgb = slide.read_region(r.level, r.x, r.y, r.w, r.h)
+            block = _quad(channel_separation(rgb, calibration.stains, _region_bg(calibration, r)))
+            canvas.paste(Image.fromarray(_resize(block, 2 * pw, 2 * pw)), (x, y + _CAPTION_PX))
+            if i in excluded:
+                col, status = _COL_EXCLUDED, f"excluded ({excluded[i]})"
+            elif i in outliers:
+                col, status = _COL_OUTLIER, "outlier"
+            else:
+                col, status = _COL_OK, "included"
+            draw.rectangle([x, y, x + 2 * pw - 1, y + _CAPTION_PX - 1], fill=col)
+            sm = calibration.per_region[i] if i < len(calibration.per_region) else None
+            dev = ("  " + "  ".join(f"{n} {angle_deg(sm.vectors[j], calibration.stains.vectors[j]):.1f}°"
+                                    for j, n in enumerate(names[:2]))) if sm is not None else ""
+            draw.text((x + 6, y + 4), f"#{i}  {status}  x={r.x} y={r.y} L{r.level}{dev}",
+                      fill=(0, 0, 0), font=font)
+            cells.append({"index": i, "x": x, "y": y, "w": 2 * pw, "h": ch})
+        layout = {"overview": {"x": 0, "y": 0, "w": width, "h": oh}, "cells": cells}
+        sheets.append((np.asarray(canvas, dtype=np.uint8), layout))
+    return sheets
+
+
+# --------------------------------------------------------------------------- #
 # Report
 # --------------------------------------------------------------------------- #
 def _safe(name) -> str:
@@ -234,10 +336,20 @@ def report(calibration, slides, out_dir) -> Path:
         bg = fixed_bg or bgs.get(r.slide_id) or (255, 255, 255)
         rgb = slide_map[r.slide_id].read_region(r.level, r.x, r.y, r.w, r.h)
         name = f"separation_{i:03d}_{_safe(r.slide_id)}.png"
-        _save_png(channel_separation(rgb, cal.stains, bg), out / name)
+        _save_png(_quad(channel_separation(rgb, cal.stains, bg)), out / name)  # 2x2: RGB|s1 / s2|res
         sep_files.append(name)
 
-    (out / "report.html").write_text(_html_page(cal, enabled, overlay_files, sep_files))
+    # QC sheets: overview on top + 2x4 region grid, per slide ------------- #
+    sheet_files = {}
+    for sid, s in slide_map.items():
+        files = []
+        for k, (img, _) in enumerate(region_sheets(s, regions, cal), start=1):
+            name = f"qc_sheet_{_safe(sid)}_{k:02d}.png"
+            _save_png(img, out / name)
+            files.append(name)
+        sheet_files[sid] = files
+
+    (out / "report.html").write_text(_html_page(cal, enabled, overlay_files, sep_files, sheet_files))
     return out / "report.html"
 
 
@@ -252,10 +364,13 @@ tr.excluded td{background:#fde4e4}tr.outlier td{background:#fff1d6}
 img{max-width:100%;image-rendering:pixelated;border:1px solid #ddd}
 figure{margin:8px 0 18px}figcaption{font-size:90%;color:#555}
 .key span{display:inline-block;margin-right:14px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.grid figure{margin:0}
+@media (max-width:700px){.grid{grid-template-columns:1fr}}
 """
 
 
-def _html_page(cal, enabled, overlay_files, sep_files) -> str:
+def _html_page(cal, enabled, overlay_files, sep_files, sheet_files=None) -> str:
     e = _html.escape
     names = list(cal.stains.names)
     excluded = dict(cal.excluded)
@@ -316,19 +431,29 @@ def _html_page(cal, enabled, overlay_files, sep_files) -> str:
     ex_list = ", ".join(f"#{i} ({e(v)})" for i, v in sorted(excluded.items())) or "none"
     out_list = ", ".join(f"#{i}" for i in sorted(outliers)) or "none"
 
-    ov = []
+    # Per slide: full overview on top, then its regions in a 2-column grid.
+    previews = []
     for sid, f in overlay_files.items():
-        ov.append(f"<figure><a href='{e(f)}'><img src='{e(f)}' alt='overlay {e(str(sid))}'></a>"
-                  f"<figcaption>{e(str(sid))} &mdash; {e(f)}</figcaption></figure>")
-    sep = []
-    for i, f in enumerate(sep_files):
-        r = enabled[i]
-        tag = (f" &mdash; excluded ({e(excluded[i])})" if i in excluded
-               else " &mdash; outlier" if i in outliers else "")
-        sep.append(f"<figure><a href='{e(f)}'><img src='{e(f)}' alt='region {i}'></a>"
-                   f"<figcaption>#{i} {e(str(r.slide_id))} level {r.level} x={r.x} y={r.y} "
-                   f"{r.w}&times;{r.h}{tag} &mdash; RGB | {' | '.join(e(n) for n in names)}"
-                   f"</figcaption></figure>")
+        previews.append(f"<section class='slide'><h2>{e(str(sid))}</h2>"
+                        f"<figure><a href='{e(f)}'><img src='{e(f)}' alt='overlay {e(str(sid))}'></a>"
+                        f"<figcaption>Slide overview &mdash; {e(f)}</figcaption></figure>")
+        cells = []
+        for i, sf in enumerate(sep_files):
+            r = enabled[i]
+            if r.slide_id != sid:
+                continue
+            tag = (f" &mdash; excluded ({e(excluded[i])})" if i in excluded
+                   else " &mdash; outlier" if i in outliers else "")
+            cells.append(f"<figure><a href='{e(sf)}'><img src='{e(sf)}' alt='region {i}'></a>"
+                         f"<figcaption>#{i} level {r.level} x={r.x} y={r.y} {r.w}&times;{r.h}{tag}"
+                         f" &mdash; RGB | {' | '.join(e(n) for n in names)}</figcaption></figure>")
+        if cells:
+            previews.append("<div class='grid'>" + "".join(cells) + "</div>")
+        sheets = (sheet_files or {}).get(sid, [])
+        if sheets:
+            previews.append("<p>QC sheets (overview + 2&times;4 regions): " + ", ".join(
+                f"<a href='{e(s)}'>{e(s)}</a>" for s in sheets) + "</p>")
+        previews.append("</section>")
 
     params = cal.params if isinstance(cal.params, dict) else {}
     import json as _json
@@ -344,6 +469,13 @@ def _html_page(cal, enabled, overlay_files, sep_files) -> str:
 Thresholds: {th}.</p>
 <p>Files: <a href="calibration.json">calibration.json</a>,
 <a href="stain_map.json">stain_map.json</a></p>
+<p class="key"><span style="color:#00a0d0">&#9632; included</span>
+<span style="color:#e08a00">&#9632; outlier</span>
+<span style="color:#e02020">&#9746; excluded</span>
+<span style="color:#888">&#9632; disabled</span>
+<span style="color:#00a000">&#9472; tissue</span>
+<span style="color:#c000c0">&#9472; no-data</span></p>
+{"".join(previews)}
 <h2>Stain vectors (RGB optical density)</h2>
 {vec_table}
 <h2>Per-stain angular deviation of included regions from the result (deg)</h2>
@@ -351,16 +483,6 @@ Thresholds: {th}.</p>
 <p>Excluded regions: {ex_list}<br>Outlier regions: {out_list}</p>
 <h2>Regions</h2>
 {"".join(rg)}
-<h2>Region overlays</h2>
-<p class="key"><span style="color:#00a0d0">&#9632; included</span>
-<span style="color:#e08a00">&#9632; outlier</span>
-<span style="color:#e02020">&#9746; excluded</span>
-<span style="color:#888">&#9632; disabled</span>
-<span style="color:#00a000">&#9472; tissue</span>
-<span style="color:#c000c0">&#9472; no-data</span></p>
-{"".join(ov)}
-<h2>Channel separation per region</h2>
-{"".join(sep)}
 <h2>Parameters</h2>
 <pre>{params_txt}</pre>
 </body></html>
