@@ -64,3 +64,44 @@
   .md-footer .ph-logos img { height: 1.6rem; }
 }
 .md-content .md-typeset .mermaid { text-align: center; }
+
+/* -- top tabs: dropdown menus (guide_overrides/partials/tabs-item.html) ---
+   Shown on hover and on keyboard focus (:focus-within).  Material clips the
+   tab bar (overflow:auto, contain:content); from 76.25em (where tabs are
+   shown at all) the bar is made overflow-visible so the panel is not cut off.
+   White panel, Oxford-blue text (#002147 on #fff: 16:1, WCAG AAA). */
+@media screen and (min-width: 76.25em) {
+  .md-tabs, .md-tabs__list { overflow: visible; contain: none; }
+  .md-tabs__item.ph-tabs-item--dropdown { position: relative; }
+  .ph-tabs-dropdown {
+    display: none; position: absolute; top: 100%; left: 0; z-index: 10;
+    min-width: 13rem; max-width: 22rem; max-height: calc(100vh - 6rem); overflow-y: auto;
+    margin: 0; padding: .4rem 0; list-style: none; white-space: normal;
+    background: #ffffff; color: #002147; border-radius: .4rem;
+    border: 1px solid #00214726;
+    box-shadow: 0 .2rem .5rem #0000001f, 0 .6rem 1.4rem #00214726;
+    font-size: .68rem; line-height: 1.35;
+  }
+  .ph-tabs-item--dropdown:hover > .ph-tabs-dropdown,
+  .ph-tabs-item--dropdown:focus-within > .ph-tabs-dropdown { display: block; }
+  .md-tabs[hidden] .ph-tabs-dropdown { display: none !important; }
+  .ph-tabs-dropdown__sublist { margin: 0; padding: 0; list-style: none; }
+  .ph-tabs-dropdown__link {
+    display: block; padding: .3rem .9rem; color: #002147; text-decoration: none;
+  }
+  .ph-tabs-dropdown__sublist .ph-tabs-dropdown__link { padding-left: 1.5rem; }
+  .ph-tabs-dropdown__link:hover, .ph-tabs-dropdown__link:focus-visible {
+    background: #e8eef7; color: #002147; outline: none;
+  }
+  .ph-tabs-dropdown__link:focus-visible { box-shadow: inset 3px 0 0 var(--md-accent-fg-color); }
+  .ph-tabs-dropdown__link--active { font-weight: 700; box-shadow: inset 3px 0 0 #1d5fae; }
+  .ph-tabs-dropdown__heading {
+    display: block; padding: .45rem .9rem .15rem; font-weight: 700; color: #4a5a70;
+    font-size: .6rem; text-transform: uppercase; letter-spacing: .04em;
+  }
+  .ph-tabs-dropdown__item--section + .ph-tabs-dropdown__item,
+  .ph-tabs-dropdown__item + .ph-tabs-dropdown__item--section { border-top: 1px solid #0021471a; margin-top: .2rem; }
+}
+@media screen and (max-width: 76.2344em) {
+  .ph-tabs-dropdown { display: none; }
+}
