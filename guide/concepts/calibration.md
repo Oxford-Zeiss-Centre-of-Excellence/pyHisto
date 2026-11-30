@@ -53,6 +53,34 @@ some FG is counted as PSR (or the reverse), and the collagen % moves.
   fill the wedge between them. Images: Dafni Gyftaki-Venieri and Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.</figcaption>
 </figure>
 
+Check the scatterplots the same way you would in QuPath (see QuPath's
+[*Separating stains → Check scatterplots*](https://qupath.readthedocs.io/en/stable/docs/tutorials/separating_stains.html#check-scatterplots)): each stain's line should run along the
+edge of its own cloud of pixels.
+
+**The image used, the stain vectors found, and the result:**
+
+<div class="grid" markdown>
+
+![The tutorial mouse-lung scene with the 12 numbered sampling regions](../assets/img/figures/calibration_region_overlay.jpg)
+
+| Stain | | Calibrated OD vector (R, G, B) | Reference `psr-fg` | Angle to reference | Variance median / p95 |
+|---|:-:|---|---|:-:|:-:|
+| **PSR** | <span style="display:inline-block;width:1.1em;height:1.1em;border-radius:3px;vertical-align:-.15em;background:#824980;border:1px solid #0003"></span> | `0.491, 0.715, 0.497` | `0.201, 0.853, 0.482` | 18.5° | 6.4° / 12.7° |
+| **FG** | <span style="display:inline-block;width:1.1em;height:1.1em;border-radius:3px;vertical-align:-.15em;background:#11ceb2;border:1px solid #0003"></span> | `0.933, 0.192, 0.303` | `0.899, 0.250, 0.360` | 5.0° | 2.0° / 3.9° |
+| **Residual** | <span style="display:inline-block;width:1.1em;height:1.1em;border-radius:3px;vertical-align:-.15em;background:#d18623;border:1px solid #0003"></span> | `0.182, 0.474, −0.861` | `0.226, 0.438, −0.870` | 3.3° | 2.8° / 7.2° |
+
+Background $I_0$ = (212, 214, 212), measured on this slide; 12 of 12 regions used.
+
+</div>
+
+<figure markdown="span">
+  ![One sampled region separated with these vectors: RGB, PSR, FG and Residual panels](../assets/img/figures/calibration_result_strip.jpg)
+  <figcaption markdown>Result: one sampled region deconvolved with the calibrated vectors —
+  RGB | PSR | FG | Residual (a near-empty residual means the two vectors explain the colours).
+  Swatches use QuPath's stain colours. Images: Dafni Gyftaki-Venieri and Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.</figcaption>
+</figure>
+
+
 pyHisto uses QuPath's own algorithm ("Estimate stain vectors", QuPath 0.7.0),
 ported to NumPy and checked against real QuPath:
 

@@ -46,6 +46,33 @@ $$
   Images: Dafni Gyftaki-Venieri and Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.</figcaption>
 </figure>
 
+請像在 QuPath 中一樣檢查這些散佈圖（見 QuPath 文件
+[*Separating stains → Check scatterplots*](https://qupath.readthedocs.io/en/stable/docs/tutorials/separating_stains.html#check-scatterplots)）：每種染劑的直線應沿著它自己那團像素的邊緣延伸。
+
+**所用的影像、得到的染色向量，以及結果：**
+
+<div class="grid" markdown>
+
+![教學用小鼠肺臟場景與 12 個編號取樣區域](../assets/img/figures/calibration_region_overlay.jpg)
+
+| 染劑 | | 校準後的 OD 向量 (R, G, B) | 參考 `psr-fg` | 與參考的夾角 | 變異 中位數 / p95 |
+|---|:-:|---|---|:-:|:-:|
+| **PSR** | <span style="display:inline-block;width:1.1em;height:1.1em;border-radius:3px;vertical-align:-.15em;background:#824980;border:1px solid #0003"></span> | `0.491, 0.715, 0.497` | `0.201, 0.853, 0.482` | 18.5° | 6.4° / 12.7° |
+| **FG** | <span style="display:inline-block;width:1.1em;height:1.1em;border-radius:3px;vertical-align:-.15em;background:#11ceb2;border:1px solid #0003"></span> | `0.933, 0.192, 0.303` | `0.899, 0.250, 0.360` | 5.0° | 2.0° / 3.9° |
+| **Residual** | <span style="display:inline-block;width:1.1em;height:1.1em;border-radius:3px;vertical-align:-.15em;background:#d18623;border:1px solid #0003"></span> | `0.182, 0.474, −0.861` | `0.226, 0.438, −0.870` | 3.3° | 2.8° / 7.2° |
+
+背景 $I_0$ = (212, 214, 212)，在這張切片上量得；12 個區域全部使用。
+
+</div>
+
+<figure markdown="span">
+  ![以這些向量分離的一個取樣區域：RGB、PSR、FG 與 Residual 面板](../assets/img/figures/calibration_result_strip.jpg)
+  <figcaption markdown>結果：以校準後的向量對一個取樣區域做去卷積——RGB | PSR | FG | Residual
+  （Residual 幾乎是空白，代表兩個向量足以解釋影像的顏色）。色塊採用 QuPath 的染劑顏色。
+  Images: Dafni Gyftaki-Venieri and Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.</figcaption>
+</figure>
+
+
 pyHisto 使用 QuPath 本身的演算法（「Estimate stain vectors」，QuPath 0.7.0），
 移植到 NumPy，並與真正的 QuPath 比對過：
 
