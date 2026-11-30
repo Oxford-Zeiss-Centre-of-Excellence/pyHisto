@@ -58,23 +58,43 @@ pyHisto 會在組織內放置 12 個 512 × 512 像素的方框，用 QuPath 的
 
 ```text
 stain vectors:
-  PSR: [0.4254, 0.7526, 0.5026]
-  FG: [0.9398, 0.1925, 0.2824]
-  Residual: [0.1593, 0.4845, -0.8602]
+  PSR: [0.4913, 0.7150, 0.4974]
+  FG: [0.9333, 0.1923, 0.3032]
+  Residual: [0.1822, 0.4741, -0.8614]
 stain variance across regions (deg):
   stain       median    mean      sd     p95     max  n_used
-  PSR           4.99    5.73    4.59   13.05   18.49      12
-  FG            2.51    2.72    1.89    6.14    6.97      12
-  Residual      4.17    4.67    2.57    8.88    9.30      12
+  PSR           6.39    6.39    3.71   12.72   12.84      12
+  FG            2.00    2.17    1.13    3.92    4.96      12
+  Residual      2.80    3.51    2.28    7.16   10.15      12
 report: qc/slide/report.html
 ```
 
 - **stain vectors（染色向量）**就是結果：RGB 光密度空間中的單位向量。
 - **stain variance（染色變異）**說明各個區域的向量與這個結果相差多少度。
-  這裡固綠的顏色非常一致（中位數 2.5°），PSR 則較不一致（中位數 5°，有一個
-  區域達 18°）。這是一種量測，不是評分：請見
+  這裡固綠的顏色非常一致（中位數 2.0°），PSR 則較不一致（中位數 6.4°，有兩個
+  區域接近 13°）。這是一種量測，不是評分：請見
   [染色變異是一種量測](../concepts/variance.md)。
 - 若某個區域只含一種染劑，它會被列為 **not used（未使用）**（此例中沒有）。
+
+用兩張圖來看這次執行會更容易判斷，兩者都寫在 QC 資料夾裡，或可從
+`calibration.json` 畫出：
+
+<figure markdown="span">
+  ![切片縮圖：組織以綠色勾勒，12 個編號的青色方框大多位於氣道與血管周圍](../assets/img/figures/calibration_region_overlay.jpg){ width="640" }
+  <figcaption markdown>12 個區域的位置（`overlay_<slide>.png`，由
+  `histo.stain.qc.region_overlay` 產生）：經白色校正的縮圖，組織輪廓為綠色，
+  掃描器的無資料區域為黑色，區域方框的編號與 QC 表相同，比例尺 1 mm。
+  PSR/FG 染色小鼠肺臟（第 16 週）。
+  影像：Dafni Gyftaki-Venieri 與 Nan Yang，Nanchahal 研究組，牛津大學 Kennedy 風濕病研究所。</figcaption>
+</figure>
+
+<figure markdown="span">
+  ![條狀散點圖：每種染劑（PSR、FG、Residual）一列，每個區域一個點，位置是它的偏差角度；實線刻度為中位數，虛線刻度為第 95 百分位數](../assets/img/figures/calibration_stain_variance.jpg)
+  <figcaption markdown>與上表相同的染色變異，每個區域一個點（`calibration.json`
+  中的 `deviations`）：實線刻度 = 中位數，虛線刻度 = p95。FG 的區域緊密集中在
+  2° 左右；PSR 的區域則散布到 13°。與上圖同一個小鼠肺臟。
+  影像：Dafni Gyftaki-Venieri 與 Nan Yang，Nanchahal 研究組，牛津大學 Kennedy 風濕病研究所。</figcaption>
+</figure>
 
 ## 3. 檢視 QC 報告
 

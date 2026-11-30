@@ -59,25 +59,46 @@ mouse lung scene (37298 × 35806 px at 0.1725 µm/px) the command prints:
 
 ```text
 stain vectors:
-  PSR: [0.4254, 0.7526, 0.5026]
-  FG: [0.9398, 0.1925, 0.2824]
-  Residual: [0.1593, 0.4845, -0.8602]
+  PSR: [0.4913, 0.7150, 0.4974]
+  FG: [0.9333, 0.1923, 0.3032]
+  Residual: [0.1822, 0.4741, -0.8614]
 stain variance across regions (deg):
   stain       median    mean      sd     p95     max  n_used
-  PSR           4.99    5.73    4.59   13.05   18.49      12
-  FG            2.51    2.72    1.89    6.14    6.97      12
-  Residual      4.17    4.67    2.57    8.88    9.30      12
+  PSR           6.39    6.39    3.71   12.72   12.84      12
+  FG            2.00    2.17    1.13    3.92    4.96      12
+  Residual      2.80    3.51    2.28    7.16   10.15      12
 report: qc/slide/report.html
 ```
 
 - **stain vectors** are the result: unit vectors in RGB optical density.
 - **stain variance** says how far, in degrees, the vectors of the individual
   regions were from that result. Here the Fast Green colour was very
-  consistent (median 2.5°), PSR less so (median 5°, one region 18°). This is
+  consistent (median 2.0°), PSR less so (median 6.4°, two regions near 13°). This is
   a measurement, not a grade: see
   [Stain variance is a measurement](../concepts/variance.md).
 - If a region contained only one stain it is listed as **not used** (none
   here).
+
+The run is easier to judge with two pictures of it, both written into the QC
+folder or drawn from `calibration.json`:
+
+<figure markdown="span">
+  ![Slide thumbnail with the tissue outlined in green and 12 numbered cyan boxes, mostly around airways and vessels](../assets/img/figures/calibration_region_overlay.jpg){ width="640" }
+  <figcaption markdown>Where the 12 regions fell (`overlay_<slide>.png`, made by
+  `histo.stain.qc.region_overlay`): white-corrected thumbnail, tissue outline
+  in green, the scanner's no-data area in black, region boxes numbered as in the
+  QC sheet, 1 mm scale bar. PSR/FG-stained mouse lung, week 16.
+  Images: Dafni Gyftaki-Venieri and Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.</figcaption>
+</figure>
+
+<figure markdown="span">
+  ![Strip plot: one row per stain (PSR, FG, Residual), one dot per region at its deviation in degrees, with the median as a solid tick and the 95th percentile as a dashed tick](../assets/img/figures/calibration_stain_variance.jpg)
+  <figcaption markdown>The same stain variance as the table above, one dot per
+  region (`deviations` in `calibration.json`): solid tick = median, dashed
+  tick = p95. FG regions sit tightly around 2°; PSR regions spread out to
+  13°. Same mouse lung as above.
+  Images: Dafni Gyftaki-Venieri and Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.</figcaption>
+</figure>
 
 ## 3. Look at the QC report
 

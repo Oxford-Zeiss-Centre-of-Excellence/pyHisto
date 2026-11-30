@@ -18,9 +18,9 @@ analyst, not a grade.
 ```text
 stain variance across regions (deg):
   stain       median    mean      sd     p95     max  n_used
-  PSR           4.99    5.73    4.59   13.05   18.49      12
-  FG            2.51    2.72    1.89    6.14    6.97      12
-  Residual      4.17    4.67    2.57    8.88    9.30      12
+  PSR           6.39    6.39    3.71   12.72   12.84      12
+  FG            2.00    2.17    1.13    3.92    4.96      12
+  Residual      2.80    3.51    2.28    7.16   10.15      12
 ```
 
 For every used region, pyHisto computes the angle (in degrees) between that
