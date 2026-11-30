@@ -3,17 +3,19 @@
 Aggregation (spec item 5, decided 2026-11-30):
 
 1. QuPath's estimator runs PER enabled region.
-2. A region is excluded as ``"failed"`` when the estimator raises (e.g. no
-   stained pixel), or as ``"degenerate"`` (single-stain) when the eigenvalue
-   ratio lambda2/lambda1 of the covariance of its OD pixels -- filtered exactly
-   like the estimator does -- is below ``thresholds["min_eigen_ratio"]``.
+2. A region is not used as ``"failed"`` when the estimator raises (e.g. no
+   stained pixel), or as ``"single-stain"`` when the eigenvalue ratio
+   lambda2/lambda1 of the covariance of its OD pixels -- filtered exactly like
+   the estimator does -- is below ``min_eigen_ratio`` (one stain cannot define
+   two vectors).
 3. ``.stains``: per stain, the robust spherical (geodesic) median of the
-   included per-region vectors -- Weiszfeld's algorithm on the unit sphere
+   used per-region vectors -- Weiszfeld's algorithm on the unit sphere
    (Fletcher, Venkatasubramanian & Joshi 2009), vectors sign-aligned to the
    reference first.  Residual = normalise(cross(stain1, stain2)).
 4. ``.pooled``: estimate on all enabled regions' pixels pooled -- diagnostic only.
-5. ``.stats``/``.outliers``/``.verdict`` from the angular deviations of the
-   included per-region vectors from ``.stains``.
+5. ``.deviations``/``.variance``: angular deviation (deg) of each used
+   region's vector from ``.stains``, and its per-stain summary.  This is a
+   MEASUREMENT of stain variance (spec item 5b), never a pass/fail gate.
 """
 from __future__ import annotations
 
@@ -26,19 +28,16 @@ from .estimate import estimate
 from .matrix import StainMatrix, angle_deg
 from .regions import RegionSet, _as_slide_dict, background_histogram, coarse_rgb
 
-__all__ = ["calibrate", "Calibration", "spherical_median", "eigen_ratio", "DEFAULT_THRESHOLDS"]
+__all__ = ["calibrate", "Calibration", "spherical_median", "eigen_ratio", "variance_summary",
+           "DEFAULT_MIN_EIGEN_RATIO"]
 
-#: Defaults.  ``min_eigen_ratio``: mixed two-stain regions measure 0.5-0.9 and
-#: single-stain regions <= 0.0004 on the synthetic data; real single-stain
-#: tissue is noisier, real mixed tissue can be dominated by one stain, so the
-#: cut sits near the geometric middle (~0.015) rounded up to 0.02.
-#: ``warn_deg``/``fail_deg``: QuPath estimates of the same stain on good
-#: regions agree to ~1 deg; a per-stain p95 deviation above 3 deg means the
-#: regions disagree noticeably (WARN), above 10 deg the median is not
-#: trustworthy (FAIL).
-DEFAULT_THRESHOLDS = {"warn_deg": 3.0, "fail_deg": 10.0, "min_eigen_ratio": 0.02}
+#: Mixed two-stain regions measure 0.5-0.9 and single-stain regions <= 0.0004
+#: on the synthetic data; real single-stain tissue is noisier, real mixed tissue
+#: can be dominated by one stain, so the cut sits near the geometric middle
+#: (~0.015) rounded up to 0.02.
+DEFAULT_MIN_EIGEN_RATIO = 0.02
 
-_EXCLUDE_DEGENERATE = "degenerate"
+_EXCLUDE_SINGLE = "single-stain"
 _EXCLUDE_FAILED = "failed"
 
 
@@ -107,6 +106,14 @@ def spherical_median(vectors, *, anchor=None, tol=1e-13, max_iter=10000) -> np.n
     return m
 
 
+def variance_summary(devs) -> dict:
+    """{"median", "mean", "sd" (population), "p95" (linear), "max", "n_used"} of
+    angular deviations in degrees."""
+    d = np.asarray(devs, dtype=np.float64).ravel()
+    return {"median": float(np.median(d)), "mean": float(d.mean()), "sd": float(d.std()),
+            "p95": float(np.percentile(d, 95)), "max": float(d.max()), "n_used": int(d.size)}
+
+
 def _pooled_mode(hist) -> tuple:
     # per-channel mode, ties -> higher value (QuPath GUI)
     return tuple(int(255 - np.argmax(h[::-1])) for h in hist)
@@ -124,30 +131,29 @@ class Calibration:
     pooled : StainMatrix or None -- pooled-pixel estimate (diagnostic only).
     per_region : list[StainMatrix | None] aligned with ``regions.enabled()``.
     eigen_ratios : list[float] aligned likewise (nan when not computable).
-    excluded : {enabled-region index: "degenerate" | "failed"}.
-    outliers : sorted included indices deviating > ``warn_deg`` for any stain.
-    stats : {stain name: {"median", "p95", "max"}} deviation (deg) from ``stains``.
-    verdict : "PASS" | "WARN" | "FAIL" from the worst per-stain p95.
-    thresholds, params, regions : inputs, for provenance.
+    excluded : {enabled-region index: "single-stain" | "failed"} -- regions not used.
+    deviations : list aligned with ``regions.enabled()``: {stain name: deg} angular
+        deviation of the region's vector from ``stains`` for used regions, None otherwise.
+    variance : {stain name: {"median", "mean", "sd", "p95", "max", "n_used"}} summary
+        of ``deviations`` over used regions -- a measurement, not a judgement.
+    params, regions : inputs, for provenance.
     """
 
-    def __init__(self, *, stains, pooled, per_region, eigen_ratios, excluded, outliers, stats,
-                 verdict, thresholds, params, regions):
+    def __init__(self, *, stains, pooled, per_region, eigen_ratios, excluded, deviations, variance,
+                 params, regions):
         self.stains = stains
         self.pooled = pooled
         self.per_region = per_region
         self.eigen_ratios = eigen_ratios
         self.excluded = excluded
-        self.outliers = outliers
-        self.stats = stats
-        self.verdict = verdict
-        self.thresholds = thresholds
+        self.deviations = deviations
+        self.variance = variance
         self.params = params
         self.regions = regions
 
     def __repr__(self):  # pragma: no cover - cosmetic
-        return (f"Calibration(verdict={self.verdict}, n={len(self.per_region)}, "
-                f"excluded={len(self.excluded)}, outliers={self.outliers}, stains={self.stains!r})")
+        return (f"Calibration(n={len(self.per_region)}, not_used={len(self.excluded)}, "
+                f"stains={self.stains!r})")
 
     def to_dict(self) -> dict:
         import pyHisto
@@ -158,11 +164,9 @@ class Calibration:
         return {
             "stains": self.stains.to_dict(),
             "pooled": None if self.pooled is None else self.pooled.to_dict(),
-            "verdict": self.verdict,
-            "stats": self.stats,
-            "thresholds": dict(self.thresholds),
+            "variance": self.variance,
+            "deviations": self.deviations,
             "excluded": {str(k): v for k, v in sorted(self.excluded.items())},
-            "outliers": list(self.outliers),
             "per_region": [None if sm is None else sm.to_dict() for sm in self.per_region],
             "eigen_ratios": [_f(r) for r in self.eigen_ratios],
             "params": self.params,
@@ -179,7 +183,7 @@ class Calibration:
 # calibrate
 # --------------------------------------------------------------------------- #
 def calibrate(slides, regions, *, method="numpy", reference=None, background=None,
-              thresholds=None, **params) -> Calibration:
+              min_eigen_ratio=DEFAULT_MIN_EIGEN_RATIO, **params) -> Calibration:
     """Calibrate stain vectors over the enabled ``regions`` of ``slides``.
 
     Parameters
@@ -192,18 +196,14 @@ def calibrate(slides, regions, *, method="numpy", reference=None, background=Non
     background : (R, G, B) white level for every slide; ``None`` -> per-slide
         per-channel mode of the non-no-data pixels on a coarse level (the pooled
         diagnostic uses the mode of all slides' pooled histograms).
-    thresholds : partial dict overriding :data:`DEFAULT_THRESHOLDS`.
+    min_eigen_ratio : regions whose OD eigenvalue ratio is below this are not
+        used ("single-stain"); 0 disables the check.
     **params : passed to :func:`estimate` (min_stain, max_stain, ignore_percentage, smooth).
 
     Pixels are read region by region via ``Slide.read_region``; memory is bounded
     by the regions' total pixels (kept once for the pooled diagnostic).
     """
-    th = dict(DEFAULT_THRESHOLDS)
-    if thresholds:
-        unknown = set(thresholds) - set(th)
-        if unknown:
-            raise ValueError(f"unknown threshold keys {sorted(unknown)}; known: {sorted(th)}")
-        th.update({k: float(v) for k, v in thresholds.items()})
+    min_eigen_ratio = float(min_eigen_ratio)
     slide_map = _as_slide_dict(slides)
     if not isinstance(regions, RegionSet):
         regions = RegionSet(regions)
@@ -250,13 +250,13 @@ def calibrate(slides, regions, *, method="numpy", reference=None, background=Non
         ratios.append(ratio)
         if sm is None:
             excluded[i] = _EXCLUDE_FAILED
-        elif not (ratio >= th["min_eigen_ratio"]):
-            excluded[i] = _EXCLUDE_DEGENERATE
+        elif not (ratio >= min_eigen_ratio):
+            excluded[i] = _EXCLUDE_SINGLE
 
     included = [i for i in range(len(enabled)) if i not in excluded]
     if not included:
-        raise ValueError(f"all {len(enabled)} enabled regions were excluded "
-                         f"({sorted(set(excluded.values()))}); lower thresholds['min_eigen_ratio'] "
+        raise ValueError(f"no usable region: all {len(enabled)} enabled regions are "
+                         f"{sorted(set(excluded.values()))}; lower min_eigen_ratio "
                          "or choose regions containing both stains")
 
     # robust spherical median ----------------------------------------------- #
@@ -267,17 +267,13 @@ def calibrate(slides, regions, *, method="numpy", reference=None, background=Non
            for k in range(2)]
     stains = StainMatrix(names, med)
 
-    # stats / outliers / verdict -------------------------------------------- #
-    stats, devs_by_region = {}, {i: [] for i in included}
-    for k, name in enumerate(stains.names):
-        devs = np.array([angle_deg(per_region[i].vectors[k], stains.vectors[k]) for i in included])
-        stats[name] = {"median": float(np.median(devs)), "p95": float(np.percentile(devs, 95)),
-                       "max": float(devs.max())}
-        for i, d in zip(included, devs):
-            devs_by_region[i].append(d)
-    outliers = sorted(i for i in included if max(devs_by_region[i]) > th["warn_deg"])
-    worst = max(st["p95"] for st in stats.values())
-    verdict = "FAIL" if worst > th["fail_deg"] else "WARN" if worst > th["warn_deg"] else "PASS"
+    # stain variance (measurement only) ------------------------------------ #
+    deviations = [None] * len(enabled)
+    for i in included:
+        deviations[i] = {name: float(angle_deg(per_region[i].vectors[k], stains.vectors[k]))
+                         for k, name in enumerate(stains.names)}
+    variance = {name: variance_summary([deviations[i][name] for i in included])
+                for name in stains.names}
 
     # pooled diagnostic ----------------------------------------------------- #
     try:
@@ -296,13 +292,14 @@ def calibrate(slides, regions, *, method="numpy", reference=None, background=Non
                                  if any(r.slide_id == sid for r in enabled)},
         "background_pooled": [float(b) for b in pooled_bg],
         "smooth": smooth,
+        "min_eigen_ratio": min_eigen_ratio,
         "estimator": {k: (v if isinstance(v, (int, float, str, bool)) or v is None else repr(v))
                       for k, v in sorted(params.items())},
         "aggregation": "per-region spherical median (Weiszfeld on S2)",
     }
     return Calibration(stains=stains, pooled=pooled, per_region=per_region, eigen_ratios=ratios,
-                       excluded=excluded, outliers=outliers, stats=stats, verdict=verdict,
-                       thresholds=th, params=run_params, regions=regions)
+                       excluded=excluded, deviations=deviations, variance=variance,
+                       params=run_params, regions=regions)
 
 
 def _background_level(slide, min_px=1024) -> int:

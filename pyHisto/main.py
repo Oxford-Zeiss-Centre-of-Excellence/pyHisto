@@ -70,13 +70,16 @@ def calibrate_command(args):
         "seed": int(args.seed),
     })
     html = qc.report(cal, slides, args.out)
-    print(f"verdict: {cal.verdict}")
+    print("stain vectors:")
     for name, vec in cal.stains.to_dict().items():
         print(f"  {name}: [{', '.join(f'{v:.4f}' for v in vec)}]")
+    print("stain variance across regions (deg):")
+    keys = ("median", "mean", "sd", "p95", "max")
+    print(f"  {'stain':<10}" + "".join(f"{k:>8}" for k in keys) + f"{'n_used':>8}")
+    for name, v in cal.variance.items():
+        print(f"  {name:<10}" + "".join(f"{v[k]:8.2f}" for k in keys) + f"{v['n_used']:8d}")
     if cal.excluded:
-        print(f"  excluded regions: {dict(sorted(cal.excluded.items()))}")
-    if cal.outliers:
-        print(f"  outlier regions: {cal.outliers}")
+        print(f"  regions not used: {dict(sorted(cal.excluded.items()))}")
     print(f"report: {html}")
     return 0
 

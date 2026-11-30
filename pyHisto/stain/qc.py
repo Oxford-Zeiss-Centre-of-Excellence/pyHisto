@@ -1,7 +1,7 @@
 """Visual QC for stain calibration (spec item 6).
 
 * :func:`region_overlay` -- slide thumbnail with the tissue / no-data outline and
-  numbered region boxes (excluded / outlier regions marked when a calibration is
+  numbered region boxes (used / not-used regions marked when a calibration is
   given).
 * :func:`channel_separation` -- RGB | stain 1 | stain 2 | residual panels of one
   region, deconvolved with a pure-NumPy inverse of the 3x3 OD stain matrix.
@@ -28,10 +28,9 @@ __all__ = ["region_overlay", "channel_separation", "deconvolve", "white_correct"
 THUMB_MAX_PX = 1024
 _MAX_PANEL_PX = 1024          # long-side cap of one separation panel
 
-_COL_OK = (0, 200, 255)       # included region
-_COL_EXCLUDED = (255, 40, 40)  # excluded (degenerate / failed)
-_COL_OUTLIER = (255, 160, 0)   # included but deviating > warn_deg
-_COL_DISABLED = (150, 150, 150)
+_COL_USED = (0, 200, 255)     # region used for the calibration
+_COL_NOT_USED = (190, 190, 190)  # not used (single-stain / failed)
+_COL_DISABLED = (90, 90, 90)
 _COL_TISSUE = (0, 160, 0)
 _COL_NODATA = (200, 0, 200)
 
@@ -123,18 +122,15 @@ def _outline(mask) -> np.ndarray:
 def _region_colours(regions, calibration):
     """{position in ``regions``: (colour, tag)}; numbering = index in enabled()."""
     excluded = dict(getattr(calibration, "excluded", {}) or {}) if calibration is not None else {}
-    outliers = set(getattr(calibration, "outliers", []) or []) if calibration is not None else set()
     out, e = {}, 0
     for pos, r in enumerate(regions):
         if not r.enabled:
             out[pos] = (_COL_DISABLED, None, "disabled")
             continue
         if e in excluded:
-            out[pos] = (_COL_EXCLUDED, e, f"excluded ({excluded[e]})")
-        elif e in outliers:
-            out[pos] = (_COL_OUTLIER, e, "outlier")
+            out[pos] = (_COL_NOT_USED, e, f"not used ({excluded[e]})")
         else:
-            out[pos] = (_COL_OK, e, "included")
+            out[pos] = (_COL_USED, e, "used")
         e += 1
     return out
 
@@ -143,8 +139,8 @@ def region_overlay(slide, regions, calibration=None, *, max_px: int = THUMB_MAX_
                    white_balance: bool = True, scale_bar: bool = True) -> np.ndarray:
     """Thumbnail of ``slide`` (long side <= ``max_px``) with the tissue outline
     (green), no-data outline (magenta) and the slide's region boxes, labelled with
-    their index in ``regions.enabled()``.  Colours: cyan included, orange outlier,
-    red excluded (needs ``calibration``), grey disabled.  Regions of other slides
+    their index in ``regions.enabled()``.  Colours: cyan used, light grey not used
+    (needs ``calibration``), dark grey disabled.  Regions of other slides
     are ignored.  Returns (h, w, 3) uint8.
     """
     from PIL import Image, ImageDraw
@@ -343,7 +339,6 @@ def region_sheets(slide, regions, calibration, *, cols: int = 2, rows: int = 4,
     per = int(cols) * int(rows)
     names = list(calibration.stains.names)
     excluded = dict(getattr(calibration, "excluded", {}) or {})
-    outliers = set(getattr(calibration, "outliers", []) or [])
 
     # Uniform panel grid: 4*cols panels wide; overview = 2 panel rows (+ one caption
     # height) spanning the full width; then `rows` rows of `cols` regions, each a
@@ -386,11 +381,9 @@ def region_sheets(slide, regions, calibration, *, cols: int = 2, rows: int = 4,
                 bars.append({**bar, "where": "cell", "index": i})
             canvas.paste(Image.fromarray(strip), (x, y + c))
             if i in excluded:
-                col, status = _COL_EXCLUDED, f"excluded ({excluded[i]})"
-            elif i in outliers:
-                col, status = _COL_OUTLIER, "outlier"
+                col, status = _COL_NOT_USED, f"not used ({excluded[i]})"
             else:
-                col, status = _COL_OK, "included"
+                col, status = _COL_USED, "used"
             draw.rectangle([x, y, x + sw - 1, y + c - 1], fill=col)
             sm = calibration.per_region[i] if i < len(calibration.per_region) else None
             dev = ("  " + "  ".join(f"{n} {angle_deg(sm.vectors[j], calibration.stains.vectors[j]):.1f}°"
@@ -488,9 +481,7 @@ body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:16px;
 background:#fff;max-width:1400px}
 table{border-collapse:collapse;margin:8px 0 16px}td,th{border:1px solid #ccc;padding:3px 8px;
 text-align:right;font-variant-numeric:tabular-nums}th{background:#f2f2f2}td.l,th.l{text-align:left}
-.v{display:inline-block;padding:4px 14px;border-radius:4px;font-weight:700;color:#fff}
-.PASS{background:#2a8a2a}.WARN{background:#d48a00}.FAIL{background:#c62828}
-tr.excluded td{background:#fde4e4}tr.outlier td{background:#fff1d6}
+tr.notused td{color:#777;background:#f4f4f4}
 img{max-width:100%;image-rendering:pixelated;border:1px solid #ddd}
 figure{margin:8px 0 18px}figcaption{font-size:90%;color:#555}
 .key span{display:inline-block;margin-right:14px}
@@ -504,7 +495,6 @@ def _html_page(cal, enabled, overlay_files, sep_files, sheet_files=None) -> str:
     e = _html.escape
     names = list(cal.stains.names)
     excluded = dict(cal.excluded)
-    outliers = set(cal.outliers)
     rows = []
 
     def vec_rows(label, sm):
@@ -529,12 +519,14 @@ def _html_page(cal, enabled, overlay_files, sep_files, sheet_files=None) -> str:
     rows.append("</table>")
     vec_table = "\n".join(rows)
 
-    st = ["<table><tr><th class=l>stain</th><th>median</th><th>p95</th><th>max</th></tr>"]
-    for n, s in cal.stats.items():
-        st.append(f"<tr><td class=l>{e(n)}</td><td>{s['median']:.2f}</td><td>{s['p95']:.2f}</td>"
-                  f"<td>{s['max']:.2f}</td></tr>")
+    st = ["<table><tr><th class=l>stain</th><th>median</th><th>mean</th><th>sd</th><th>p95</th>"
+          "<th>max</th><th>n regions used</th></tr>"]
+    for n, s in cal.variance.items():
+        st.append(f"<tr><td class=l>{e(n)}</td>" + "".join(
+            f"<td>{s[k]:.2f}</td>" for k in ("median", "mean", "sd", "p95", "max"))
+            + f"<td>{int(s['n_used'])}</td></tr>")
     st.append("</table>")
-    th = ", ".join(f"{e(k)}={v:g}" for k, v in cal.thresholds.items())
+    n_used = len(enabled) - len(excluded)
 
     rg = ["<table><tr><th>#</th><th class=l>slide</th><th>level</th><th>x</th><th>y</th><th>w</th>"
           "<th>h</th><th class=l>source</th><th>eigen ratio</th>"
@@ -544,11 +536,9 @@ def _html_page(cal, enabled, overlay_files, sep_files, sheet_files=None) -> str:
         sm = cal.per_region[i] if i < len(cal.per_region) else None
         ratio = cal.eigen_ratios[i] if i < len(cal.eigen_ratios) else float("nan")
         if i in excluded:
-            cls, status = "excluded", f"excluded ({excluded[i]})"
-        elif i in outliers:
-            cls, status = "outlier", "outlier"
+            cls, status = "notused", f"not used ({excluded[i]})"
         else:
-            cls, status = "", "included"
+            cls, status = "", "used"
         devs = "".join(
             f"<td>{angle_deg(sm.vectors[k], cal.stains.vectors[k]):.2f}</td>" if sm is not None
             else "<td>-</td>" for k in range(2))
@@ -559,7 +549,6 @@ def _html_page(cal, enabled, overlay_files, sep_files, sheet_files=None) -> str:
     rg.append("</table>")
 
     ex_list = ", ".join(f"#{i} ({e(v)})" for i, v in sorted(excluded.items())) or "none"
-    out_list = ", ".join(f"#{i}" for i in sorted(outliers)) or "none"
 
     # Per slide: full overview on top, then its regions in a 2-column grid.
     previews = []
@@ -572,8 +561,10 @@ def _html_page(cal, enabled, overlay_files, sep_files, sheet_files=None) -> str:
             r = enabled[i]
             if r.slide_id != sid:
                 continue
-            tag = (f" &mdash; excluded ({e(excluded[i])})" if i in excluded
-                   else " &mdash; outlier" if i in outliers else "")
+            d = cal.deviations[i] if i < len(cal.deviations) else None
+            tag = (f" &mdash; not used ({e(excluded[i])})" if i in excluded
+                   else " &mdash; " + ", ".join(f"{e(n)} {d[n]:.2f}&deg;" for n in names[:2])
+                   if d else "")
             cells.append(f"<figure><a href='{e(sf)}'><img src='{e(sf)}' alt='region {i}'></a>"
                          f"<figcaption>#{i} level {r.level} x={r.x} y={r.y} {r.w}&times;{r.h}{tag}"
                          f" &mdash; RGB | {' | '.join(e(n) for n in names)}</figcaption></figure>")
@@ -594,23 +585,23 @@ def _html_page(cal, enabled, overlay_files, sep_files, sheet_files=None) -> str:
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Stain calibration QC</title><style>{_CSS}</style></head><body>
 <h1>Stain calibration QC</h1>
-<p>Verdict: <span class="v {e(cal.verdict)}">{e(cal.verdict)}</span>
-&nbsp; {len(enabled)} enabled regions, {len(excluded)} excluded, {len(outliers)} outliers.
-Thresholds: {th}.</p>
+<p>{len(enabled)} enabled regions, {n_used} used, {len(excluded)} not used
+(single-stain regions cannot define two stain vectors).</p>
+<h2>Stain variance across regions (deg)</h2>
+<p>Angular deviation of each used region's stain vector from the calibrated vector:
+median / mean / sd / p95 / max, {n_used} regions used.</p>
+{"".join(st)}
 <p>Files: <a href="calibration.json">calibration.json</a>,
 <a href="stain_map.json">stain_map.json</a></p>
-<p class="key"><span style="color:#00a0d0">&#9632; included</span>
-<span style="color:#e08a00">&#9632; outlier</span>
-<span style="color:#e02020">&#9746; excluded</span>
-<span style="color:#888">&#9632; disabled</span>
+<p class="key"><span style="color:#00a0d0">&#9632; used</span>
+<span style="color:#aaa">&#9632; not used</span>
+<span style="color:#666">&#9632; disabled</span>
 <span style="color:#00a000">&#9472; tissue</span>
 <span style="color:#c000c0">&#9472; no-data</span></p>
 {"".join(previews)}
 <h2>Stain vectors (RGB optical density)</h2>
 {vec_table}
-<h2>Per-stain angular deviation of included regions from the result (deg)</h2>
-{"".join(st)}
-<p>Excluded regions: {ex_list}<br>Outlier regions: {out_list}</p>
+<p>Regions not used: {ex_list}</p>
 <h2>Regions</h2>
 {"".join(rg)}
 <h2>Parameters</h2>
