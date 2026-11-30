@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 420" role="img" aria-labelledby="t d" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif">
+<title id="t">A pyHisto slide: one OME-Zarr store, read lazily as true RGB</title>
+<desc id="d">Left: the folder slide.ome.zarr holds a metadata file and four pyramid levels, 0 to 3, each half the size of the one before. Middle: level 0 is cut into chunks of 1024 by 1024 pixels; 4 by 4 chunks are bundled into one shard, which is one file on disk. A requested region, drawn as an orange box, moves over the image and only the chunks under it light up: only those are read. Top right: the metadata lists the axes t, c, z, y, x, the channel labels Blue, Green, Red, and a pixel size of 0.1725 micrometres at level 0, doubling at each level. Bottom right: histo.open_slide(path) and slide.read_region(level, x, y, w, h) read the stored planes in the order B, G, R and use the labels to reorder them into R, G, B, returning an RGB tile of shape h by w by 3.</desc>
+<style>.a{animation-duration:9s;animation-iteration-count:infinite;animation-timing-function:ease-in-out}.p3{animation-duration:3s}#box{animation-name:mv}@keyframes mv{0%{transform:translate(60px,48px)}5.5%,33.3%{transform:translate(0,0)}38.8%,66.7%{transform:translate(72px,-36px)}72.2%,100%{transform:translate(60px,48px)}}.hl{animation-name:hl;animation-timing-function:linear}@keyframes hl{0%,5%{opacity:0}6.5%,31%{opacity:1}32.5%,100%{opacity:0}}#h2{animation-delay:-6s}#h3{animation-delay:-3s}#gr{animation-name:gr}#gb{animation-name:gb}@keyframes gr{0%,28%{opacity:0;transform:translate(0,0)}33%{opacity:1;transform:translate(0,0)}50%{transform:translate(40px,-26px)}66%,80%{opacity:1;transform:translate(80px,0)}88%,100%{opacity:0;transform:translate(80px,0)}}@keyframes gb{0%,28%{opacity:0;transform:translate(0,0)}33%{opacity:1;transform:translate(0,0)}50%{transform:translate(112px,26px)}66%,80%{opacity:1;transform:translate(224px,0)}88%,100%{opacity:0;transform:translate(224px,0)}}#tp{animation-name:tp}@keyframes tp{0%,66%{opacity:0}74%,86%{opacity:1}96%,100%{opacity:0}}@media (prefers-reduced-motion:reduce){.a{animation:none!important}}</style>
+<rect width="960" height="420" rx="16" fill="#fafafa" stroke="#cfd8dc"/>
+<path d="M20 44v-8a6 6 0 0 1 6 -6h70l10 10h118a6 6 0 0 1 6 6v300a6 6 0 0 1 -6 6h-198a6 6 0 0 1 -6 -6z" fill="#ffffff" stroke="#002147" stroke-width="2.5" stroke-linejoin="round"/>
+<text x="34" y="62" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" font-weight="600" fill="#002147">slide.ome.zarr/</text>
+<path d="M36 80h25l9 9v25h-34z" fill="#fff" stroke="#546e7a" stroke-width="1.5" stroke-linejoin="round"/><path d="M61 80v9h9" fill="none" stroke="#546e7a" stroke-width="1.2"/>
+<text x="80" y="102" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12" fill="#37474f">zarr.json</text>
+<text x="80" y="117" font-size="11" fill="#607d8b">metadata</text>
+<rect x="36.0" y="222" width="128" height="96" rx="5" fill="#e1bee7" stroke="#6a1b9a" stroke-width="2"/>
+<text x="172.0" y="274.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" fill="#6a1b9a">0/</text>
+<rect x="68.0" y="168" width="64" height="48" rx="5" fill="#f3e5f5" stroke="#6a1b9a" stroke-width="2"/>
+<text x="140.0" y="196.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" fill="#6a1b9a">1/</text>
+<rect x="84.0" y="138" width="32" height="24" rx="5" fill="#f3e5f5" stroke="#6a1b9a" stroke-width="2"/>
+<text x="124.0" y="154.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" fill="#6a1b9a">2/</text>
+<rect x="92.0" y="120" width="16" height="12" rx="3.0" fill="#f3e5f5" stroke="#6a1b9a" stroke-width="2"/>
+<text x="116.0" y="130.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" fill="#6a1b9a">3/</text>
+<text x="120" y="340" text-anchor="middle" font-size="12" fill="#37474f">levels: each half the size</text>
+<path d="M164 222L270 70M164 318L270 262" stroke="#90a4ae" stroke-width="1.5" stroke-dasharray="5 4" fill="none"/>
+<defs><clipPath id="cg"><rect x="270" y="70" width="192" height="192" rx="6"/></clipPath></defs>
+<g clip-path="url(#cg)"><rect x="270" y="70" width="192" height="192" fill="#ffffff"/>
+<circle cx="330" cy="150" r="46" fill="#f8bbd0" opacity=".75"/>
+<circle cx="380" cy="190" r="40" fill="#f8bbd0" opacity=".75"/>
+<circle cx="352" cy="214" r="30" fill="#f8bbd0" opacity=".75"/>
+<circle cx="300" cy="210" r="22" fill="#f8bbd0" opacity=".75"/>
+<circle cx="408" cy="128" r="26" fill="#f8bbd0" opacity=".75"/>
+<circle cx="318" cy="108" r="20" fill="#f8bbd0" opacity=".75"/>
+</g>
+<rect x="318" y="118" width="48" height="48" fill="#e1bee7" fill-opacity=".55"/>
+<path d="M282 70v192M270 82h192M294 70v192M270 94h192M306 70v192M270 106h192M330 70v192M270 130h192M342 70v192M270 142h192M354 70v192M270 154h192M378 70v192M270 178h192M390 70v192M270 190h192M402 70v192M270 202h192M426 70v192M270 226h192M438 70v192M270 238h192M450 70v192M270 250h192" stroke="#ce93d8" stroke-width=".8" fill="none"/>
+<path d="M318 70v192M270 118h192M366 70v192M270 166h192M414 70v192M270 214h192" stroke="#6a1b9a" stroke-width="1.5" fill="none"/>
+<rect x="270" y="70" width="192" height="192" rx="6" fill="none" stroke="#6a1b9a" stroke-width="2"/>
+<rect x="318" y="118" width="48" height="48" fill="none" stroke="#4a148c" stroke-width="3"/>
+<text x="366.0" y="60" text-anchor="middle" font-size="13" font-weight="600" fill="#4a148c">level 0, one channel</text>
+<g id="h1" class="a hl" fill="#ffb74d" fill-opacity=".85"><rect x="307" y="179" width="10" height="10" rx="1.5"/><rect x="307" y="191" width="10" height="10" rx="1.5"/><rect x="307" y="203" width="10" height="10" rx="1.5"/><rect x="319" y="179" width="10" height="10" rx="1.5"/><rect x="319" y="191" width="10" height="10" rx="1.5"/><rect x="319" y="203" width="10" height="10" rx="1.5"/><rect x="331" y="179" width="10" height="10" rx="1.5"/><rect x="331" y="191" width="10" height="10" rx="1.5"/><rect x="331" y="203" width="10" height="10" rx="1.5"/></g>
+<g id="h2" class="a hl" fill="#ffb74d" fill-opacity=".85" opacity="0"><rect x="379" y="143" width="10" height="10" rx="1.5"/><rect x="379" y="155" width="10" height="10" rx="1.5"/><rect x="379" y="167" width="10" height="10" rx="1.5"/><rect x="391" y="143" width="10" height="10" rx="1.5"/><rect x="391" y="155" width="10" height="10" rx="1.5"/><rect x="391" y="167" width="10" height="10" rx="1.5"/><rect x="403" y="143" width="10" height="10" rx="1.5"/><rect x="403" y="155" width="10" height="10" rx="1.5"/><rect x="403" y="167" width="10" height="10" rx="1.5"/></g>
+<g id="h3" class="a hl" fill="#ffb74d" fill-opacity=".85" opacity="0"><rect x="367" y="227" width="10" height="10" rx="1.5"/><rect x="367" y="239" width="10" height="10" rx="1.5"/><rect x="367" y="251" width="10" height="10" rx="1.5"/><rect x="379" y="227" width="10" height="10" rx="1.5"/><rect x="379" y="239" width="10" height="10" rx="1.5"/><rect x="379" y="251" width="10" height="10" rx="1.5"/><rect x="391" y="227" width="10" height="10" rx="1.5"/><rect x="391" y="239" width="10" height="10" rx="1.5"/><rect x="391" y="251" width="10" height="10" rx="1.5"/></g>
+<rect id="box" class="a" x="311" y="182" width="28" height="22" rx="3" fill="none" stroke="#ef6c00" stroke-width="2.5" stroke-dasharray="5 3"/>
+<rect x="426" y="70" width="12" height="12" fill="none" stroke="#002147" stroke-width="2"/>
+<path d="M438 76.0h26" stroke="#002147" stroke-width="1.2"/>
+<text x="474" y="74" font-size="12" fill="#002147">chunk</text>
+<text x="474" y="89" font-size="12" fill="#002147">1024²</text>
+<rect x="270" y="273" width="14" height="14" fill="#e1bee7" stroke="#4a148c" stroke-width="2.5"/>
+<text x="292" y="285" font-size="12" fill="#37474f">shard (one file) = 4 × 4 chunks</text>
+<rect x="270" y="295" width="14" height="14" fill="#ffb74d" fill-opacity=".85"/>
+<rect x="270" y="295" width="14" height="14" fill="none" stroke="#ef6c00" stroke-width="2" stroke-dasharray="4 2"/>
+<text x="292" y="307" font-size="12" fill="#37474f">requested region: only these</text>
+<text x="292" y="323" font-size="12" fill="#37474f">chunks are read (lazy)</text>
+<rect x="540" y="24" width="400" height="150" rx="12" fill="#ffffff" stroke="#546e7a" stroke-width="2"/>
+<path d="M556 36h20l7 7v20h-27z" fill="#fff" stroke="#546e7a" stroke-width="1.5" stroke-linejoin="round"/><path d="M576 36v7h7" fill="none" stroke="#546e7a" stroke-width="1.2"/>
+<text x="592" y="55" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" font-weight="600" fill="#002147">zarr.json</text>
+<text x="670" y="55" font-size="12" fill="#607d8b">OME-NGFF metadata</text>
+<text x="556" y="98" font-size="12" fill="#37474f">axes</text>
+<rect x="624" y="80" width="30" height="28" rx="6" fill="#eceff1" stroke="#90a4ae" stroke-width="2"/><text x="639" y="99" text-anchor="middle" font-size="15" font-weight="700" fill="#455a64">t</text>
+<rect x="658" y="80" width="30" height="28" rx="6" fill="#e8f5e9" stroke="#2e7d32" stroke-width="2"/><text x="673" y="99" text-anchor="middle" font-size="15" font-weight="700" fill="#1b5e20">c</text>
+<rect x="692" y="80" width="30" height="28" rx="6" fill="#f3e5f5" stroke="#6a1b9a" stroke-width="2"/><text x="707" y="99" text-anchor="middle" font-size="15" font-weight="700" fill="#4a148c">z</text>
+<rect x="726" y="80" width="30" height="28" rx="6" fill="#e3f2fd" stroke="#1565c0" stroke-width="2"/><text x="741" y="99" text-anchor="middle" font-size="15" font-weight="700" fill="#0d47a1">y</text>
+<rect x="760" y="80" width="30" height="28" rx="6" fill="#e3f2fd" stroke="#1565c0" stroke-width="2"/><text x="775" y="99" text-anchor="middle" font-size="15" font-weight="700" fill="#0d47a1">x</text>
+<text x="556" y="137" font-size="12" fill="#37474f">channels</text>
+<rect x="624" y="122" width="52" height="22" rx="11" fill="#e3f2fd" stroke="#1565c0" stroke-width="1.5"/><text x="650" y="137" text-anchor="middle" font-size="12" fill="#1565c0">Blue</text>
+<rect x="682" y="122" width="52" height="22" rx="11" fill="#e8f5e9" stroke="#2e7d32" stroke-width="1.5"/><text x="708" y="137" text-anchor="middle" font-size="12" fill="#2e7d32">Green</text>
+<rect x="740" y="122" width="52" height="22" rx="11" fill="#ffebee" stroke="#c62828" stroke-width="1.5"/><text x="766" y="137" text-anchor="middle" font-size="12" fill="#c62828">Red</text>
+<text x="802" y="137" font-size="11" fill="#607d8b">(omero labels)</text>
+<text x="556" y="160" font-size="12" fill="#37474f">scale</text>
+<text x="624" y="160" font-size="12" fill="#37474f">0.1725 µm/px at level 0, × 2 per level</text>
+<rect x="540" y="192" width="400" height="208" rx="14" fill="#e3f2fd" stroke="#1565c0" stroke-width="2"/>
+<text x="556" y="218" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12.5" fill="#0d47a1">slide = histo.open_slide(path)</text>
+<text x="556" y="238" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12.5" fill="#0d47a1">tile = slide.read_region(level, x, y, w, h)</text>
+<path d="M468 250 C 500 250, 505 300, 534 300" stroke="#546e7a" stroke-width="2.5" fill="none"/><path d="M528 293 L540 300 L528 307z" fill="#546e7a"/>
+<path d="M740 176v10" stroke="#546e7a" stroke-width="2.5"/><path d="M733 184 L740 194 L747 184z" fill="#546e7a"/>
+<g><rect x="560" y="274" width="30" height="30" rx="5" fill="#bbdefb" stroke="#1565c0" stroke-width="2"/><text x="575.0" y="294" text-anchor="middle" font-size="15" font-weight="700" fill="#1565c0">B</text></g>
+<g><rect x="596" y="274" width="30" height="30" rx="5" fill="#c8e6c9" stroke="#2e7d32" stroke-width="2"/><text x="611.0" y="294" text-anchor="middle" font-size="15" font-weight="700" fill="#2e7d32">G</text></g>
+<g><rect x="632" y="274" width="30" height="30" rx="5" fill="#ffcdd2" stroke="#c62828" stroke-width="2"/><text x="647.0" y="294" text-anchor="middle" font-size="15" font-weight="700" fill="#c62828">R</text></g>
+<g><rect x="736" y="274" width="30" height="30" rx="5" fill="#ffcdd2" stroke="#c62828" stroke-width="2"/><text x="751.0" y="294" text-anchor="middle" font-size="15" font-weight="700" fill="#c62828">R</text></g>
+<g><rect x="772" y="274" width="30" height="30" rx="5" fill="#c8e6c9" stroke="#2e7d32" stroke-width="2"/><text x="787.0" y="294" text-anchor="middle" font-size="15" font-weight="700" fill="#2e7d32">G</text></g>
+<g><rect x="808" y="274" width="30" height="30" rx="5" fill="#bbdefb" stroke="#1565c0" stroke-width="2"/><text x="823.0" y="294" text-anchor="middle" font-size="15" font-weight="700" fill="#1565c0">B</text></g>
+<path d="M672 289h50" stroke="#546e7a" stroke-width="2.5"/><path d="M720 282 L732 289 L720 296z" fill="#546e7a"/>
+<text x="611" y="324" text-anchor="middle" font-size="12" fill="#37474f">stored: B, G, R</text>
+<text x="699" y="264" text-anchor="middle" font-size="11" fill="#607d8b">by labels</text>
+<text x="787" y="324" text-anchor="middle" font-size="12" fill="#37474f">returned: R, G, B</text>
+<g id="gr" class="a p3" opacity="0"><rect x="632" y="274" width="30" height="30" rx="5" fill="#ffcdd2" stroke="#c62828" stroke-width="2"/><text x="647.0" y="294" text-anchor="middle" font-size="15" font-weight="700" fill="#c62828">R</text></g>
+<g id="gb" class="a p3" opacity="0"><rect x="560" y="274" width="30" height="30" rx="5" fill="#bbdefb" stroke="#1565c0" stroke-width="2"/><text x="575.0" y="294" text-anchor="middle" font-size="15" font-weight="700" fill="#1565c0">B</text></g>
+<defs><clipPath id="ct"><rect x="860" y="262" width="54" height="54" rx="6"/></clipPath></defs>
+<g clip-path="url(#ct)"><rect x="860" y="262" width="54" height="54" fill="#fdfdfd"/><circle cx="878" cy="284" r="20" fill="#e57373"/><circle cx="904" cy="302" r="16" fill="#81c784"/><circle cx="894" cy="276" r="9" fill="#c62828" opacity=".8"/></g>
+<rect x="860" y="262" width="54" height="54" rx="6" fill="none" stroke="#002147" stroke-width="2"/>
+<rect id="tp" class="a p3" x="856" y="258" width="62" height="62" rx="9" fill="none" stroke="#ef6c00" stroke-width="3" opacity="0"/>
+<path d="M844 289h10" stroke="#546e7a" stroke-width="2.5"/>
+<text x="887" y="336" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" fill="#37474f">(h, w, 3)</text>
+<text x="887" y="350" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="11" fill="#37474f">uint8 RGB</text>
+<text x="740.0" y="384" text-anchor="middle" font-size="12" fill="#0d47a1">always true RGB: the labels decide the order, never a guess</text>
+</svg>
