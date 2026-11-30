@@ -248,7 +248,7 @@ def add_scale_bar(img, um_per_px, *, frac: float = 0.2, colour=(0, 0, 0)):
     px = max(1, int(round(um / um_per_px)))
     label = _um_label(um)
     thick = max(3, h // 120)
-    font = _font(max(11, min(28, w // 40)))
+    font = _font(max(12, min(40, w // 22)))
     pil = Image.fromarray(arr)
     d = ImageDraw.Draw(pil)
     try:
