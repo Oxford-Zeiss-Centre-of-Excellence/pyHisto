@@ -62,6 +62,10 @@ collagen repo will later wire into Snakemake (CLI + Snakemake rule = feature 4).
      (divide by level 0) + `mpp` property;
    - uncovered mosaic canvas is stored as 0 (black): `nodata_mask` (all channels == 0)
      is excluded from tissue, background and sampling.
+8b. Public namespace (decided 2026-11-30): `import pyHisto as histo`; top-level re-exports
+   `histo.open_slide`, `histo.Slide`, `histo.StainMatrix`, subpackage `histo.stain`
+   (estimate, propose_regions, RegionSet, Region, calibrate, Calibration, qc,
+   available_methods, angle_deg). Importing `pyHisto` must stay light (no histomicstk).
 8. `histo calibrate <zarr...> --n-per-slide --size --seed --method --out` CLI.
 9. TDD: pytest, tests written red first; runs in CI later (feature 2).
 
@@ -94,18 +98,26 @@ collagen repo will later wire into Snakemake (CLI + Snakemake rule = feature 4).
 ## Acceptance Criterion
 All tests in `.kaizen/test-strategy.md` pass. No manual exceptions.
 
-## Roadmap (pyHisto v2, separate kaizen cycles; agreed 2026-11-30)
-1. stain calibration core + `Slide` adapter (this spec)
-2. OME-Zarr-only ingestion: tanoa conversion step in the collagen Snakefile; pyHisto CZI
-   readers (`czi_read`, `stream_czi_to_ome_zarr`) kept one release with DeprecationWarning
-   and made to write omero channel labels; `decon_seg_zarr` moved onto `Slide`; tanoa is an
-   optional extra of pyHisto (private, not on PyPI), installed from git by the pipeline env.
-   Channel-order guards: label->RGB only in `Slide.read_region`; tanoa->Slide vs pylibCZIrw
-   end-to-end test; calibrate() Andon: flipped-order stain fit markedly better => FAIL;
-   provenance (`channel_order`, stain-map hash, versions) in calibration.json and CSVs.
-3. corrected re-runs: the 15-slide human lung cohort (with old-vs-new comparison report) then 24 mouse
-   CZIs; per-dataset calibration, auto-proposed regions + QC-report eyeball review
-4. GitHub Actions CI for pyHisto
-5. review web app (`pyHisto.review.serve`) + `pyHisto.pipeline.Checkpoint`
-6. PyPI release automation
-7. Rust/PyO3 backend after one full successful run
+## Roadmap (pyHisto v2, separate kaizen cycles; updated 2026-11-30)
+1. stain calibration core + `Slide` adapter + `histo.*` namespace (this spec)
+2. Pipeline layer: `histo.Pipeline([...steps...], workdir)` + `histo.steps.*` (TissueMask,
+   ProposeRegions, Review, CalibrateStains, Deconvolve, Threshold, Quantify, Vectorize, QC,
+   Export); per-slide vs dataset-wide steps; checkpoint manifests (param hash, input hashes,
+   versions) -> resumable; YAML round-trip + `histo run config.yaml [--step --slide]`;
+   run.json provenance (channel_order, stain-map hash, versions). Snakemake optional.
+3. Vector + export API: `histo.vector.vectorize` (tiled, bounded memory, border merge),
+   `histo.export.to_geojson` (QuPath detections), `to_imagej_roi_zip` (roifile; tissue +
+   QC-tile collagen), `to_qupath_project` (headless QuPath: images + objects + calibrated
+   stains, relative paths). Archive policy (agreed): CSVs + calibration/provenance + exact
+   tissue outlines + collagen polygons >= 50 px (99.6% of area on a human lung test slide) + QC (scene
+   overviews, tiled full-res samples with zoomed-out context). No full-size rasters on RFS;
+   collagen % always computed from the full-res raster during the run.
+4. OME-Zarr-only ingestion: tanoa public API (`tanoa.to_ome_zarr`, `inspect`,
+   `open_ome_zarr`) as the conversion step; pyHisto CZI readers deprecated one release
+   (write omero channel labels meanwhile); `decon_seg_zarr` -> `Slide`. Channel-order
+   guards: label->RGB only in `Slide.read_region`; tanoa->Slide vs pylibCZIrw e2e test;
+   calibrate() Andon (flipped-order stain fit markedly better => FAIL).
+5. Corrected re-runs through the pipeline: the 15-slide human lung cohort (+ old-vs-new comparison
+   report), then the 24 mouse CZIs (note: mouse slide s1 is mostly Fast Green).
+6. GitHub Actions CI; 7. review web app for the Review step; 8. PyPI release;
+9. Rust/PyO3 backend after one full successful run.
