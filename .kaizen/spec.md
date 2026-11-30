@@ -69,6 +69,15 @@ collagen repo will later wire into Snakemake (CLI + Snakemake rule = feature 4).
 8. `histo calibrate <zarr...> --n-per-slide --size --seed --method --out` CLI.
 9. TDD: pytest, tests written red first; runs in CI later (feature 2).
 
+5b. NO VERDICTS (user decision 2026-11-30, supersedes the PASS/WARN/FAIL + outlier parts
+   of item 5): calibration is a MEASUREMENT of stain variance, never a gate. Remove
+   `verdict`, `outliers`, `warn_deg`/`fail_deg`. Report `variance` per stain = deviation
+   (deg) of per-region estimates from `.stains`: median, mean, sd, p95, max, n_used; and
+   `deviations` per region. Keep the single-stain exclusion only because the maths needs
+   two stains (`excluded` reasons "single-stain" | "failed", shown as "not used"). The
+   pipeline always proceeds when vectors can be computed; only "no usable region" is an
+   error. QC/CLI/HTML show numbers only (no badges, no outlier colouring).
+
 ## Out of Scope
 - Rust/C++ backend (slot only; swap after one full successful pipeline run).
 - Review web app and pipeline checkpoints (feature 3) — but RegionSet JSON is designed
