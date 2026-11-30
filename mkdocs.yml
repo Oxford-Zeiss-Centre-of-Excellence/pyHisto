@@ -39,10 +39,20 @@ theme:
     - content.code.annotate
     - content.tabs.link
     - content.tooltips
+  # Dark by default (listed first); the header toggle switches to light.
   palette:
-    scheme: default
-    primary: deep purple
-    accent: teal
+    - scheme: slate
+      primary: deep purple
+      accent: teal
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+    - scheme: default
+      primary: deep purple
+      accent: teal
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
 
 plugins:
   - search
