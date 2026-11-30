@@ -190,3 +190,64 @@ class TestCli:
     def test_existing_subcommands_still_work(self):
         res = _histo("report")
         assert res.returncode == 0
+
+
+# --------------------------------------------------------------------------- #
+# Layout requested by the user (2026-11-30): full slide overview at the top,
+# region previews below in a grid of 2 columns x 4 rows (8 regions per sheet).
+# Same layout in report.html and in single-image QC sheets (qc_sheet_*.png).
+@pytest.fixture
+def many_regions(slides):
+    a, b = list(slides)
+    rs = [Region(slide_id=a, level=0, x=40 + (k % 4) * 110, y=40 + (k // 4) * 140, w=96, h=96,
+                 source="user", enabled=True) for k in range(12)]
+    rs.append(Region(slide_id=b, level=0, x=100, y=100, w=128, h=128, source="user", enabled=True))
+    return RegionSet(rs)
+
+
+class TestSheetLayout:
+    def test_region_sheet_geometry_full_page(self, slides, many_regions):
+        a = list(slides)[0]
+        cal = calibrate(slides, many_regions, reference=_ref(), background=BG_TRUTH)
+        sheets = qc.region_sheets(slides[a], many_regions, cal, cols=2, rows=4)
+        assert len(sheets) == 2                                   # 12 regions -> 8 + 4
+        img, layout = sheets[0]
+        assert img.ndim == 3 and img.shape[2] == 3 and img.dtype == np.uint8
+        ov = layout["overview"]
+        assert ov["y"] == 0 and ov["w"] >= 0.9 * img.shape[1]    # overview spans the top
+        cells = layout["cells"]
+        assert [c["index"] for c in cells] == list(range(8))      # row-major, enabled-region index
+        assert len({c["x"] for c in cells}) == 2                  # 2 columns
+        assert len({c["y"] for c in cells}) == 4                  # 4 rows
+        assert all(c["y"] >= ov["y"] + ov["h"] for c in cells)    # grid below the overview
+        assert cells[0]["x"] < cells[1]["x"] and cells[0]["y"] == cells[1]["y"]
+        assert cells[0]["y"] < cells[2]["y"]
+
+    def test_region_sheet_last_page_and_other_slide(self, slides, many_regions):
+        a, b = list(slides)
+        cal = calibrate(slides, many_regions, reference=_ref(), background=BG_TRUTH)
+        _, layout = qc.region_sheets(slides[a], many_regions, cal)[1]
+        assert [c["index"] for c in layout["cells"]] == [8, 9, 10, 11]
+        sheets_b = qc.region_sheets(slides[b], many_regions, cal)
+        assert len(sheets_b) == 1 and [c["index"] for c in sheets_b[0][1]["cells"]] == [12]
+
+    def test_report_writes_sheets(self, slides, many_regions, tmp_path):
+        cal = calibrate(slides, many_regions, reference=_ref(), background=BG_TRUTH)
+        out = tmp_path / "qc"
+        qc.report(cal, slides, out)
+        sheets = sorted(out.glob("qc_sheet_*.png"))
+        assert len(sheets) == 3                                   # slide a: 2 sheets, slide b: 1
+        for p in sheets:
+            w, h = Image.open(p).size
+            assert 256 <= w <= 4096 and h > w // 2
+
+    def test_html_overview_first_then_two_column_grid(self, slides, many_regions, tmp_path):
+        cal = calibrate(slides, many_regions, reference=_ref(), background=BG_TRUTH)
+        out = tmp_path / "qc"
+        qc.report(cal, slides, out)
+        html = (out / "report.html").read_text()
+        first_overlay = html.index("overlay_")
+        first_sep = html.index("separation_")
+        assert first_overlay < first_sep < html.index("Stain vectors")  # previews before tables
+        assert "grid-template-columns:repeat(2" in html.replace(" ", "")
+        assert "qc_sheet_" in html
