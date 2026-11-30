@@ -4,7 +4,7 @@
 # docstrings by mkdocstrings (static analysis with griffe: pyHisto is NOT
 # imported, so the docs environment needs none of its heavy dependencies).
 # Developer docs stay in docs/ and are linked from the README.
-#   pixi run -e docs docs-serve   # live preview on http://127.0.0.1:8001
+#   pixi run -e docs docs-serve   # live preview on http://127.0.0.1:8765
 #   pixi run -e docs docs-build   # what CI runs (.github/workflows/docs.yml)
 site_name: pyHisto
 site_description: Calibrated stain vectors and visual QC for whole-slide histology, from OME-Zarr.
@@ -15,8 +15,8 @@ edit_uri: ""
 copyright: pyHisto · Oxford-Zeiss Centre of Excellence
 
 docs_dir: guide
-# Port 8000 is often taken on the dev host (another app's container); preview on 8001.
-dev_addr: 127.0.0.1:8001
+# Ports 8000-8001 on the dev host are used by other apps' containers -> 8765.
+dev_addr: 127.0.0.1:8765
 exclude_docs: |
   TRANSLATING.md
 

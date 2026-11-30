@@ -18,7 +18,7 @@ translation sits **next to** the English page with the language code before
 Untranslated pages fall back to English automatically. The API reference
 (`reference/api/`, `reference/legacy/`) is generated from the docstrings and
 is **not** translated. Preview with `pixi run -e docs docs-serve`
-(http://127.0.0.1:8001) and pick the language in the header; check with
+(http://127.0.0.1:8765) and pick the language in the header; check with
 `pixi run -e docs docs-build` (strict, must pass) before opening a pull
 request.
 
