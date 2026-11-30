@@ -382,8 +382,10 @@ class TestScaleBar:
 
 class TestOverviewCrop:
     def test_overview_cropped_to_tissue_and_contains_regions(self, slides, many_regions):
-        a = list(slides)[0]
-        s = slides[a]
+        # Slide b: its only region lies in tissue, so the left no-data strip
+        # (64 px, see make_slide_rgb) must be cropped away. (Slide a has regions
+        # placed inside the no-data strip, which the crop must keep.)
+        s = slides[list(slides)[1]]
         cal = calibrate(slides, many_regions, reference=_ref(), background=BG_TRUTH)
         img, layout = qc.region_sheets(s, many_regions, cal)[0]
         crop = layout["overview_crop"]                              # level-0 px
