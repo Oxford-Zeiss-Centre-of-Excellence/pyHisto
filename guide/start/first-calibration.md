@@ -92,10 +92,9 @@ folder or drawn from `calibration.json`:
 </figure>
 
 <figure markdown="span">
-  ![Strip plot: one row per stain (PSR, FG, Residual), one dot per region at its deviation in degrees, with the median as a solid tick and the 95th percentile as a dashed tick](../assets/img/figures/calibration_stain_variance.jpg)
-  <figcaption markdown>The same stain variance as the table above, one dot per
-  region (`deviations` in `calibration.json`): solid tick = median, dashed
-  tick = p95. FG regions sit tightly around 2°; PSR regions spread out to
+  ![Box-and-whisker plot: stain (PSR, FG, Residual) on the x-axis, each region's deviation in degrees on the y-axis, one dot per region](../assets/img/figures/calibration_stain_variance.jpg)
+  <figcaption markdown>The same stain variance as the table above: one box per stain (median, quartiles,
+  whiskers at 1.5 × IQR), one dot per region (`deviations` in `calibration.json`). FG regions sit tightly around 2°; PSR regions spread out to
   13°. Same mouse lung as above.
   Images: Dafni Gyftaki-Venieri and Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.</figcaption>
 </figure>

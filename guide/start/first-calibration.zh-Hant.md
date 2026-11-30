@@ -89,9 +89,9 @@ report: qc/slide/report.html
 </figure>
 
 <figure markdown="span">
-  ![條狀散點圖：每種染劑（PSR、FG、Residual）一列，每個區域一個點，位置是它的偏差角度；實線刻度為中位數，虛線刻度為第 95 百分位數](../assets/img/figures/calibration_stain_variance.jpg)
-  <figcaption markdown>與上表相同的染色變異，每個區域一個點（`calibration.json`
-  中的 `deviations`）：實線刻度 = 中位數，虛線刻度 = p95。FG 的區域緊密集中在
+  ![盒鬚圖：x 軸為染劑（PSR、FG、Residual），y 軸為每個區域的偏差角度，每個區域一個點](../assets/img/figures/calibration_stain_variance.jpg)
+  <figcaption markdown>與上表相同的染色變異：每種染劑一個盒鬚（中位數、四分位數，鬚線為 1.5 × IQR），
+  每個區域一個點（`calibration.json` 中的 `deviations`）。FG 的區域緊密集中在
   2° 左右；PSR 的區域則散布到 13°。與上圖同一個小鼠肺臟。
   影像：Dafni Gyftaki-Venieri 與 Nan Yang，Nanchahal 研究組，牛津大學 Kennedy 風濕病研究所。</figcaption>
 </figure>
