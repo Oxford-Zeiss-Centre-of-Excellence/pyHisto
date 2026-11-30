@@ -44,6 +44,15 @@ some FG is counted as PSR (or the reverse), and the collagen % moves.
 
 ## How QuPath estimates two vectors
 
+<figure markdown="span">
+  ![Three scatter plots of pixel optical density (Red vs Green, Red vs Blue, Green vs Blue); each point is drawn in its own pixel colour, and the calibrated PSR and FG vectors are lines from the origin in their stain colours](../assets/img/figures/stain_vectors_od_planes.jpg)
+  <figcaption markdown>The stain vectors seen the way QuPath's *Visual Stain Editor* shows them:
+  10,000 stained pixels from the 12 sampled regions of the tutorial mouse lung, plotted in optical
+  density (each dot in its own white-corrected colour), with the calibrated PSR and FG vectors drawn
+  from the origin in QuPath's stain colours. Pixels made of one stain fall along its line; mixtures
+  fill the wedge between them. Images: Dafni Gyftaki-Venieri and Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.</figcaption>
+</figure>
+
 pyHisto uses QuPath's own algorithm ("Estimate stain vectors", QuPath 0.7.0),
 ported to NumPy and checked against real QuPath:
 
