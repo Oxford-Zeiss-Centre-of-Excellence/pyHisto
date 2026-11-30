@@ -215,6 +215,14 @@ class TestSheetLayout:
         assert img.ndim == 3 and img.shape[2] == 3 and img.dtype == np.uint8
         ov = layout["overview"]
         assert ov["y"] == 0 and ov["w"] >= 0.9 * img.shape[1]    # overview spans the top
+        # Uniform 8 x 6 panel grid (user, 2026-11-30): overview = 8 panels wide x 2 tall,
+        # then 4 rows of 2 regions, each a 1x4 strip RGB | stain1 | stain2 | residual.
+        p = layout["panel_px"]
+        assert layout["grid"] == {"cols": 8, "rows": 6}
+        assert 2 * p <= ov["h"] <= 2 * p + 2 * layout["caption_px"]
+        assert all(c["w"] == 4 * p for c in layout["cells"])
+        assert all(p <= c["h"] <= p + layout["caption_px"] for c in layout["cells"])
+        assert img.shape[1] - 8 * p <= 4 * 16                     # 8 panels fill the width
         cells = layout["cells"]
         assert [c["index"] for c in cells] == list(range(8))      # row-major, enabled-region index
         assert len({c["x"] for c in cells}) == 2                  # 2 columns
