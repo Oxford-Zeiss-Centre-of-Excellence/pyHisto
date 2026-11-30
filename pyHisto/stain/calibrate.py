@@ -200,6 +200,8 @@ def calibrate(slides, regions, *, method="numpy", reference=None, background=Non
         used ("single-stain"); 0 disables the check.
     **params : passed to :func:`estimate` (min_stain, max_stain, ignore_percentage, smooth).
 
+    Notes
+    -----
     Pixels are read region by region via ``Slide.read_region``; memory is bounded
     by the regions' total pixels (kept once for the pooled diagnostic).
     """

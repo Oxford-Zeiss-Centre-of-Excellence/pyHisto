@@ -1,0 +1,53 @@
+# Interpret the QC sheet
+
+![QC sheet example](../assets/qc_sheet_example.jpg)
+
+## Layout
+
+Every sheet is the same size: a grid of square panels, **8 wide × 6 tall**.
+
+- **Rows 1–2: the slide overview.** The whole slide, letterboxed, with
+    - the tissue outline in **green**;
+    - the no-data area (never scanned, stored as black) outlined in **magenta**;
+    - the region boxes, numbered by their index in the enabled regions:
+      **cyan** = used, **light grey** = not used (single-stain or failed),
+      **dark grey** = disabled;
+    - a scale bar (bottom right).
+- **Rows 3–6: 2 regions per row, 8 regions per sheet.** Each region is a
+  caption bar over a strip of four squares:
+  **RGB | PSR | FG | Residual**. A slide with more than 8 regions gets more
+  sheets (`qc_sheet_<slide>_02.png`, ...); empty slots stay white.
+
+The caption reads, for example, `#0  used  x=29866 y=5189 L0  PSR 3.6°  FG 2.9°`:
+region number, status, position in pixels of its pyramid level (`L0` = level 0), and the angle
+between this region's own PSR and FG vectors and the calibrated ones. A cyan
+caption bar means used, grey means not used.
+
+## What each square shows
+
+| Square | Shows | Expect |
+|---|---|---|
+| **RGB** | The region, white-corrected: each channel scaled so the slide's background is pure white. Display only, but it is what deconvolution "sees". Scale bar on it. | Red/purple collagen, green-blue cytoplasm. |
+| **PSR** | PSR amount re-drawn alone in the PSR colour; white = none. | Fibres, vessel walls, septa. |
+| **FG** | FG amount re-drawn alone in the FG colour. | Cytoplasm, muscle, cells. |
+| **Residual** | What the two vectors do not explain, in its own colour. | Nearly empty, faint. |
+
+## Common patterns
+
+- **Collagen fibres also show up in the FG square** (or cytoplasm in PSR):
+  the two vectors are too close together. Check which regions deviate most
+  and whether many regions were single-stain.
+- **Strong structure in the Residual square**: a third colour is present
+  (pigment, haemosiderin, debris, a fold, out-of-focus areas), or the
+  background (I0) does not match the slide.
+- **RGB square looks tinted after white correction**: the background estimate
+  is off, e.g. a slide with almost no glass. Force one with
+  `--background R G B` and compare.
+- **Many grey (not used) regions**: boxes too small to contain both stains.
+  Use larger boxes or a coarser level; see
+  [Calibrate a new dataset](new-dataset.md).
+- **Boxes cluster in a few dense areas**: `min_tissue_frac` too strict for
+  sparse tissue such as lung; lower it.
+
+The individual full-resolution strips are also saved as
+`separation_<NNN>_<slide>.png` and shown in `report.html`.

@@ -1,163 +1,119 @@
 # pyHisto
 
-Python package for large whole slide image scanning processing.
+**User guide: <https://oxford-zeiss-centre-of-excellence.github.io/pyHisto/>**
 
-## Installation
+pyHisto measures the stain colours of whole-slide histology scans from the
+slides themselves. Colour deconvolution (for example PSR + Fast Green collagen
+quantification) needs stain vectors; measuring them by hand in QuPath from one
+cropped region is fragile, unreproducible and fails silently when the region
+holds only one stain. pyHisto samples many regions inside the tissue of many
+slides (OME-Zarr), estimates the vectors in each with QuPath's own algorithm,
+combines them robustly, reports how much they vary and writes a visual QC
+report for a person to check.
 
-### Using Pixi (Recommended)
+## Install
 
-[Pixi](https://pixi.sh) is a fast, cross-platform package manager that handles both conda and PyPI packages. This is the recommended method for setting up the pyHisto environment.
+pyHisto is installed, run and developed with [pixi](https://pixi.sh) only.
 
 ```bash
-# Install pixi if you haven't already
-curl -fsSL https://pixi.sh/install.sh | bash
-
-# Clone the repository
 git clone https://github.com/Oxford-Zeiss-Centre-of-Excellence/pyHisto
 cd pyHisto
-
-# Install dependencies and the package
-pixi install
-pixi run install
-
-# Run tests
-pixi run test
+pixi install            # environment + pyHisto itself (editable)
 ```
 
-### Using Docker
+From your own pixi project, add it as a dependency (in `pixi.toml`):
 
-A Dockerfile is provided that builds a pixi environment for the project:
+```toml
+[pypi-dependencies]
+pyhisto = { git = "ssh://git@github.com/Oxford-Zeiss-Centre-of-Excellence/pyHisto.git", branch = "main" }
+# or, from a local checkout / git submodule, editable:
+# pyhisto = { path = "dependency/pyHisto", editable = true }
+
+[pypi-options]   # histomicstk's GDAL/mapnik wheels
+index-url = "https://pypi.org/simple"
+find-links = [{ url = "https://girder.github.io/large_image_wheels" }]
+```
+
+Once pyHisto is published on PyPI: `pixi add --pypi pyhisto`.
+See [Install](https://oxford-zeiss-centre-of-excellence.github.io/pyHisto/start/install/).
+
+## Quickstart
+
+Convert CZI files to OME-Zarr with tanoa first (`tanoa convert slide.czi slide.ome.zarr`), then:
 
 ```bash
-# Build the Docker image
-docker build -t pyhisto:latest .
-
-# Run the container with a test file mounted
-docker run -it -v /path/to/your/data:/data pyhisto:latest
-
-# Inside the container, run tests
-pixi run test
+pixi run histo calibrate slide1.ome.zarr slide2.ome.zarr --n-per-slide 12 --out qc/
 ```
 
-#### Docker Development Setup
+```python
+import pyHisto as histo
 
-For development work with Docker, you can mount your local source code to enable live code changes. The container will use the pixi environment from the image, but run your mounted code.
+slides = [histo.open_slide(p) for p in ["slide1.ome.zarr", "slide2.ome.zarr"]]
+regions = histo.stain.propose_regions(slides, n_per_slide=12, size_px=512, seed=0)
+ref = histo.StainMatrix(["PSR", "FG"], [(0.20, 0.85, 0.48), (0.90, 0.25, 0.36)])  # names/orders only
+cal = histo.stain.calibrate(slides, regions, reference=ref)
+histo.stain.qc.report(cal, slides, "qc/")   # report.html, QC sheets, stain_map.json
+print(cal.stains, cal.variance)
+```
 
-**Quick Start with Helper Scripts:**
+Rule: every new dataset gets its own calibration, sampled across several of
+its files, checked visually on the QC sheets.
+
+## Status
+
+**Alpha.** Distribution is via pixi; a PyPI release is planned for the next
+release (install it with `pixi add --pypi pyhisto` then).
+
+| | |
+|---|---|
+| Stable | `histo.open_slide` / `Slide` (OME-Zarr, true RGB from channel labels), `histo.StainMatrix`, `histo.stain` (QuPath-exact estimation, region sampling, calibration, QC), `histo calibrate` |
+| Planned | Pipeline layer (`histo.Pipeline`, steps, checkpoints), vector export (GeoJSON, ImageJ ROI, QuPath project), HPC/GPU execution ([design note](docs/design/compute-and-distribution.md)) |
+| Legacy, to be deprecated | `pyHisto.io` CZI readers (they return BGR), `pyHisto.decon`, `pyHisto.zarr_pipeline`, `pyHisto.utils`, `pyHisto.plot` |
+
+## Development
 
 ```bash
-# For interactive development shell
-./scripts/container_dev.sh
-
-# For Jupyter Lab development
-./scripts/container_dev_jupyter.sh
-
-# With custom data directory
-DATA_DIR=/path/to/your/data ./scripts/container_dev_jupyter.sh
+pixi run test                         # the test suite
+pixi run -e docs docs-serve           # user guide with live preview, http://127.0.0.1:8000
+pixi run -e docs docs-build           # strict build, as in CI
+pixi run jupyter                      # notebooks/ (legacy examples)
 ```
 
-The helper scripts automatically:
-- Check if Docker is running
-- Build the image if it doesn't exist
-- Prompt to rebuild if image exists
-- Mount source code directories for live editing
-- Clean up existing containers
-- Provide helpful status messages
+- Tests needing a live QuPath 0.7.0 are marked `requires_qupath` and skipped
+  unless QuPath is found: `PYHISTO_QUPATH=/path/to/QuPath/bin/QuPath pixi run test`.
+  Golden-file comparisons against stored QuPath results always run.
+- Tests reading a real CZI from `/data` are skipped when the file is absent.
+- User guide sources: [`guide/`](guide) (MkDocs Material, API reference by
+  mkdocstrings). It is published to GitHub Pages by
+  [`.github/workflows/docs.yml`](.github/workflows/docs.yml).
+- Developer docs: [`docs/design/`](docs/design) (design notes),
+  [`.kaizen/spec.md`](.kaizen/spec.md) (current spec and roadmap),
+  [`.kaizen/qupath-reference.md`](.kaizen/qupath-reference.md) (the QuPath
+  algorithm the estimator reproduces).
 
-**Manual Docker Commands:**
+## Legacy usage
 
-If you prefer to run Docker commands manually:
+The pyHisto 1.0 functions are still importable for the existing collagen
+pipeline (they import histomicstk, geopandas, rasterio and pyvips):
 
-```bash
-# Build the image
-docker build -t pyhisto:latest .
-
-# Run with source code mounted for development
-# This overlays your local code on top of the image's code
-docker run -it \
-  -v $(pwd)/pyHisto:/app/pyHisto \
-  -v $(pwd)/tests:/app/tests \
-  -v $(pwd)/notebooks:/app/notebooks \
-  -v /path/to/your/data:/data \
-  pyhisto:latest
-
-# Inside the container, you can:
-# - Run tests: pixi run test
-# - Start Jupyter: pixi run jupyter
-# - Run Python scripts: pixi run python your_script.py
-# - Any changes to mounted files are immediately reflected
+```python
+from pyHisto.io import czi_read, stream_czi_to_ome_zarr   # returns BGR for Zeiss Bgr24!
+from pyHisto.decon import stain_vector_separation_large
+from pyHisto.utils import get_tissue_mask
 ```
 
-#### Running Jupyter in Docker
+Do not use the CZI readers for new work: convert with tanoa and use
+`histo.open_slide`.
 
-The easiest way is to use the helper script (see Docker Development Setup above):
+## References
 
-```bash
-./scripts/container_dev_jupyter.sh
-```
-
-Or manually:
-
-```bash
-docker run -it \
-  -p 8888:8888 \
-  -v $(pwd)/notebooks:/app/notebooks \
-  -v /path/to/your/data:/data \
-  pyhisto:latest \
-  pixi run jupyter
-
-# Access Jupyter at http://localhost:8888
-# The token will be displayed in the terminal output
-```
-
-For more details on Jupyter development, see [notebooks/README.MD](./notebooks/README.MD).
-
-### From source (Traditional method)
-Create python virtual environment, recommended [miniforge](https://github.com/conda-forge/miniforge?tab=readme-ov-file#download) over Anaconda.
-```bash
-git clone https://github.com/Oxford-Zeiss-Centre-of-Excellence/pyHisto
-mamba env create -f environment.yml
-
-# for users
-pip install .
-
-# for developers (editable install)
-pip install -e .
-```
-
-### Development Installation
-For development work, install in editable mode with all dependencies:
-
-```bash
-# Clone the repository
-git clone https://github.com/Oxford-Zeiss-Centre-of-Excellence/pyHisto
-cd pyHisto
-
-# Create and activate a conda environment (optional but recommended)
-mamba create -n pyhisto python=3.11
-mamba activate pyhisto
-
-# Install dependencies
-pip install -r requirements.txt
-
-# Install package in editable mode
-pip install -e .
-```
-
-This allows you to make changes to the code and have them immediately reflected without reinstalling the package.
-
-## Examples
-Examples are available in [notebooks](./notebooks/) folder.
-
-For interactive development with Jupyter in Docker, see [notebooks/README.MD](./notebooks/README.MD).
-
-## Reference
-- [https://towardsdatascience.com/microscopy-stain-variations-and-how-to-estimate-them-baca29f57ee9](https://towardsdatascience.com/microscopy-stain-variations-and-how-to-estimate-them-baca29f57ee9)
+- [QuPath: Separating stains](https://qupath.readthedocs.io/en/stable/docs/tutorials/separating_stains.html)
+- Macenko, M., et al. (2009). [A method for normalizing histology slides for quantitative analysis](https://ieeexplore.ieee.org/document/5193250). IEEE ISBI.
+- Fletcher, P. T., Venkatasubramanian, S., Joshi, S. (2009). The geometric median on Riemannian manifolds with application to robust atlas estimation. NeuroImage 45(1), S143–S152.
+- Bertram, C. A., et al. (2019). [A large-scale dataset for mitotic figure assessment on whole slide images of canine cutaneous mast cell tumor](https://www.nature.com/articles/s41597-019-0290-4). Scientific Data 6, 274.
+- [Microscopy stain variations and how to estimate them](https://towardsdatascience.com/microscopy-stain-variations-and-how-to-estimate-them-baca29f57ee9)
 - [Stain estimation on microscopy whole slide images](https://towardsdatascience.com/stain-estimation-on-microscopy-whole-slide-images-2b5a57062268)
-- Bertram, C. A., et al. (2019). [A large-scale dataset for mitotic figure assessment on whole slide images of canine cutaneous mast cell tumor.](https://www.nature.com/articles/s41597-019-0290-4) Scientific Data, 6 (274), 1–9.
-- Macenko, Marc, et al. [A method for normalizing histology slides for quantitative analysis](https://ieeexplore.ieee.org/document/5193250)” (2009) **IEEE International Symposium on Biomedical Imaging: From Nano to Macro.
-- [QuPath: Tutorial on Separating stains](https://qupath.readthedocs.io/en/stable/docs/tutorials/separating_stains.html)
 
-## TODO
-- Plotting tools
-- Correct pixel size in pyramidal output layers, currently only top layer get correct value
+## Authors
+
+Oxford-Zeiss Centre of Excellence.

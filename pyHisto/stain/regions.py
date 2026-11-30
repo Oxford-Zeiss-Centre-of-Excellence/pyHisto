@@ -198,6 +198,8 @@ def propose_regions(slides, *, n_per_slide: int = 10, size_px: int = 512, level:
     tissue_level : level for the coarse tissue mask (default: coarsest level on
         which a box still spans >= 8 pixels).
 
+    Notes
+    -----
     A box never contains a no-data pixel (all channels 0).  Tissue = any channel
     <= 0.9 x background, background = per-channel mode of the slide (as
     ``pyHisto.utils.get_tissue_mask``).  Stratification: qualifying candidate

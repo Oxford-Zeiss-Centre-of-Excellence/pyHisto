@@ -1,0 +1,123 @@
+# The pyHisto user guide (https://oxford-zeiss-centre-of-excellence.github.io/pyHisto/).
+# Sources: guide/ (English only). The API reference is generated from the
+# docstrings by mkdocstrings (static analysis with griffe: pyHisto is NOT
+# imported, so the docs environment needs none of its heavy dependencies).
+# Developer docs stay in docs/ and are linked from the README.
+#   pixi run -e docs docs-serve   # live preview on http://127.0.0.1:8000
+#   pixi run -e docs docs-build   # what CI runs (.github/workflows/docs.yml)
+site_name: pyHisto
+site_description: Calibrated stain vectors and visual QC for whole-slide histology, from OME-Zarr.
+site_url: https://oxford-zeiss-centre-of-excellence.github.io/pyHisto/
+repo_url: https://github.com/Oxford-Zeiss-Centre-of-Excellence/pyHisto
+repo_name: Oxford-Zeiss-Centre-of-Excellence/pyHisto
+edit_uri: ""
+copyright: pyHisto · Oxford-Zeiss Centre of Excellence
+
+docs_dir: guide
+
+theme:
+  name: material
+  language: en
+  icon:
+    logo: material/microscope
+  font:
+    text: Noto Sans
+    code: Source Code Pro
+  features:
+    - navigation.tracking
+    - navigation.tabs
+    - navigation.tabs.sticky
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - navigation.indexes
+    - toc.follow
+    - search.suggest
+    - search.highlight
+    - search.share
+    - content.code.copy
+    - content.code.annotate
+    - content.tabs.link
+    - content.tooltips
+  palette:
+    scheme: default
+    primary: deep purple
+    accent: teal
+
+plugins:
+  - search
+  - mkdocstrings:
+      default_handler: python
+      handlers:
+        python:
+          paths: [.]
+          options:
+            docstring_style: numpy
+            show_source: false
+            show_root_heading: true
+            show_root_full_path: true
+            show_symbol_type_heading: true
+            show_symbol_type_toc: true
+            members_order: source
+            separate_signature: true
+            show_signature_annotations: true
+            merge_init_into_class: true
+            filters: ["!^_"]
+            show_if_no_docstring: true
+            heading_level: 2
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.keys
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+
+nav:
+  - Home: index.md
+  - Getting started:
+      - start/install.md
+      - start/first-calibration.md
+  - Concepts:
+      - concepts/index.md
+      - concepts/slides.md
+      - concepts/calibration.md
+      - concepts/variance.md
+  - How-to:
+      - howto/new-dataset.md
+      - howto/python-api.md
+      - howto/qupath-reference.md
+      - howto/read-qc-sheet.md
+  - Reference:
+      - reference/index.md
+      - reference/cli.md
+      - reference/file-formats.md
+      - API:
+          - reference/api/pyhisto.md
+          - reference/api/slide.md
+          - reference/api/stain.md
+          - reference/api/stain-qc.md
+      - Legacy (to be deprecated):
+          - reference/legacy/index.md
+          - reference/legacy/io.md
+          - reference/legacy/decon.md
+          - reference/legacy/zarr-pipeline.md
+          - reference/legacy/utils.md
+          - reference/legacy/plot.md
+  - Roadmap: roadmap.md
