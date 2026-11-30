@@ -7,28 +7,26 @@ Contract exercised here:
 * The estimator runs PER enabled region -> ``cal.per_region`` (list aligned with
   ``regions.enabled()``; a StainMatrix, or None when estimation failed).
 * ``cal.excluded``: dict {enabled-region index -> reason}, reason in
-  {"degenerate", "failed"}.  "degenerate" = single-stain region, detected by the
+  {"single-stain", "failed"} (shown as "not used").  "single-stain" = the
   OD-covariance eigenvalue ratio lambda2/lambda1 (same pixel filter as the
-  estimator) being below ``thresholds["min_eigen_ratio"]``; "failed" = the
-  estimator raised (e.g. no stained pixel).  Excluded regions never influence
-  ``.stains`` or ``.stats``.
+  estimator) is below ``min_eigen_ratio`` (keyword, default 0.02) -- a region
+  with one stain cannot define two vectors; "failed" = the estimator raised.
+  Not-used regions never influence ``.stains`` or ``.variance``.
   (Measured on the synthetic data used below: mixed regions 0.51-0.92,
   single-stain regions <= 0.0004 -> the default threshold must lie in between.)
 * ``cal.stains``: per stain, the robust SPHERICAL MEDIAN direction of the
-  included per-region vectors; residual = normalise(cross(stain1, stain2)).
+  used per-region vectors; residual = normalise(cross(stain1, stain2)).
 * ``cal.pooled``: the QuPath estimate on all enabled regions' pixels pooled --
-  DIAGNOSTIC ONLY.  It is what goes ~37 deg wrong when FG-only regions are
-  mixed in, which is why the median exists.
-* ``cal.stats[name]`` = {"median","p95","max"} angular deviation (deg) of the
-  included per-region vectors from ``cal.stains``.
-* ``cal.outliers``: sorted list of included region indices whose deviation from
-  ``cal.stains`` exceeds ``thresholds["warn_deg"]`` for any stain.
-* ``cal.verdict`` in PASS/WARN/FAIL from the per-stain p95 vs
-  ``thresholds = {"warn_deg", "fail_deg", "min_eigen_ratio"}`` (a partial dict
-  overrides only the keys given).  Defaults: a clean dataset whose per-region
-  deviations are <= ~0.6 deg must PASS.
-* ``cal.to_json()`` contains stains, pooled, excluded, outliers, params,
-  regions, stats, verdict, pyhisto_version; same inputs => identical JSON.
+  DIAGNOSTIC ONLY.
+* Spec item 5b (2026-11-30): calibration MEASURES stain variance, it never
+  gates.  ``cal.variance[name]`` = {"median","mean","sd","p95","max","n_used"}
+  of the angular deviation (deg) of each used region's vector from
+  ``cal.stains``; ``cal.deviations`` = list aligned with ``regions.enabled()``:
+  {stain: deg} for used regions, None otherwise.  No verdict, no outliers, no
+  warn/fail thresholds.  Only a computational failure (no usable region) raises.
+* ``cal.to_json()`` contains stains, pooled, variance, deviations, excluded,
+  params, regions, pyhisto_version (no verdict/outliers); same inputs =>
+  identical JSON.
 """
 import json
 
@@ -41,9 +39,6 @@ from pyHisto.stain import Calibration, Region, RegionSet, StainMatrix, angle_deg
 
 from .conftest import (BG_TRUTH, FG_TRUTH, PSR_TRUTH, QUPATH_REFERENCE, make_slide_rgb, rotate_towards,
                        unit, write_tanoa_zarr)
-
-STRICT = {"warn_deg": 3.0, "fail_deg": 20.0}
-
 
 def _ref():
     return StainMatrix(list(QUPATH_REFERENCE), list(QUPATH_REFERENCE.values()))
@@ -116,13 +111,13 @@ class TestRobustMedianResult:
         assert list(cal.stains.names) == ["PSR", "FG", "Residual"]
         assert list(cal.pooled.names) == ["PSR", "FG", "Residual"]
 
-    def test_clean_dataset_matches_truth_and_passes(self, mixed_slides, mixed_regions):
+    def test_clean_dataset_matches_truth_low_variance(self, mixed_slides, mixed_regions):
         cal = calibrate(mixed_slides, mixed_regions, method="numpy", reference=_ref(), background=BG_TRUTH)
         assert angle_deg(cal.stains.vectors[0], PSR_TRUTH) < 1.0
         assert angle_deg(cal.stains.vectors[1], FG_TRUTH) < 1.0
         assert cal.excluded == {}
-        assert cal.outliers == []
-        assert cal.verdict == "PASS"
+        assert cal.variance["PSR"]["max"] < 1.0 and cal.variance["FG"]["max"] < 1.0
+        assert cal.variance["PSR"]["n_used"] == 6
 
     def test_residual_is_cross_of_median_stains(self, mixed_slides, mixed_regions):
         cal = calibrate(mixed_slides, mixed_regions, reference=_ref(), background=BG_TRUTH)
@@ -185,22 +180,23 @@ class TestMotivatingCase:
         assert angle_deg(cal.stains.vectors[0], PSR_TRUTH) < 1.0
         assert angle_deg(cal.stains.vectors[1], FG_TRUTH) < 1.0
 
-    def test_single_stain_regions_excluded_as_degenerate(self, motivating):
+    def test_single_stain_regions_not_used(self, motivating):
         slides, regions = motivating
         cal = calibrate(slides, regions, reference=_ref(), background=BG_TRUTH)
-        assert cal.excluded == {6: "degenerate", 7: "degenerate", 8: "degenerate", 9: "degenerate"}
+        assert cal.excluded == {6: "single-stain", 7: "single-stain", 8: "single-stain", 9: "single-stain"}
         assert len(cal.per_region) == 10
+        assert cal.deviations[6:] == [None] * 4
+        assert all(isinstance(d, dict) for d in cal.deviations[:6])
 
-    def test_excluded_regions_do_not_count_in_stats(self, motivating, mixed_slides, mixed_regions):
+    def test_not_used_regions_do_not_count_in_variance(self, motivating, mixed_slides, mixed_regions):
         slides, regions = motivating
         cal = calibrate(slides, regions, reference=_ref(), background=BG_TRUTH)
         clean = calibrate(mixed_slides, mixed_regions, reference=_ref(), background=BG_TRUTH)
         np.testing.assert_allclose(cal.stains.vectors, clean.stains.vectors, atol=1e-9)
         for name in ("PSR", "FG", "Residual"):
-            for key in ("median", "p95", "max"):
-                assert cal.stats[name][key] == pytest.approx(clean.stats[name][key], abs=1e-9)
-        assert not set(cal.outliers) & set(cal.excluded)
-        assert cal.verdict == "PASS"
+            for key in ("median", "mean", "sd", "p95", "max", "n_used"):
+                assert cal.variance[name][key] == pytest.approx(clean.variance[name][key], abs=1e-9)
+            assert cal.variance[name]["n_used"] == 6
 
     def test_pooled_reported(self, motivating):
         slides, regions = motivating
@@ -220,26 +216,35 @@ class TestMotivatingCase:
         assert worst > 5.0
         assert angle_deg(cal.stains.vectors[0], PSR_TRUTH) < 1.0
         assert angle_deg(cal.stains.vectors[1], FG_TRUTH) < 1.0
-        assert cal.excluded == {6: "degenerate", 7: "degenerate"}
+        assert cal.excluded == {6: "single-stain", 7: "single-stain"}
 
-    def test_without_degeneracy_check_single_stain_regions_become_outliers(self, motivating):
+    def test_without_single_stain_check_variance_is_high_but_no_raise(self, motivating):
+        # High-variance dataset: still a result, never a verdict / raise.
         slides, regions = motivating
-        cal = calibrate(slides, regions, reference=_ref(), background=BG_TRUTH,
-                        thresholds={"min_eigen_ratio": 0.0})
+        cal = calibrate(slides, regions, reference=_ref(), background=BG_TRUTH, min_eigen_ratio=0.0)
         assert cal.excluded == {}
-        assert set(cal.outliers) >= {6, 7, 8, 9}
-        assert cal.verdict in ("WARN", "FAIL")
+        assert max(cal.variance["PSR"]["max"], cal.variance["FG"]["max"]) > 5.0
+        mixed_max = max(max(cal.deviations[i]["PSR"], cal.deviations[i]["FG"]) for i in range(6))
+        for i in (6, 7, 8, 9):
+            assert max(cal.deviations[i]["PSR"], cal.deviations[i]["FG"]) > mixed_max
+        assert isinstance(cal.stains, StainMatrix)
 
-    def test_too_strict_eigen_ratio_excludes_everything_and_raises(self, motivating):
+    def test_too_strict_eigen_ratio_no_usable_region_raises(self, motivating):
         slides, regions = motivating
         with pytest.raises(ValueError):
+            calibrate(slides, regions, reference=_ref(), background=BG_TRUTH, min_eigen_ratio=0.999)
+
+    def test_thresholds_dict_api_removed(self, motivating):
+        slides, regions = motivating
+        with pytest.raises(TypeError):
             calibrate(slides, regions, reference=_ref(), background=BG_TRUTH,
-                      thresholds={"min_eigen_ratio": 0.999})
+                      thresholds={"min_eigen_ratio": 0.02})
 
 
-class TestOutlierRobustness:
-    """5 truth-stained regions + 2 regions from a slide painted with stain
-    vectors ~8 deg off: a mean would move ~2.3 deg, the median must not."""
+class TestPerturbedSlide:
+    """5 truth-stained regions + 2 regions (idx 5, 6) from a slide painted with
+    stain vectors ~8 deg off: the median must not move, and the variance
+    measurement must show the larger deviations of those 2 regions."""
 
     @pytest.fixture
     def dataset(self, mixed_slides, mixed_regions, shifted_slide):
@@ -249,28 +254,44 @@ class TestOutlierRobustness:
         regions = RegionSet(list(mixed_regions)[:5] + [_user(sid, 100, 100), _user(sid, 250, 250)])
         return slides, regions
 
-    def test_median_robust_to_minority_outliers(self, dataset):
+    def test_median_robust_to_minority_perturbation(self, dataset):
         slides, regions = dataset
-        cal = calibrate(slides, regions, reference=_ref(), background=BG_TRUTH, thresholds=STRICT)
+        cal = calibrate(slides, regions, reference=_ref(), background=BG_TRUTH)
         assert angle_deg(cal.stains.vectors[0], PSR_TRUTH) < 1.0
         assert angle_deg(cal.stains.vectors[1], FG_TRUTH) < 1.0
         assert cal.excluded == {}
 
-    def test_outliers_listed(self, dataset):
+    def test_perturbed_regions_show_larger_deviations(self, dataset):
         slides, regions = dataset
-        cal = calibrate(slides, regions, reference=_ref(), background=BG_TRUTH, thresholds=STRICT)
-        assert cal.outliers == [5, 6]
-        assert cal.stats["PSR"]["max"] > 5.0 or cal.stats["FG"]["max"] > 5.0
-        assert cal.verdict == "WARN"
-
-    def test_fail_threshold(self, dataset):
-        slides, regions = dataset
-        cal = calibrate(slides, regions, reference=_ref(), background=BG_TRUTH,
-                        thresholds={"warn_deg": 0.5, "fail_deg": 5.0})
-        assert cal.verdict == "FAIL"
+        cal = calibrate(slides, regions, reference=_ref(), background=BG_TRUTH)
+        assert len(cal.deviations) == 7
+        worst = [max(d["PSR"], d["FG"]) for d in cal.deviations]
+        assert min(worst[5], worst[6]) > 5.0
+        assert max(worst[:5]) < 1.0
+        assert cal.variance["PSR"]["max"] > 5.0 or cal.variance["FG"]["max"] > 5.0
+        assert cal.variance["PSR"]["n_used"] == 7
 
 
-class TestPerRegionAndStats:
+class TestNoVerdicts:
+    def test_no_verdict_outlier_threshold_attributes(self, mixed_slides, mixed_regions):
+        cal = calibrate(mixed_slides, mixed_regions, reference=_ref(), background=BG_TRUTH)
+        for attr in ("verdict", "outliers", "thresholds"):
+            assert not hasattr(cal, attr), attr
+        import pyHisto.stain.calibrate as mod
+        assert not hasattr(mod, "DEFAULT_THRESHOLDS")
+
+    def test_no_verdict_keys_in_json(self, motivating):
+        slides, regions = motivating
+        cal = calibrate(slides, regions, reference=_ref(), background=BG_TRUTH)
+        d = json.loads(cal.to_json())
+        for key in ("verdict", "outliers", "thresholds"):
+            assert key not in d, key
+        txt = cal.to_json()
+        for word in ("PASS", "FAIL", "WARN", "outlier", "warn_deg", "fail_deg", "degenerate"):
+            assert word not in txt, word
+
+
+class TestPerRegionAndVariance:
     def test_per_region_aligned_with_enabled_regions(self, mixed_slides, mixed_regions):
         cal = calibrate(mixed_slides, mixed_regions, reference=_ref(), background=BG_TRUTH)
         assert len(cal.per_region) == len(list(mixed_regions.enabled()))
@@ -279,17 +300,38 @@ class TestPerRegionAndStats:
             assert angle_deg(sm.vectors[0], PSR_TRUTH) < 2.0
             assert angle_deg(sm.vectors[1], FG_TRUTH) < 2.0
 
-    def test_stats_are_deviations_from_median(self, mixed_slides, mixed_regions):
+    def test_deviations_are_angles_from_median(self, mixed_slides, mixed_regions):
         cal = calibrate(mixed_slides, mixed_regions, reference=_ref(), background=BG_TRUTH)
         names = list(cal.stains.names)
+        assert len(cal.deviations) == len(cal.per_region)
+        for sm, d in zip(cal.per_region, cal.deviations):
+            assert set(d) == set(names)
+            for k, n in enumerate(names):
+                assert d[n] == pytest.approx(angle_deg(sm.vectors[k], cal.stains.vectors[k]), abs=1e-9)
+
+    def test_variance_summarises_deviations(self, mixed_slides, mixed_regions):
+        cal = calibrate(mixed_slides, mixed_regions, reference=_ref(), background=BG_TRUTH)
         for name in ("PSR", "FG", "Residual"):
-            st = cal.stats[name]
-            assert st["median"] <= st["p95"] <= st["max"]
-            k = names.index(name)
-            devs = [angle_deg(sm.vectors[k], cal.stains.vectors[k]) for sm in cal.per_region]
-            assert st["max"] == pytest.approx(max(devs), abs=1e-6)
-            assert st["median"] == pytest.approx(float(np.median(devs)), abs=1e-6)
-        assert cal.stats["PSR"]["max"] < 1.0 and cal.stats["FG"]["max"] < 1.0
+            v = cal.variance[name]
+            assert set(v) == {"median", "mean", "sd", "p95", "max", "n_used"}
+            devs = np.array([d[name] for d in cal.deviations])
+            assert v["n_used"] == 6
+            assert v["median"] == pytest.approx(float(np.median(devs)), abs=1e-9)
+            assert v["mean"] == pytest.approx(float(devs.mean()), abs=1e-9)
+            assert v["sd"] == pytest.approx(float(devs.std()), abs=1e-9)
+            assert v["p95"] == pytest.approx(float(np.percentile(devs, 95)), abs=1e-9)
+            assert v["max"] == pytest.approx(float(devs.max()), abs=1e-9)
+            assert v["median"] <= v["p95"] <= v["max"]
+
+    def test_variance_stats_on_known_set(self):
+        from pyHisto.stain.calibrate import variance_summary
+        v = variance_summary([0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0])
+        assert v["n_used"] == 11
+        assert v["median"] == pytest.approx(5.0)
+        assert v["mean"] == pytest.approx(5.0)
+        assert v["sd"] == pytest.approx(np.sqrt(10.0))       # population sd
+        assert v["p95"] == pytest.approx(9.5)                # numpy linear interpolation
+        assert v["max"] == pytest.approx(10.0)
 
     def test_failed_region_gives_none_and_is_excluded(self, mixed_slides, mixed_regions):
         a = list(mixed_slides)[0]
@@ -298,6 +340,7 @@ class TestPerRegionAndStats:
         cal = calibrate(mixed_slides, regions, reference=_ref(), background=BG_TRUTH)
         assert cal.per_region[-1] is None
         assert cal.excluded == {6: "failed"}
+        assert cal.deviations[-1] is None
         assert all(sm is not None for sm in cal.per_region[:-1])
         assert angle_deg(cal.stains.vectors[0], PSR_TRUTH) < 1.0
 
@@ -309,7 +352,6 @@ class TestPerRegionAndStats:
         np.testing.assert_allclose(a.stains.vectors, b.stains.vectors, atol=1e-12)
         np.testing.assert_allclose(a.pooled.vectors, b.pooled.vectors, atol=1e-12)
         assert len(a.per_region) == 6 and a.excluded == {}
-        assert a.verdict == "PASS"
 
     def test_all_regions_disabled_raises(self, mixed_slides):
         a = list(mixed_slides)[0]
@@ -320,31 +362,27 @@ class TestPerRegionAndStats:
         with pytest.raises((KeyError, ValueError)):
             calibrate(mixed_slides, RegionSet([_user("nope.ome.zarr", 100, 100)]), reference=_ref())
 
-    def test_strict_warn_threshold_turns_clean_dataset_into_warn(self, mixed_slides, mixed_regions):
-        cal = calibrate(mixed_slides, mixed_regions, reference=_ref(), background=BG_TRUTH,
-                        thresholds={"warn_deg": 1e-6, "fail_deg": 1e6})
-        assert cal.verdict == "WARN"
-
 
 class TestJsonAndReproducibility:
     def test_json_contents(self, motivating):
         slides, regions = motivating
         cal = calibrate(slides, regions, reference=_ref(), background=BG_TRUTH)
         d = json.loads(cal.to_json())
-        for key in ("stains", "pooled", "excluded", "outliers", "params", "regions", "stats",
-                    "verdict", "pyhisto_version"):
+        for key in ("stains", "pooled", "variance", "deviations", "excluded", "params", "regions",
+                    "pyhisto_version"):
             assert key in d, key
         assert d["pyhisto_version"] == pyHisto.__version__
-        assert d["verdict"] == cal.verdict
         assert list(d["stains"]) == ["PSR", "FG", "Residual"]
         assert list(d["pooled"]) == ["PSR", "FG", "Residual"]
         np.testing.assert_allclose(d["stains"]["PSR"], cal.stains.vectors[0], atol=1e-6)
         np.testing.assert_allclose(d["pooled"]["FG"], cal.pooled.vectors[1], atol=1e-6)
         assert {int(k): v for k, v in d["excluded"].items()} == cal.excluded
-        assert d["outliers"] == cal.outliers
+        assert d["deviations"][6:] == [None] * 4
+        assert d["deviations"][0]["PSR"] == pytest.approx(cal.deviations[0]["PSR"])
         assert d["params"]["method"] == "numpy"
         assert sum(1 for r in d["regions"] if r["enabled"]) == 10
-        assert set(d["stats"]) == {"PSR", "FG", "Residual"}
+        assert set(d["variance"]) == {"PSR", "FG", "Residual"}
+        assert d["variance"]["FG"]["n_used"] == 6
 
     def test_stains_and_pooled_sections_are_stain_map_compatible(self, mixed_slides, mixed_regions):
         cal = calibrate(mixed_slides, mixed_regions, reference=_ref(), background=BG_TRUTH)

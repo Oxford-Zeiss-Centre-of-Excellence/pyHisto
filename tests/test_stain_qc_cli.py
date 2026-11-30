@@ -112,7 +112,43 @@ class TestReport:
         html = (out / "report.html").read_text()
         for p in overlays + seps:
             assert p.name in html or html.count("data:image/png") >= len(overlays) + len(seps)
-        assert cal.verdict in html
+        assert "Stain variance across regions" in html
+
+
+# Spec item 5b: the report is a measurement, never a judgement.
+_JUDGEMENT_WORDS = ("PASS", "FAIL", "WARN", "Verdict", "verdict")
+
+
+def _assert_no_judgement(html):
+    for w in _JUDGEMENT_WORDS:
+        assert w not in html, w
+    assert "outlier" not in html.lower()
+
+
+class TestReportNoVerdicts:
+    def test_html_has_variance_numbers_and_no_judgement(self, slides, regions, tmp_path):
+        cal = calibrate(slides, regions, reference=_ref(), background=BG_TRUTH)
+        qc.report(cal, slides, tmp_path)
+        html = (tmp_path / "report.html").read_text()
+        _assert_no_judgement(html)
+        assert "Stain variance across regions (deg)" in html
+        for name in ("PSR", "FG"):
+            v = cal.variance[name]
+            for key in ("median", "mean", "sd", "p95", "max"):
+                assert f"{v[key]:.2f}" in html, (name, key)
+        assert f"{cal.variance['PSR']['n_used']} regions used" in html
+
+    def test_not_used_regions_labelled_neutrally(self, slides, tmp_path):
+        a = list(slides)[0]
+        mk = lambda x, y, s=128: Region(slide_id=a, level=0, x=x, y=y, w=s, h=s,  # noqa: E731
+                                         source="user", enabled=True)
+        rs = RegionSet([mk(100, 100), mk(250, 250), mk(440, 10, 64)])   # last: pure glass -> failed
+        cal = calibrate(slides, rs, reference=_ref(), background=BG_TRUTH)
+        assert cal.excluded == {2: "failed"}
+        qc.report(cal, slides, tmp_path)
+        html = (tmp_path / "report.html").read_text()
+        _assert_no_judgement(html)
+        assert "not used (failed)" in html
 
     def test_stain_map_exact_format(self, slides, regions, tmp_path):
         cal = calibrate(slides, regions, reference=_ref(), background=BG_TRUTH)
@@ -153,6 +189,20 @@ class TestCli:
         cal = json.loads((out / "calibration.json").read_text())
         assert cal["params"]["seed"] == 0
         assert len(cal["regions"]) == 6
+        assert "verdict" not in cal and "outliers" not in cal
+        assert set(cal["variance"]) == {"PSR", "FG", "Residual"}
+        _assert_no_judgement((out / "report.html").read_text())
+        assert "verdict" not in res.stdout.lower() and "outlier" not in res.stdout.lower()
+        assert "p95" in res.stdout and "n_used" in res.stdout
+
+    def test_cli_exit_zero_on_high_variance_data(self, stores, tmp_path):
+        # Real-ish data with regions that include near single-stain / edge tissue:
+        # vectors are computed -> exit 0, whatever the spread.
+        out = tmp_path / "hv"
+        res = _histo("calibrate", *stores, "--n-per-slide", 6, "--size", 64, "--seed", 3,
+                     "--min-tissue-frac", 0.3, "--method", "numpy", "--out", out)
+        assert res.returncode == 0, res.stderr
+        assert (out / "stain_map.json").is_file()
 
     def test_cli_default_names_are_psr_fg(self, stores, tmp_path):
         out = tmp_path / "cal"
