@@ -7,18 +7,26 @@ green and blue light in its own **proportions**: Picrosirius Red (PSR) absorbs
 mostly green and blue, Fast Green (FG) mostly red. On a log scale, called
 **optical density (OD)**, absorptions add up:
 
-```text
-OD_c = -log10( I_c / I0_c )        for c = R, G, B
-```
+$$
+\mathrm{OD}_c = -\log_{10}\frac{I_c}{I_{0,c}}, \qquad c \in \{R, G, B\}
+$$
 
-where `I_c` is a pixel's value in channel `c` and `I0_c` is the
-value of empty glass, the **background** or white level.
+where $I_c$ is a pixel's value in channel $c$ and $I_{0,c}$ is the
+value of empty glass, the **background** or white level. (In the code $I_c$
+is clipped to at least 1, and a negative OD, a pixel brighter than the
+background, is set to 0.)
 
 A **stain vector** is the direction of one pure stain in this 3-D OD space,
 normalised to length 1. Every pixel's OD is then (approximately) "some PSR +
 some FG", and **colour deconvolution** solves for those two amounts. A third,
 **Residual** vector, perpendicular to the first two, collects whatever they
-cannot explain.
+cannot explain. With the OD of a pixel as a row vector $\mathbf{OD}$, the
+amounts as a row vector $\mathbf{C}$ and the three stain vectors as the rows
+of $V$:
+
+$$
+\mathbf{OD} = \mathbf{C}\,V \quad\Longrightarrow\quad \mathbf{C} = \mathbf{OD}\,V^{-1}
+$$
 
 If the vectors are wrong, the solver still returns amounts, just wrong ones:
 some FG is counted as PSR (or the reverse), and the collagen % moves.
@@ -28,16 +36,32 @@ some FG is counted as PSR (or the reverse), and the collagen % moves.
 pyHisto uses QuPath's own algorithm ("Estimate stain vectors", QuPath 0.7.0),
 ported to NumPy and checked against real QuPath:
 
-1. Convert pixels to OD with the background I0.
-2. Keep only stained pixels: every channel OD ≥ 0.05 and total OD ≤ 1.0.
-3. Find the plane in OD space that these pixels lie in (the two largest
-   principal components of their OD covariance).
-4. Within that plane, measure each pixel's angle; take the pixels at the 1st
-   and 99th percentile of angle (ignore 1 %). Their OD directions are the two
-   stain vectors.
+1. Convert pixels to OD with the background $I_0$.
+2. Keep only stained pixels: $\mathrm{OD}_c \ge 0.05$ in every channel and
+   OD length $\lVert\mathbf{OD}\rVert \le 1.0$.
+3. Find the plane in OD space that these pixels lie in: the eigenvectors
+   $\mathbf{e}_1, \mathbf{e}_2$ of the two largest eigenvalues of their OD
+   covariance (population covariance).
+4. Within that plane, measure each pixel's angle
+
+    $$
+    \varphi = \operatorname{atan2}\!\left(\mathbf{OD}\cdot\mathbf{e}_1,\; \mathbf{OD}\cdot\mathbf{e}_2\right)
+    $$
+
+    and sort the $n$ pixels by $\varphi$. With $\alpha = 1\,\% = 0.01$ (the
+    ignored percentage), take the pixels at the sorted positions
+
+    $$
+    i_1 = \max\!\big(0,\ \lfloor \alpha n + 0.5 \rfloor\big), \qquad
+    i_2 = \min\!\big(n - 1,\ \lfloor (1 - \alpha)\, n + 0.5 \rfloor\big)
+    $$
+
+    (positions count from 0). Their OD vectors, normalised to length 1, are
+    the two stain vectors $\mathbf{s}_1, \mathbf{s}_2$.
 5. Name and order them like a **reference** (by default rough PSR/FG
    directions): the reference only decides which is which.
-6. Residual = cross product of the two, normalised.
+6. Residual = cross product of the two, normalised:
+   $\mathbf{r} = \dfrac{\mathbf{s}_1 \times \mathbf{s}_2}{\lVert \mathbf{s}_1 \times \mathbf{s}_2 \rVert}$.
 
 !!! info "QuPath-exact"
     The NumPy port matches real QuPath within **1°** per vector on golden test
@@ -73,9 +97,11 @@ flowchart LR
    The same `seed` gives the same boxes; each slide's boxes do not depend on
    which other slides are in the set.
 2. **Per-region estimate**: QuPath's algorithm on each box separately.
-3. **Single-stain check**: if the OD pixels of a box lie almost on a line
-   (the ratio of the second to the first eigenvalue of their covariance is
-   below 0.02), the box is **not used** (`"single-stain"`); a box where the
+3. **Single-stain check**: if the OD pixels of a box (filtered as in step 2
+   above) lie almost on a line, the box is **not used** (`"single-stain"`).
+   With $\lambda_1 \ge \lambda_2 \ge \lambda_3$ the eigenvalues of their OD
+   covariance, that is when $\lambda_2 / \lambda_1 < 0.02$
+   (`min_eigen_ratio`). A box where the
    estimator fails is not used either (`"failed"`). This is the only reason a
    region is ever dropped: two vectors cannot be measured from one stain.
 4. **Robust spherical median**: for PSR and for FG, the "middle" direction of
@@ -86,6 +112,36 @@ flowchart LR
 5. **Variance**: how far each used region's vector is from the median, in
    degrees: see [Stain variance](variance.md).
 
+??? info "The spherical median, exactly"
+    For one stain, let $\mathbf{v}_1, \dots, \mathbf{v}_k$ be the used
+    regions' unit vectors. They are first sign-aligned to an anchor
+    $\mathbf{a}$ (the reference vector of that stain; without a reference, the
+    principal axis of $\sum_i \mathbf{v}_i \mathbf{v}_i^{\top}$, oriented to a
+    positive component sum): $\mathbf{v}_i \leftarrow -\mathbf{v}_i$ when
+    $\mathbf{v}_i \cdot \mathbf{a} < 0$. The start is the normalised mean,
+    $\mathbf{m} = \bar{\mathbf{v}} / \lVert \bar{\mathbf{v}} \rVert$. Each
+    Weiszfeld step works in the tangent plane at $\mathbf{m}$:
+
+    $$
+    d_i = \arccos(\mathbf{v}_i \cdot \mathbf{m}), \qquad
+    \log_{\mathbf{m}}(\mathbf{v}_i) = d_i\,
+    \frac{\mathbf{v}_i - (\mathbf{v}_i \cdot \mathbf{m})\,\mathbf{m}}
+         {\lVert \mathbf{v}_i - (\mathbf{v}_i \cdot \mathbf{m})\,\mathbf{m} \rVert}
+    $$
+
+    $$
+    \boldsymbol{\delta} = \frac{\sum_i \log_{\mathbf{m}}(\mathbf{v}_i) / d_i}{\sum_i 1 / d_i},
+    \qquad
+    \mathbf{m} \leftarrow \cos\lVert\boldsymbol{\delta}\rVert\,\mathbf{m}
+      + \sin\lVert\boldsymbol{\delta}\rVert\,
+        \frac{\boldsymbol{\delta}}{\lVert\boldsymbol{\delta}\rVert}
+    $$
+
+    (then $\mathbf{m}$ is re-normalised). Regions with $d_i = 0$, i.e. lying
+    exactly on the current estimate, are left out of the sums. The iteration
+    stops when $\lVert\boldsymbol{\delta}\rVert < 10^{-13}$ (at most 10 000
+    steps).
+
 Only when **no** region is usable does calibration stop with an error.
 
 ??? question "Why not pool all pixels and estimate once?"
@@ -94,7 +150,7 @@ Only when **no** region is usable does calibration stop with an error.
     estimate is still computed and shown as a **diagnostic** (`cal.pooled`,
     the "pooled pixels" row in the report), never used as the result.
 
-## The background I0
+## The background $I_0$ { #the-background-i0 }
 
 The white level matters: OD and therefore the vectors depend on it. QuPath's
 GUI takes the per-channel **mode** of a smoothed image, which needs a big
@@ -111,9 +167,9 @@ slide this is the glass colour. In the tutorial slide it was
 - The per-slide values are stored in `calibration.json`
   (`params.background_per_slide`) and reused by the QC rendering.
 
-!!! warning "Use the same I0 downstream"
+!!! warning "Use the same I₀ downstream"
     Deconvolution later must use a background consistent with the
-    calibration. Vectors measured against I0 = 212 and applied with I0 = 255
-    are not the same vectors in practice.
+    calibration. Vectors measured against $I_0 = 212$ and applied with
+    $I_0 = 255$ are not the same vectors in practice.
 
 See the [`pyHisto.stain` API](../reference/api/stain.md).

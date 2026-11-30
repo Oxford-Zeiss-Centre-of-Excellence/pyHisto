@@ -37,13 +37,13 @@ and seed give byte-identical files.
 
 | Key | Type | Meaning |
 |---|---|---|
-| `stains` | stain map | **The result**: robust spherical median per stain, Residual = cross product. |
+| `stains` | stain map | **The result**: robust spherical median per stain, Residual $= (\mathbf{s}_1 \times \mathbf{s}_2)/\lVert \mathbf{s}_1 \times \mathbf{s}_2 \rVert$. |
 | `pooled` | stain map or `null` | Pooled-pixel estimate over all enabled regions. Diagnostic only. |
 | `variance` | `{stain: {median, mean, sd, p95, max, n_used}}` | Angular deviation (degrees) of the used regions' vectors from `stains`. |
 | `deviations` | list, one per enabled region | `{stain: degrees}` for used regions, `null` for regions not used. |
 | `excluded` | `{"<index>": reason}` | Enabled regions not used: `"single-stain"` or `"failed"`. Keys are indices into the enabled regions, as strings. |
 | `per_region` | list of stain maps / `null` | Each enabled region's own estimate (`null` when it failed). |
-| `eigen_ratios` | list of numbers / `null` | λ2/λ1 of each region's OD covariance (single-stain check). |
+| `eigen_ratios` | list of numbers / `null` | $\lambda_2/\lambda_1$ of each region's OD covariance (single-stain check). |
 | `params` | object | See below. |
 | `regions` | list of regions | All regions (enabled and disabled), as in `regions.json`. |
 | `pyhisto_version` | string | pyHisto version that wrote the file. |
@@ -58,7 +58,7 @@ and seed give byte-identical files.
 | `background_per_slide` | `{slide_id: [R, G, B]}` white level used for each slide's regions. |
 | `background_pooled` | White level of the pooled diagnostic. |
 | `smooth` | Whether QuPath's GUI smoothing was applied. |
-| `min_eigen_ratio` | Single-stain threshold (default 0.02). |
+| `min_eigen_ratio` | Single-stain threshold on $\lambda_2/\lambda_1$ (default 0.02). |
 | `estimator` | Extra estimator parameters passed (e.g. `min_stain`). |
 | `aggregation` | `"per-region spherical median (Weiszfeld on S2)"`. |
 | `cli`, `seed` | Added by `histo calibrate`: stores, n_per_slide, size, level, min_tissue_frac, channel_order, reference_file; and the seed. |

@@ -100,10 +100,14 @@ The **QC sheet** is the quickest check:
   or `not used`, its position, and how far its own PSR and FG vectors were
   from the result.
 - The **RGB** square is **white-corrected**: each channel is scaled so that the
-  slide's background becomes pure white. This is what the deconvolution "sees";
+  slide's background becomes pure white,
+  $I'_c = \min\!\big(255,\ \operatorname{round}(255 \cdot I_c / I_{0,c})\big)$
+  (no-data pixels stay black). This is what the deconvolution "sees";
   it is for display only. Its scale bar shows the region size (here 10 µm).
 - **PSR**, **FG** and **Residual** show each stain's amount re-drawn alone in its
-  own colour: white means none.
+  own colour: white means none. A stain amount $c$ (clipped to $[0, 3]$) with
+  stain vector $\mathbf{s}$ is drawn as
+  $255 \cdot 10^{-c\,s_k}$ in each channel $k$.
 
 !!! success "What good looks like"
     Collagen fibres appear in the **PSR** square and **not** in the FG square;

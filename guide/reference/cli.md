@@ -28,7 +28,7 @@ usage: histo calibrate [-h] --out OUT [--n-per-slide N_PER_SLIDE]
 | `--method M` | `numpy` | Estimator backend: `numpy`, or `qupath` when QuPath is found ([how](../howto/qupath-reference.md)). An unavailable method exits with code 2 and lists the available ones. |
 | `--min-tissue-frac F` | 0.8 | Minimum tissue fraction of a region. |
 | `--reference FILE` | PSR/FG | Stain-map JSON whose first two stains name and order the result. The default is PSR `(0.20, 0.85, 0.48)`, FG `(0.90, 0.25, 0.36)` (normalised). |
-| `--background R G B` | per-slide mode | One white level (I0) for all slides. |
+| `--background R G B` | per-slide mode | One white level ($I_0$) for all slides. |
 | `--channel-order ORDER` | from labels | Stored channel order (`RGB` or `BGR`) for stores without omero channel labels. |
 
 It prints the stain vectors, the variance table and the path of

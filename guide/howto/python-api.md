@@ -74,7 +74,9 @@ qc.report(cal, slides, "qc/out")                                # the whole bund
 
 All QC functions return uint8 RGB NumPy arrays; save them with Pillow or show
 them with matplotlib. `qc.deconvolve` is a plain NumPy inverse of the 3×3
-matrix, intended for QC, not for whole slides.
+matrix, $\mathbf{C} = \mathbf{OD}\,V^{-1}$ with the stain vectors as the rows
+of $V$ ([details](../concepts/calibration.md)), intended for QC, not for whole
+slides.
 
 ## Save and reload
 

@@ -23,8 +23,14 @@ stain variance across regions (deg):
 ```
 
 For every used region, pyHisto computes the angle (in degrees) between that
-region's vector and the calibrated vector. The table summarises these angles
-per stain:
+region's vector $\mathbf{u}$ and the calibrated vector $\mathbf{v}$:
+
+$$
+\theta = \arccos\!\left(\frac{\mathbf{u}\cdot\mathbf{v}}{\lVert\mathbf{u}\rVert\,\lVert\mathbf{v}\rVert}\right), \qquad 0^\circ \le \theta \le 180^\circ
+$$
+
+(the cosine is clipped to $[-1, 1]$; the sign is not folded, so opposite
+vectors are 180° apart). The table summarises these angles per stain:
 
 | Column | Meaning |
 |---|---|

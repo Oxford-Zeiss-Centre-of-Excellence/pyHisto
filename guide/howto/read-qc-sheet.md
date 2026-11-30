@@ -27,10 +27,23 @@ caption bar means used, grey means not used.
 
 | Square | Shows | Expect |
 |---|---|---|
-| **RGB** | The region, white-corrected: each channel scaled so the slide's background is pure white. Display only, but it is what deconvolution "sees". Scale bar on it. | Red/purple collagen, green-blue cytoplasm. |
+| **RGB** | The region, white-corrected: each channel scaled so the slide's background is pure white, $255 \cdot I_c / I_{0,c}$. Display only, but it is what deconvolution "sees". Scale bar on it. | Red/purple collagen, green-blue cytoplasm. |
 | **PSR** | PSR amount re-drawn alone in the PSR colour; white = none. | Fibres, vessel walls, septa. |
 | **FG** | FG amount re-drawn alone in the FG colour. | Cytoplasm, muscle, cells. |
 | **Residual** | What the two vectors do not explain, in its own colour. | Nearly empty, faint. |
+
+## Scale bars
+
+Every scale bar follows the 1-2-5 rule: its length is the largest value
+$L = m \cdot 10^{e}$ with $m \in \{1, 2, 5\}$ that is at most a fifth of the
+image width,
+
+$$
+L \le 0.2 \cdot W \cdot \mathrm{mpp},
+$$
+
+where $W$ is the image width in pixels and $\mathrm{mpp}$ the pixel size in
+µm. It is labelled in µm, or in mm from 1000 µm up.
 
 ## Common patterns
 
@@ -39,7 +52,7 @@ caption bar means used, grey means not used.
   and whether many regions were single-stain.
 - **Strong structure in the Residual square**: a third colour is present
   (pigment, haemosiderin, debris, a fold, out-of-focus areas), or the
-  background (I0) does not match the slide.
+  background ($I_0$) does not match the slide.
 - **RGB square looks tinted after white correction**: the background estimate
   is off, e.g. a slide with almost no glass. Force one with
   `--background R G B` and compare.

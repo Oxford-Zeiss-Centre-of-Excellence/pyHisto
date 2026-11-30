@@ -54,9 +54,17 @@ theme:
         icon: material/brightness-7
         name: Switch to dark mode
 
-# Noto Sans TC for the Traditional Chinese pages (see the file's header).
+# Noto Sans TC for the Traditional Chinese pages (see the file's header);
+# KaTeX's stylesheet for the equations.
 extra_css:
   - stylesheets/extra.css
+  - https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css
+
+# Equations: pymdownx.arithmatex (generic) + KaTeX, pinned on cdnjs.
+extra_javascript:
+  - javascripts/katex.js
+  - https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js
+  - https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/contrib/auto-render.min.js
 
 plugins:
   - search
@@ -87,6 +95,8 @@ markdown_extensions:
   - tables
   - toc:
       permalink: true
+  - pymdownx.arithmatex:
+      generic: true
   - pymdownx.details
   - pymdownx.keys
   - pymdownx.highlight:
