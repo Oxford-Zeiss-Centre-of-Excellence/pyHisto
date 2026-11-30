@@ -46,7 +46,17 @@ collagen repo will later wire into Snakemake (CLI + Snakemake rule = feature 4).
    HTML + `calibration.json` (vectors, params, region list, stats, pyHisto version).
 7. Inputs are OME-Zarr only: a "slide" is an OME-Zarr multiscale group (as produced by
    tanoa) or a (C,Y,X)/(Y,X,C) dask/NumPy array with explicit pixel size. No direct
-   CZI/LIF/OIB/TIFF reading in the new code.
+   CZI/LIF/OIB/TIFF reading in the new code. `Slide` adapter (`pyHisto.slide.open_slide`)
+   normalises tanoa's NGFF 0.5 output (verified 2026-11-30 on Axioscan Bgr24 JPEG-XR):
+   - axes t,c,z,y,x (5D) -> per-level lazy (Y,X,3) access; also accepts legacy 4D c,z,y,x;
+   - **channel order from omero channel labels**: tanoa stores Zeiss Bgr24 as
+     Blue,Green,Red -> adapter returns true RGB. Unlabelled 3-channel input requires an
+     explicit `channel_order=` (no silent guess). Regression test mandatory — the legacy
+     pyHisto CZI->zarr path stored BGR and treated it as RGB (see Risks);
+   - coordinateTransformations scale in physical µm -> relative downsample factors
+     (divide by level 0) + `mpp` property;
+   - uncovered mosaic canvas is stored as 0 (black): `nodata_mask` (all channels == 0)
+     is excluded from tissue, background and sampling.
 8. `histo calibrate <zarr...> --n-per-slide --size --seed --method --out` CLI.
 9. TDD: pytest, tests written red first; runs in CI later (feature 2).
 
@@ -67,6 +77,12 @@ collagen repo will later wire into Snakemake (CLI + Snakemake rule = feature 4).
   convention, background handling) must be matched — being specified from QuPath source.
 - tanoa must handle Axioscan Bgr24 JPEG-XR mosaics -> RGB OME-Zarr; output layout may
   differ from pyHisto's current (C,Z,Y,X) expectation — under assessment.
+- CHANNEL ORDER DEFECT FOUND (2026-11-30): legacy pyHisto CZI readers (aicspylibczi)
+  return Zeiss Bgr24 as BGR; decon_seg_zarr treats it as RGB with QuPath RGB vectors.
+  Evidence: aicspylibczi == pylibCZIrw (documented BGR) channel means; RGB-order QuPath
+  vectors fit the flipped data better (median rel. residual 0.20 vs 0.31). Impact on the
+  archived human lung results being quantified separately; this feature must make it
+  impossible for new code.
 - Sampling reads many regions from large slides possibly over SMB: must be bounded in
   RAM and time (read only sampled regions at the chosen level).
 
