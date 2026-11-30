@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="pyHisto">
+  <title>pyHisto</title>
+  <!-- A stained tissue section (top) separating into its stain layers:
+       PSR (red), Fast Green (teal), residual (orange). Oxford-blue tile. -->
+  <rect width="512" height="512" rx="112" fill="#002147"/>
+  <g transform="translate(256 292) skewY(-14)">
+    <rect x="-152" y="46"   width="304" height="62" rx="16" fill="#ef6c00"/>
+    <rect x="-152" y="-30"  width="304" height="62" rx="16" fill="#26a69a"/>
+    <rect x="-152" y="-106" width="304" height="62" rx="16" fill="#e53935"/>
+    <rect x="-152" y="-190" width="304" height="70" rx="16" fill="#f6e9ef"/>
+    <path d="M-118 -150c28-20 56-4 86-14s52 12 82 3 56 4 78-2" stroke="#c2185b" stroke-width="12" fill="none" stroke-linecap="round"/>
+  </g>
+</svg>

@@ -24,8 +24,8 @@ theme:
   name: material
   custom_dir: guide_overrides   # footer: partner logos + licence (as Wavu)
   language: en
-  icon:
-    logo: material/microscope
+  logo: assets/img/logo.svg
+  favicon: assets/img/favicon.svg
   font:
     text: Noto Sans
     code: Source Code Pro

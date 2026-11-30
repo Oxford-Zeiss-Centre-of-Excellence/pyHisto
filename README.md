@@ -1,3 +1,5 @@
+<img src="guide/assets/img/logo-128.png" alt="pyHisto logo" width="96" align="right">
+
 # pyHisto
 
 **User guide: <https://oxford-zeiss-centre-of-excellence.github.io/pyHisto/>**

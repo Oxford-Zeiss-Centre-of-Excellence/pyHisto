@@ -105,3 +105,9 @@
 @media screen and (max-width: 76.2344em) {
   .ph-tabs-dropdown { display: none; }
 }
+
+/* -- logo: the layers icon, big enough to read (as Wavu) ----------------- */
+.md-header__button.md-logo { padding: .2rem; margin: .1rem .4rem; }
+.md-header__button.md-logo img, .md-header__button.md-logo svg {
+  height: 2.2rem; width: auto; border-radius: .45rem; box-shadow: 0 1px 3px #0003;
+}
