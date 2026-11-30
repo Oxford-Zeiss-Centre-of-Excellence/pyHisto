@@ -90,7 +90,11 @@ Open `qc/slide/report.html` in a browser. The folder contains:
 
 The **QC sheet** is the quickest check:
 
-![A QC sheet: slide overview on top with numbered region boxes; below, 8 regions in 2 columns, each a strip of RGB, PSR, FG and Residual](../assets/qc_sheet_example.jpg)
+<figure markdown="span">
+  ![A QC sheet: slide overview on top with numbered region boxes; below, 8 regions in 2 columns, each a strip of RGB, PSR, FG and Residual](../assets/qc_sheet_example.jpg)
+  <figcaption markdown>QC sheet of a PSR/FG-stained mouse lung, week 16.
+  Images: Dafni Gyftaki-Venieri (Translational Research Fellow) and Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.</figcaption>
+</figure>
 
 - **Top**: the whole slide, with the tissue outline in green, the scanner's
   uncovered area (no-data) in black with a magenta outline, and the numbered

@@ -31,6 +31,14 @@ $$
 If the vectors are wrong, the solver still returns amounts, just wrong ones:
 some FG is counted as PSR (or the reverse), and the collagen % moves.
 
+<figure markdown="span">
+  ![Six panels of one mouse adipose section: the RGB scan, the PSR, FG and Residual channels after colour deconvolution, the collagen segmentation and a tiled collagen-density map](../assets/img/figures/gwat_psr_deconvolution.jpg)
+  <figcaption markdown>Colour deconvolution of a PSR/FG-stained mouse gonadal white
+  adipose tissue (gWAT) section: (a) RGB scan, (b) PSR, (c) FG and (d) Residual
+  amounts (dark = more stain), (e) collagen segmentation of the PSR channel,
+  (f) collagen % per tile. Images: Klara Piletic, Simon Group, Kennedy Institute of Rheumatology, University of Oxford; Zeiss Axioscan.</figcaption>
+</figure>
+
 ## How QuPath estimates two vectors
 
 pyHisto uses QuPath's own algorithm ("Estimate stain vectors", QuPath 0.7.0),
@@ -65,10 +73,22 @@ ported to NumPy and checked against real QuPath:
 
 !!! info "QuPath-exact"
     The NumPy port matches real QuPath within **1°** per vector on golden test
-    images (synthetic and real crops; `tests/test_stain_golden.py`), including
+    images (synthetic, and open PSR tiles; `tests/test_stain_golden.py`), including
     QuPath's own eigen-decomposition and rounding. With QuPath's GUI smoothing
     on, the tolerance is 3°. Stain estimation stays on the CPU so that this
     exactness holds.
+
+The open test tiles also carry an **expert collagen mask**, so the test-suite
+checks more than angles: estimate the vectors on a tile, deconvolve, and the
+PSR channel must agree with what an expert annotated as collagen.
+
+<figure markdown="span">
+  ![Three panels of one liver tile: the PSR-stained tile, the expert collagen mask in blue over it, and the PSR channel pyHisto separates](../assets/img/figures/cocomasld_psr_expert_mask.jpg)
+  <figcaption markdown>An open PSR-stained liver tile (a), its expert collagen
+  annotation (b, blue) and the PSR channel from pyHisto's estimated vectors (c).
+  A plain Otsu threshold on (c) reaches Dice 0.78 against (b).
+  Decoding Fibrosis / CoCoMASLD tiles — Wojciechowska M., Zenodo, [doi:10.5281/zenodo.20929332](https://doi.org/10.5281/zenodo.20929332), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).</figcaption>
+</figure>
 
 ## Why one region is not enough
 

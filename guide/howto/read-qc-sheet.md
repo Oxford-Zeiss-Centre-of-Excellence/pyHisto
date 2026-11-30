@@ -1,6 +1,10 @@
 # Interpret the QC sheet
 
-![QC sheet example](../assets/qc_sheet_example.jpg)
+<figure markdown="span">
+  ![QC sheet example](../assets/qc_sheet_example.jpg)
+  <figcaption markdown>QC sheet of a PSR/FG-stained mouse lung, week 16.
+  Images: Dafni Gyftaki-Venieri (Translational Research Fellow) and Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.</figcaption>
+</figure>
 
 ## Layout
 

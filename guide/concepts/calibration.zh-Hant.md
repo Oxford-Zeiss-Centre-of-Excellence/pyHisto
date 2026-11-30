@@ -27,6 +27,14 @@ $$
 向量錯了，求解器照樣會回傳含量，只是數字是錯的：一部分 FG 被算成 PSR（或
 反過來），膠原蛋白百分比也就跟著偏移。
 
+<figure markdown="span">
+  ![同一張小鼠脂肪切片的六個面板：RGB 掃描、色彩去卷積後的 PSR、FG 和 Residual 通道、膠原蛋白分割，以及分塊的膠原蛋白密度圖](../assets/img/figures/gwat_psr_deconvolution.jpg)
+  <figcaption markdown>一張 PSR/FG 染色小鼠性腺白色脂肪組織（gWAT）切片的色彩去卷積：
+  (a) RGB 掃描；(b) PSR、(c) FG、(d) Residual 的含量（越暗表示染劑越多）；
+  (e) 由 PSR 通道得到的膠原蛋白分割；(f) 每個區塊的膠原蛋白百分比。
+  影像：Klara Piletic，Simon 研究組，牛津大學 Kennedy 風濕病研究所；Zeiss Axioscan。</figcaption>
+</figure>
+
 ## QuPath 如何估計兩個向量
 
 pyHisto 使用 QuPath 本身的演算法（「Estimate stain vectors」，QuPath 0.7.0），
@@ -59,10 +67,22 @@ pyHisto 使用 QuPath 本身的演算法（「Estimate stain vectors」，QuPath
    $\mathbf{r} = \dfrac{\mathbf{s}_1 \times \mathbf{s}_2}{\lVert \mathbf{s}_1 \times \mathbf{s}_2 \rVert}$。
 
 !!! info "與 QuPath 完全一致"
-    在黃金測試影像上（合成影像和真實裁切；`tests/test_stain_golden.py`），
+    在黃金測試影像上（合成影像和公開 PSR 影像塊；`tests/test_stain_golden.py`），
     NumPy 移植版與真正的 QuPath 每個向量相差在 **1°** 以內，連 QuPath 自己的
     特徵分解和捨入方式都一致。開啟 QuPath GUI 的平滑處理時，容許誤差為 3°。
     染色估計刻意只在 CPU 上執行，以維持這種一致性。
+
+公開的測試影像塊還附有**專家標註的膠原蛋白遮罩**，所以測試不只檢查角度：
+在影像塊上估計向量、去卷積之後，PSR 通道必須與專家標為膠原蛋白的區域
+相符。
+
+<figure markdown="span">
+  ![同一個肝臟影像塊的三個面板：PSR 染色影像塊、疊在上面的藍色專家膠原蛋白遮罩，以及 pyHisto 分離出的 PSR 通道](../assets/img/figures/cocomasld_psr_expert_mask.jpg)
+  <figcaption markdown>一個公開的 PSR 染色肝臟影像塊 (a)、其專家膠原蛋白標註
+  (b，藍色)，以及用 pyHisto 估計的向量得到的 PSR 通道 (c)。對 (c) 套用簡單的
+  Otsu 閾值，與 (b) 的 Dice 為 0.78。
+  Decoding Fibrosis / CoCoMASLD tiles — Wojciechowska M., Zenodo, [doi:10.5281/zenodo.20929332](https://doi.org/10.5281/zenodo.20929332), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).</figcaption>
+</figure>
 
 ## 為什麼一個區域不夠
 
