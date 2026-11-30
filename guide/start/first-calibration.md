@@ -100,7 +100,8 @@ The **QC sheet** is the quickest check:
   Images: Dafni Gyftaki-Venieri and Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.</figcaption>
 </figure>
 
-- **Top**: the whole slide, with the tissue outline in green, the scanner's
+- **Top**: the slide, cropped to the tissue and spanning the full sheet width,
+  with the tissue outline in green, the scanner's
   uncovered area (no-data) in black with a magenta outline, and the numbered
   region boxes. A 1 mm scale bar sits in the corner.
 - **Below**: 4 rows × 2 regions. Each region is a strip of four squares,

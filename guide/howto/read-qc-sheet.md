@@ -8,23 +8,26 @@
 
 ## Layout
 
-Every sheet is the same size: a grid of square panels, **8 wide × 6 tall**.
+Every sheet has the slide overview on top and 4 rows of 2 regions below,
+all on a grid of square panels 8 wide.
 
-- **Rows 1–2: the slide overview.** The whole slide, letterboxed, with
+- **Top: the slide overview.** The slide cropped to the tissue (and every
+  region box, plus a small margin) and scaled to the **full sheet width**; its
+  height follows the shape of the tissue. It shows
     - the tissue outline in **green**;
     - the no-data area (never scanned, stored as black) outlined in **magenta**;
     - the region boxes, numbered by their index in the enabled regions:
       **cyan** = used, **light grey** = not used (single-stain or failed),
       **dark grey** = disabled;
     - a scale bar (bottom right).
-- **Rows 3–6: 2 regions per row, 8 regions per sheet.** Each region is a
+- **Below: 4 rows of 2 regions, 8 regions per sheet.** Each region is a
   caption bar over a strip of four squares:
   **RGB | stain 1 | stain 2 | Residual**, named after your
   [staining protocol](../imaging/staining-protocols.md) (on this PSR + FG
   example: RGB | PSR | FG | Residual). A slide with more than 8 regions gets more
   sheets (`qc_sheet_<slide>_02.png`, ...); empty slots stay white.
 
-The caption reads, for example, `#0  used  x=29866 y=5189 L0  PSR 3.6°  FG 2.9°`:
+The caption reads, for example, `#0  used  x=29871 y=5351 L0  PSR 5.3°  FG 1.9°`:
 region number, status, position in pixels of its pyramid level (`L0` = level 0), and the angle
 between this region's own vectors of the two stains (here PSR and FG) and the calibrated ones. A cyan
 caption bar means used, grey means not used.

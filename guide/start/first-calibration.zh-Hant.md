@@ -97,7 +97,7 @@ report: qc/slide/report.html
   影像：Dafni Gyftaki-Venieri 與 Nan Yang，Nanchahal 研究組，牛津大學 Kennedy 風濕病研究所。</figcaption>
 </figure>
 
-- **上方**：整張切片，組織輪廓以綠色標示，掃描器未涵蓋的區域（無資料區域）
+- **上方**：裁切到組織範圍、橫跨整張表寬度的切片，組織輪廓以綠色標示，掃描器未涵蓋的區域（無資料區域）
   為黑色並以洋紅色勾勒，另有編號的區域方框。角落有 1 mm 的比例尺。
 - **下方**：4 列 × 2 個區域。每個區域是一條由四個方格組成的條帶，
   **RGB | PSR | FG | Residual**，上方的標題列顯示編號、`used` 或 `not used`、
