@@ -75,6 +75,17 @@ extra_javascript:
 
 plugins:
   - search
+  # Click an image to open it enlarged in a lightbox (modal); Esc / click outside closes.
+  - glightbox:
+      touchNavigation: true
+      loop: false
+      effect: zoom
+      width: 100%
+      height: auto
+      zoomable: true
+      draggable: true
+      skip_classes:
+        - ph-no-zoom
   - i18n:
       docs_structure: suffix
       fallback_to_default: true
