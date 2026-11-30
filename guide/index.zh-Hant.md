@@ -10,6 +10,15 @@ hide:
 算出的每一個數字（例如天狼星紅 + 固綠染色切片的膠原蛋白百分比），都建立在
 你可以檢查的向量上。
 
+<figure markdown="span">
+  ![Masson 三色染色的小鼠腎臟裁切影像，以及同一塊影像分離出的苯胺藍（膠原蛋白）通道、Biebrich 猩紅（細胞質）通道和幾乎空白的 Residual](assets/img/figures/home_trichrome_concept.jpg)
+  <figcaption markdown>pyHisto 直接從切片本身量出每種染劑的顏色，再把它們分離：
+  這裡是苯胺藍（膠原蛋白）和 Biebrich 猩紅（細胞質）。三色染色還有第三種染劑，
+  即細胞核的蘇木素；它呈藍黑色，所以大多落在藍色通道，而不是 Residual，後者幾乎
+  是空白的。
+  Image: OpenSlide test data, Zeiss-5 (Masson's trichrome, mouse kidney), Venklab, Pathology, UTHSCSA — CC0 1.0.</figcaption>
+</figure>
+
 ```python
 import pyHisto as histo
 

@@ -11,6 +11,15 @@ colour deconvolution, and every number computed from it (such as the collagen
 percentage of a Picrosirius Red + Fast Green section), rests on vectors you
 can check.
 
+<figure markdown="span">
+  ![A Masson's trichrome mouse kidney crop, then the same crop split into an aniline-blue (collagen) channel, a Biebrich-scarlet (cytoplasm) channel and a nearly empty Residual](assets/img/figures/home_trichrome_concept.jpg)
+  <figcaption markdown>pyHisto measures each stain's colour from the slide itself and
+  separates the stains: here aniline blue (collagen) and Biebrich scarlet (cytoplasm).
+  Trichrome has a third dye, the nuclear haematoxylin; being blue-black, it lands mostly
+  in the blue channel rather than in the Residual, which stays nearly empty.
+  Image: OpenSlide test data, Zeiss-5 (Masson's trichrome, mouse kidney), Venklab, Pathology, UTHSCSA — CC0 1.0.</figcaption>
+</figure>
+
 ```python
 import pyHisto as histo
 
