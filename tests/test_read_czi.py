@@ -1,6 +1,11 @@
 """
-Test reading CZI files using pyHisto.io module
+Test reading CZI files using pyHisto.io module (legacy reader).
+
+No CZI is shipped with the tests: set ``PYHISTO_TEST_CZI`` to a local
+multi-scene RGB CZI to run them; otherwise they are skipped.
 """
+import os
+
 import pytest
 import numpy as np
 from pathlib import Path
@@ -13,7 +18,7 @@ class TestCZIRead:
     @pytest.fixture
     def test_czi_path(self):
         """Fixture providing the path to the test CZI file"""
-        return Path("/data/2025_03_04__11_33__0116-Split Scenes (Write files)-01-Scene-1-ScanRegion0.czi")
+        return Path(os.environ.get("PYHISTO_TEST_CZI", "PYHISTO_TEST_CZI-not-set.czi"))
 
     def test_czi_file_exists(self, test_czi_path):
         """Test that the CZI file exists"""

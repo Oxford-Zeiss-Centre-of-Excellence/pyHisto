@@ -18,6 +18,12 @@ thumb = slides[0].thumbnail(1024)
 regions and results; two stores with the same name need distinct
 `slide_id=`s.
 
+<figure markdown="span">
+  ![Left: slide thumbnail with an orange box; right: the 512 x 512 RGB tile that read_region returns for that box](../assets/img/figures/api_open_slide.jpg){ loading=lazy }
+  <figcaption markdown>`thumbnail()` gives the whole slide; `read_region()` returns only the pixels you ask for (orange box), as true RGB. Mouse lung, week 16. Images: Dafni Gyftaki-Venieri and Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.</figcaption>
+</figure>
+
+
 ## Stain matrices
 
 ```python
@@ -30,6 +36,17 @@ histo.StainMatrix.from_json("stain_map.json")
 histo.stain.angle_deg(sm.vectors[0], sm.vectors[1])   # angle in degrees
 ```
 
+Built-in [staining protocols](../imaging/staining-protocols.md) give you a
+reference matrix by name instead of typing vectors:
+
+```python
+histo.stain.protocols()                  # ['alcian-blue-h', 'azan-mallory', 'h-dab', 'he', ...]
+ref = histo.stain.reference("masson-trichrome")   # StainMatrix: 2 named stains + Residual
+histo.stain.protocol_info("psr")         # {name, title, stains, description, third_dye_note, source}
+```
+
+`histo.stain.reference("psr-fg")` is the same matrix as `sm` above.
+
 ## Estimate from pixels
 
 ```python
@@ -39,6 +56,12 @@ sm = histo.stain.estimate(rgb, background=(212, 214, 212), reference=sm)
 `rgb` is `(H, W, 3)` or `(N, 3)` uint8 true RGB. Without `background`, the
 per-channel mode of the pixels is used (QuPath GUI behaviour). `smooth=True`
 applies QuPath's 2× 3×3 mean filter first.
+
+<figure markdown="span">
+  ![Pixel optical densities in three planes with the estimated stain vectors](../assets/img/figures/stain_vectors_od_planes.jpg){ loading=lazy }
+  <figcaption markdown>What `estimate()` finds: the pixels' optical densities and the two stain vectors that bound them (QuPath-style view, see [Stain vectors and calibration](../concepts/calibration.md)). Images: Dafni Gyftaki-Venieri and Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.</figcaption>
+</figure>
+
 
 ## Sample, review, calibrate
 
@@ -51,7 +74,7 @@ regions[3].enabled = False                            # drop a region
 regions = histo.stain.RegionSet(list(regions) + [
     histo.stain.Region("a.ome.zarr", level=0, x=20000, y=9000, w=1024, h=1024, source="user")])
 
-cal = histo.stain.calibrate(slides, regions, reference=sm)
+cal = histo.stain.calibrate(slides, regions, reference=histo.stain.reference("psr-fg"))
 cal.stains, cal.variance, cal.excluded, cal.deviations, cal.pooled
 ```
 
@@ -59,6 +82,21 @@ cal.stains, cal.variance, cal.excluded, cal.deviations, cal.pooled
 review app edits this file). Only `enabled` regions are used; indices in the
 result (`excluded`, `deviations`, `per_region`) refer to positions in
 `regions.enabled()`.
+
+<div class="ph-side" markdown>
+<div class="ph-side__img" markdown>
+
+![Slide overview with the 12 proposed regions](../assets/img/figures/calibration_region_overlay.jpg)
+
+</div>
+<div class="ph-side__body" markdown>
+
+![Box-and-whisker plot of per-region deviation for each stain](../assets/img/figures/calibration_stain_variance.jpg)
+
+</div>
+</div>
+<p class="ph-caption" markdown>Left: the regions from `propose_regions()` on the slide. Right: `cal.variance` — how far each region's vectors are from the calibrated ones. Images: Dafni Gyftaki-Venieri and Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.</p>
+
 
 ## QC images
 
@@ -74,7 +112,15 @@ qc.report(cal, slides, "qc/out")                                # the whole bund
 
 All QC functions return uint8 RGB NumPy arrays; save them with Pillow or show
 them with matplotlib. `qc.deconvolve` is a plain NumPy inverse of the 3×3
-matrix, intended for QC, not for whole slides.
+matrix, $\mathbf{C} = \mathbf{OD}\,V^{-1}$ with the stain vectors as the rows
+of $V$ ([details](../concepts/calibration.md)), intended for QC, not for whole
+slides.
+
+<figure markdown="span">
+  ![RGB, PSR, FG and Residual panels of one region](../assets/img/figures/calibration_result_strip.jpg){ loading=lazy }
+  <figcaption markdown>`qc.channel_separation()`: one region as RGB | PSR | FG | Residual. `qc.region_sheets()` and `qc.report()` put the overview and all regions on one page (see [Interpret the QC sheet](read-qc-sheet.md)). Images: Dafni Gyftaki-Venieri and Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.</figcaption>
+</figure>
+
 
 ## Save and reload
 

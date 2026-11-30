@@ -1,0 +1,70 @@
+{#-
+  Material 9.8 partials/tabs-item.html, extended (pyHisto): every top-level
+  section tab gets a dropdown (shown on :hover and :focus-within, CSS in
+  guide/stylesheets/extra.css) listing the section's pages and one level of
+  sub-sections.  The tab <li>/<a> markup and classes are unchanged, so the
+  active-tab highlight and the i18n nav translations keep working.
+-#}
+{% macro render_content(nav_item, ref) %}
+  {% set ref = ref or nav_item %}
+  {% if nav_item == ref or "navigation.indexes" in features %}
+    {% if nav_item.is_index and nav_item.meta.icon %}
+      {% include ".icons/" ~ nav_item.meta.icon ~ ".svg" %}
+    {% endif %}
+  {% endif %}
+  {{ ref.title }}
+{% endmacro %}
+{% macro render_link(item) %}
+  <a href="{{ item.url | url }}" class="ph-tabs-dropdown__link{% if item.active %} ph-tabs-dropdown__link--active{% endif %}"{% if item.active %} aria-current="page"{% endif %}>{{ item.title }}</a>
+{% endmacro %}
+{% macro render_dropdown(section) %}
+  <ul class="ph-tabs-dropdown" aria-label="{{ section.title }}">
+    {% for child in section.children %}
+      {% if child.children %}
+        <li class="ph-tabs-dropdown__item ph-tabs-dropdown__item--section">
+          <span class="ph-tabs-dropdown__heading">{{ child.title }}</span>
+          <ul class="ph-tabs-dropdown__sublist">
+            {% for grandchild in child.children %}
+              {% if grandchild.url %}
+                <li class="ph-tabs-dropdown__item">{{ render_link(grandchild) }}</li>
+              {% elif grandchild.children %}
+                {% set first = grandchild.children | first %}
+                <li class="ph-tabs-dropdown__item">
+                  <a href="{{ first.url | url }}" class="ph-tabs-dropdown__link">{{ grandchild.title }}</a>
+                </li>
+              {% endif %}
+            {% endfor %}
+          </ul>
+        </li>
+      {% elif child.url %}
+        <li class="ph-tabs-dropdown__item">{{ render_link(child) }}</li>
+      {% endif %}
+    {% endfor %}
+  </ul>
+{% endmacro %}
+{% macro render(nav_item, ref) %}
+  {% set ref = ref or nav_item %}
+  {% set class = "md-tabs__item" %}
+  {% if ref.active %}
+    {% set class = class ~ " md-tabs__item--active" %}
+  {% endif %}
+  {% if nav_item.children %}
+    {% set first = nav_item.children | first %}
+    {% if first.children %}
+      {{ render(first, ref) }}
+    {% else %}
+      <li class="{{ class }} ph-tabs-item--dropdown">
+        <a href="{{ first.url | url }}" class="md-tabs__link">
+          {{ render_content(first, ref) }}
+        </a>
+        {{ render_dropdown(ref) }}
+      </li>
+    {% endif %}
+  {% else %}
+    <li class="{{ class }}">
+      <a href="{{ nav_item.url | url }}" class="md-tabs__link">
+        {{ render_content(nav_item) }}
+      </a>
+    </li>
+  {% endif %}
+{% endmacro %}

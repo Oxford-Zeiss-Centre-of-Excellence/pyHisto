@@ -1,3 +1,5 @@
+<img src="guide/assets/img/logo-128.png" alt="pyHisto logo" width="96" align="right">
+
 # pyHisto
 
 **User guide: <https://oxford-zeiss-centre-of-excellence.github.io/pyHisto/>**
@@ -39,7 +41,7 @@ See [Install](https://oxford-zeiss-centre-of-excellence.github.io/pyHisto/start/
 
 ## Quickstart
 
-Convert CZI files to OME-Zarr with tanoa first (`tanoa convert slide.czi slide.ome.zarr`), then:
+Convert CZI files to OME-Zarr with [tanoa](https://github.com/Oxford-Zeiss-Centre-of-Excellence/Tanoa) first (`tanoa convert slide.czi slide.ome.zarr`), then:
 
 ```bash
 pixi run histo calibrate slide1.ome.zarr slide2.ome.zarr --n-per-slide 12 --out qc/
@@ -74,7 +76,7 @@ release (install it with `pixi add --pypi pyhisto` then).
 
 ```bash
 pixi run test                         # the test suite
-pixi run -e docs docs-serve           # user guide with live preview, http://127.0.0.1:8000
+pixi run -e docs docs-serve           # user guide with live preview, http://127.0.0.1:8765/pyHisto/
 pixi run -e docs docs-build           # strict build, as in CI
 pixi run jupyter                      # notebooks/ (legacy examples)
 ```
@@ -102,7 +104,7 @@ from pyHisto.decon import stain_vector_separation_large
 from pyHisto.utils import get_tissue_mask
 ```
 
-Do not use the CZI readers for new work: convert with tanoa and use
+Do not use the CZI readers for new work: convert with [tanoa](https://github.com/Oxford-Zeiss-Centre-of-Excellence/Tanoa) and use
 `histo.open_slide`.
 
 ## References
@@ -113,6 +115,10 @@ Do not use the CZI readers for new work: convert with tanoa and use
 - Bertram, C. A., et al. (2019). [A large-scale dataset for mitotic figure assessment on whole slide images of canine cutaneous mast cell tumor](https://www.nature.com/articles/s41597-019-0290-4). Scientific Data 6, 274.
 - [Microscopy stain variations and how to estimate them](https://towardsdatascience.com/microscopy-stain-variations-and-how-to-estimate-them-baca29f57ee9)
 - [Stain estimation on microscopy whole slide images](https://towardsdatascience.com/stain-estimation-on-microscopy-whole-slide-images-2b5a57062268)
+
+## Credits
+
+Figures in the user guide and the real-tissue test fixtures are credited on the [Data sources](https://oxford-zeiss-centre-of-excellence.github.io/pyHisto/imaging/data-sources/) page (test data: open CoCoMASLD tiles, Wojciechowska M., Zenodo, doi:10.5281/zenodo.20929332, CC BY 4.0; see `tests/fixtures/stain/CREDITS.md`).
 
 ## Authors
 

@@ -1,0 +1,22 @@
+{
+ "dataset": "Decoding Fibrosis: Histology Test Data, Collagen Segmentation Annotations, and CDP Clustering Tile Pool",
+ "author": "Wojciechowska, Marta",
+ "doi": "10.5281/zenodo.20929332",
+ "zenodo_record": "https://zenodo.org/records/20929332",
+ "licence": "CC BY 4.0",
+ "archive": "collagen_segmentation_tiles_cocomasld_v1.zip",
+ "modified": false,
+ "image_in_zip": "collagen_segmentation_tiles_cocomasld_v1/images/collagen_tile_000103.jpg",
+ "mask_in_zip": "collagen_segmentation_tiles_cocomasld_v1/masks/collagen_tile_000103.png",
+ "image_sha256": "ddf7c1df1beb7df0a995fbbd9efc55a82df90acf6eba1b9a899f2bac35ab0f5a",
+ "mask_sha256": "b01cd17982323df75cd023c1b5e4e2fa5b135d08cff67d54ead521726f39f4fb",
+ "w": 512,
+ "h": 512,
+ "collagen_fraction": 0.1662,
+ "background": [
+  233,
+  223,
+  222
+ ],
+ "background_source": "per-channel mode of the tile (ties -> higher)"
+}

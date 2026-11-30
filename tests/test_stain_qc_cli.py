@@ -268,8 +268,11 @@ class TestSheetLayout:
         # Uniform 8 x 6 panel grid (user, 2026-11-30): overview = 8 panels wide x 2 tall,
         # then 4 rows of 2 regions, each a 1x4 strip RGB | stain1 | stain2 | residual.
         p = layout["panel_px"]
-        assert layout["grid"] == {"cols": 8, "rows": 6}
-        assert 2 * p <= ov["h"] <= 2 * p + 2 * layout["caption_px"]
+        assert layout["grid"] == {"cols": 8, "rows": 4}             # region grid below the overview
+        # Overview spans the FULL sheet width (user, 2026-11-30): no letterboxing.
+        oi = layout["overview_image"]
+        assert oi["x"] <= 16 and oi["w"] >= img.shape[1] - 32
+        assert ov["h"] == oi["h"] + oi["y"] and oi["y"] == 0
         assert all(c["w"] == 4 * p for c in layout["cells"])
         assert all(p <= c["h"] <= p + layout["caption_px"] for c in layout["cells"])
         assert img.shape[1] - 8 * p <= 4 * 16                     # 8 panels fill the width
@@ -372,6 +375,28 @@ class TestScaleBar:
         assert bars[0]["where"] == "overview"
         assert sum(b["where"] == "cell" for b in bars) == len(layout["cells"])
         s = slides[a]
-        ov = layout["overview_image"]                               # the letterboxed slide image
-        um_per_px_ov = s.mpp * s.level_shape(0)[1] / ov["w"]
+        ov = layout["overview_image"]                               # full-width, tissue-cropped image
+        um_per_px_ov = s.mpp * layout["overview_crop"]["w"] / ov["w"]
         assert abs(bars[0]["px"] * um_per_px_ov - bars[0]["um"]) <= 2 * um_per_px_ov
+
+
+class TestOverviewCrop:
+    def test_overview_cropped_to_tissue_and_contains_regions(self, slides, many_regions):
+        # Slide b: its only region lies in tissue, so the left no-data strip
+        # (64 px, see make_slide_rgb) must be cropped away. (Slide a has regions
+        # placed inside the no-data strip, which the crop must keep.)
+        s = slides[list(slides)[1]]
+        cal = calibrate(slides, many_regions, reference=_ref(), background=BG_TRUTH)
+        img, layout = qc.region_sheets(s, many_regions, cal)[0]
+        crop = layout["overview_crop"]                              # level-0 px
+        H0, W0 = s.level_shape(0)
+        assert 0 <= crop["x"] and crop["x"] + crop["w"] <= W0 and 0 <= crop["y"] and crop["y"] + crop["h"] <= H0
+        assert crop["w"] < W0                                       # the left no-data strip is cropped away
+        for r in many_regions.enabled():
+            if r.slide_id != s.slide_id:
+                continue
+            assert crop["x"] <= r.x and r.x + r.w <= crop["x"] + crop["w"]
+            assert crop["y"] <= r.y and r.y + r.h <= crop["y"] + crop["h"]
+        oi = layout["overview_image"]
+        left = img[oi["y"]:oi["y"] + oi["h"], oi["x"]:oi["x"] + 8]
+        assert left.mean() > 60                                     # not a black no-data band

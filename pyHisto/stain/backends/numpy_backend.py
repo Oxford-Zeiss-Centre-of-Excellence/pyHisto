@@ -94,11 +94,31 @@ def _java_rank(values: np.ndarray) -> np.ndarray:
     return np.lexsort((zero_key, values))
 
 
+# QuPath ColorDeconvolutionStains HEMATOXYLIN_SPELLINGS / EOSIN_SPELLINGS
+_HEMATOXYLIN_SPELLINGS = {"haematoxylin", "hematoxylin", "haem", "h"}
+_EOSIN_SPELLINGS = {"eosin", "eos", "e"}
+
+
+def _is_h_e(reference: StainMatrix) -> bool:
+    n = [x.strip().lower() for x in reference.names]
+    return (n[0] in _HEMATOXYLIN_SPELLINGS and n[1] in _EOSIN_SPELLINGS
+            and reference.names[2] == StainMatrix.RESIDUAL_NAME)
+
+
 def order_like_reference(s1, s2, reference: StainMatrix | None):
     """QuPath ESV L222-237: swap if that fits the reference better; names
-    come from the reference (default 'Stain 1', 'Stain 2')."""
+    come from the reference (default 'Stain 1', 'Stain 2').
+
+    For an H&E reference (QuPath ``isH_E``: stain 1 named hematoxylin, stain 2
+    eosin, third a residual) QuPath instead puts the vector with the larger
+    red OD first (ESV L222-228).
+    """
     if reference is None:
         return StainMatrix(["Stain 1", "Stain 2"], [s1, s2])
+    if _is_h_e(reference):
+        if s1[0] < s2[0]:
+            s1, s2 = s2, s1
+        return StainMatrix([reference.names[0], reference.names[1]], [s1, s2])
     r1, r2 = reference.vectors[0], reference.vectors[1]
     a11, a12 = angle_deg(s1, r1), angle_deg(s1, r2)
     a21, a22 = angle_deg(s2, r1), angle_deg(s2, r2)

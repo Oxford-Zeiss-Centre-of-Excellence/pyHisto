@@ -16,7 +16,8 @@
 ## `stain_map.json`
 
 The format the collagen pipeline and QuPath-derived maps already use: stain
-name → unit RGB optical-density vector, in order.
+name → unit RGB optical-density vector, in order. The stain names are those of
+the [staining protocol](../imaging/staining-protocols.md) (this example: `psr-fg`).
 
 ```json
 {
@@ -37,13 +38,13 @@ and seed give byte-identical files.
 
 | Key | Type | Meaning |
 |---|---|---|
-| `stains` | stain map | **The result**: robust spherical median per stain, Residual = cross product. |
+| `stains` | stain map | **The result**: robust spherical median per stain, Residual $= (\mathbf{s}_1 \times \mathbf{s}_2)/\lVert \mathbf{s}_1 \times \mathbf{s}_2 \rVert$. |
 | `pooled` | stain map or `null` | Pooled-pixel estimate over all enabled regions. Diagnostic only. |
 | `variance` | `{stain: {median, mean, sd, p95, max, n_used}}` | Angular deviation (degrees) of the used regions' vectors from `stains`. |
 | `deviations` | list, one per enabled region | `{stain: degrees}` for used regions, `null` for regions not used. |
 | `excluded` | `{"<index>": reason}` | Enabled regions not used: `"single-stain"` or `"failed"`. Keys are indices into the enabled regions, as strings. |
 | `per_region` | list of stain maps / `null` | Each enabled region's own estimate (`null` when it failed). |
-| `eigen_ratios` | list of numbers / `null` | λ2/λ1 of each region's OD covariance (single-stain check). |
+| `eigen_ratios` | list of numbers / `null` | $\lambda_2/\lambda_1$ of each region's OD covariance (single-stain check). |
 | `params` | object | See below. |
 | `regions` | list of regions | All regions (enabled and disabled), as in `regions.json`. |
 | `pyhisto_version` | string | pyHisto version that wrote the file. |
@@ -54,14 +55,15 @@ and seed give byte-identical files.
 |---|---|
 | `method` | Estimator backend (`numpy` / `qupath`). |
 | `reference` | Reference stain map used for naming/ordering, or `null`. |
+| `protocol` | Added by `histo calibrate`: the [staining protocol](../imaging/staining-protocols.md) whose reference was used (e.g. `"psr-fg"`), or `null` when `--reference FILE` was given. |
 | `background` | Fixed white level if given, else `null`. |
 | `background_per_slide` | `{slide_id: [R, G, B]}` white level used for each slide's regions. |
 | `background_pooled` | White level of the pooled diagnostic. |
 | `smooth` | Whether QuPath's GUI smoothing was applied. |
-| `min_eigen_ratio` | Single-stain threshold (default 0.02). |
+| `min_eigen_ratio` | Single-stain threshold on $\lambda_2/\lambda_1$ (default 0.02). |
 | `estimator` | Extra estimator parameters passed (e.g. `min_stain`). |
 | `aggregation` | `"per-region spherical median (Weiszfeld on S2)"`. |
-| `cli`, `seed` | Added by `histo calibrate`: stores, n_per_slide, size, level, min_tissue_frac, channel_order, reference_file; and the seed. |
+| `cli`, `seed` | Added by `histo calibrate`: stores, n_per_slide, size, level, min_tissue_frac, channel_order, reference_file, protocol; and the seed. |
 
 ## `regions.json` (`RegionSet.to_json()`)
 
@@ -69,7 +71,7 @@ and seed give byte-identical files.
 {
   "version": 1,
   "regions": [
-    {"slide_id": "out_s1.ome.zarr", "level": 0, "x": 29866, "y": 5189,
+    {"slide_id": "slide.ome.zarr", "level": 0, "x": 29871, "y": 5351,
      "w": 512, "h": 512, "source": "auto", "enabled": true}
   ]
 }
@@ -81,6 +83,6 @@ and seed give byte-identical files.
 
 ## Input: OME-Zarr
 
-See [Slides and OME-Zarr](../concepts/slides.md): NGFF 0.5 (tanoa) or 0.4,
+See [Slides and OME-Zarr](../concepts/slides.md): NGFF 0.5 ([tanoa](https://github.com/Oxford-Zeiss-Centre-of-Excellence/Tanoa)) or 0.4,
 uint8, 3 channels, with `omero` channel labels or an explicit
 `channel_order`.

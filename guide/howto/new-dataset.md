@@ -8,7 +8,7 @@
 
 ## 1. Convert every file
 
-Convert the CZI files of the dataset to OME-Zarr with tanoa
+Convert the CZI files of the dataset to OME-Zarr with [tanoa](https://github.com/Oxford-Zeiss-Centre-of-Excellence/Tanoa)
 (`tanoa convert file.czi zarr/file.ome.zarr --series all` writes one store per
 scene) into one folder, for example `zarr/`.
 
@@ -24,7 +24,7 @@ gets `--n-per-slide` regions.
 === "Command line"
 
     ```bash
-    pixi run histo calibrate zarr/*.ome.zarr \
+    pixi run histo calibrate zarr/*.ome.zarr --protocol psr-fg \
         --n-per-slide 12 --size 512 --seed 0 \
         --out qc/calibration_2026-11-30
     ```
@@ -37,10 +37,14 @@ gets `--n-per-slide` regions.
 
     slides = [histo.open_slide(p) for p in sorted(Path("zarr").glob("*.ome.zarr"))]
     regions = histo.stain.propose_regions(slides, n_per_slide=12, size_px=512, seed=0)
-    reference = histo.StainMatrix(["PSR", "FG"], [(0.20, 0.85, 0.48), (0.90, 0.25, 0.36)])
+    reference = histo.stain.reference("psr-fg")   # your staining protocol
     cal = histo.stain.calibrate(slides, regions, reference=reference)
     histo.stain.qc.report(cal, slides, "qc/calibration_2026-11-30")
     ```
+
+Replace `psr-fg` by your [staining protocol](../imaging/staining-protocols.md)
+(`psr`, `masson-trichrome`, `he`, `h-dab`, ...), or pass `--reference FILE`
+for a stain that is not built in.
 
 Every slide is opened lazily; only the sampled boxes and a coarse level per
 slide (for the tissue mask and background) are read, so this works over a
@@ -74,8 +78,9 @@ network share too.
 
 1. Read the variance table in `report.html`
    ([what it means](../concepts/variance.md)).
-2. Look at every QC sheet ([how](read-qc-sheet.md)): PSR on collagen, FG on
-   cytoplasm and muscle, Residual nearly empty.
+2. Look at every QC sheet ([how](read-qc-sheet.md)): each stain where it
+   belongs (for PSR + FG: PSR on collagen, FG on cytoplasm and muscle),
+   Residual nearly empty.
 3. Look at the regions marked **not used**: they should be single-stain areas.
    If many are, choose larger regions so that each one contains both stains.
 

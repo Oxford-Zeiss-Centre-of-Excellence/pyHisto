@@ -2,7 +2,8 @@
 
 ## The idea in plain words
 
-Even on one slide, the colour of PSR is not perfectly constant: section
+Even on one slide, the colour of a stain (PSR in the examples on this page,
+from a PSR + Fast Green dataset) is not perfectly constant: section
 thickness, fibre density, local dye uptake and scanner focus all shift it a
 little. Calibration therefore does two things:
 
@@ -17,14 +18,20 @@ analyst, not a grade.
 ```text
 stain variance across regions (deg):
   stain       median    mean      sd     p95     max  n_used
-  PSR           4.99    5.73    4.59   13.05   18.49      12
-  FG            2.51    2.72    1.89    6.14    6.97      12
-  Residual      4.17    4.67    2.57    8.88    9.30      12
+  PSR           6.39    6.39    3.71   12.72   12.84      12
+  FG            2.00    2.17    1.13    3.92    4.96      12
+  Residual      2.80    3.51    2.28    7.16   10.15      12
 ```
 
 For every used region, pyHisto computes the angle (in degrees) between that
-region's vector and the calibrated vector. The table summarises these angles
-per stain:
+region's vector $\mathbf{u}$ and the calibrated vector $\mathbf{v}$:
+
+$$
+\theta = \arccos\!\left(\frac{\mathbf{u}\cdot\mathbf{v}}{\lVert\mathbf{u}\rVert\,\lVert\mathbf{v}\rVert}\right), \qquad 0^\circ \le \theta \le 180^\circ
+$$
+
+(the cosine is clipped to $[-1, 1]$; the sign is not folded, so opposite
+vectors are 180° apart). The table summarises these angles per stain:
 
 | Column | Meaning |
 |---|---|
@@ -35,27 +42,46 @@ per stain:
 | `n_used` | regions that contributed (single-stain / failed ones excluded) |
 
 The per-region angles are in `calibration.json` (`deviations`) and in the
-caption of every region on the QC sheet (`PSR 3.6°  FG 2.9°`).
+caption of every region on the QC sheet (`PSR 5.3°  FG 1.9°`).
 
 For orientation: the estimator itself reproduces QuPath within 1°, so
 deviations of a few degrees are real differences between regions, not
 numerical noise.
 
-## Why there is no PASS / FAIL
+## A measurement, not a grade
 
-An earlier design graded calibrations PASS/WARN/FAIL against angle
-thresholds and flagged "outlier" regions. It was removed on purpose
-(decision of 2026-11-30):
+Stain colour is not a constant of the slide. The same dye looks slightly
+different in different places, for reasons that are real:
 
-- A threshold would be arbitrary. What spread is acceptable depends on the
-  tissue, the stain protocol and the question being asked.
-- A gate invites "tuning until it passes" instead of looking at the images.
-- A wide spread can be **biology**, not error: PSR on thin alveolar fibres
-  and on dense perivascular bundles need not look identical.
+- **Tissue.** Picrosirius Red bound to thin alveolar fibres and to dense
+  perivascular bundles absorbs light differently; so does a dye in a thick
+  versus a thin part of the section.
+- **Preparation.** Section thickness, staining time, washing and mounting vary
+  across a slide and between slides.
+- **Imaging.** Focus, lamp brightness and the white level of each scan shift
+  the recorded colours a little.
 
-So pyHisto always proceeds when vectors can be computed, reports the numbers,
-and leaves the judgement to a person looking at the QC sheets. The report
-shows numbers only: no badges, no red colouring of "bad" regions.
+The spread of the per-region vectors puts a number on all of this together. It
+answers *how much does the stain colour vary in this dataset?* There is no
+single angle above which a calibration becomes "wrong": whether 3° or 10°
+matters depends on the tissue, the stain protocol and the size of the effect
+you want to measure.
+
+So the useful questions are:
+
+1. **Is the spread small compared with what you are measuring?** If the groups
+   you compare differ by a few percentage points of collagen, check how much the
+   result moves when the stain vectors change by the observed spread (for
+   example by recalculating with a few of the per-region vectors).
+2. **Where does the spread come from?** Look at the regions with the largest
+   deviation on the QC sheet. A region full of blood, folds or out-of-focus
+   tissue explains a large angle; a region of normal tissue that simply stains
+   differently is part of the real variation.
+3. **Is it consistent across datasets?** Comparing the variance table between
+   staining batches is a quick way to spot a batch that behaves differently.
+
+The QC report therefore shows the numbers and the images side by side and
+leaves the interpretation to you.
 
 ## What to do with a large spread
 
