@@ -6,33 +6,18 @@ pyHisto 這兩個量到的向量**叫什麼名字**，以及**以什麼順序**�
 
 ## 內建的染色方法
 
-| 染色方法 | 染劑 1 | 染劑 2 | 典型用途 | 第三種染劑（不估計） | 參考向量來源 |
+| 染色方法 | 範例（RGB \| 染劑 1 \| 染劑 2） | 染劑（1 / 2） | 典型用途 | 第三種染劑（不估計） | 參考向量來源 |
 |---|---|---|---|---|---|
-| `psr-fg`（預設） | PSR | FG（固綠） | 膠原蛋白，並以固綠對比染色非膠原蛋白 | 苦味酸和任何細胞核染劑都歸入 Residual | pyHisto 原本 `histo calibrate` 的預設（大致的 PSR／固綠方向） |
-| `psr` | PSR | Background (picric acid)（苦味酸背景） | **沒有**對比染色的天狼星紅 | 任何細胞核染劑（例如 Weigert 蘇木素）歸入 Residual | PSR 同 `psr-fg`；苦味酸為近似的黃色（純藍光吸收者，即 Fiji Colour Deconvolution 中「CMY」的黃色） |
-| `masson-trichrome` | Collagen (aniline/methyl blue)（膠原蛋白，苯胺藍／甲基藍） | Cytoplasm (Biebrich scarlet/ponceau-fuchsin)（細胞質，Biebrich 猩紅／麗春紅－品紅） | Masson 三色染色：膠原蛋白呈藍色，細胞質和肌肉呈紅色 | 鐵蘇木素（細胞核）：不是兩個向量之一；原則上歸入 Residual，但因為呈藍黑色，大多落在藍色通道（見[首頁](../index.md)） | Fiji Colour Deconvolution，「Masson Trichrome」 |
-| `he` | Hematoxylin（蘇木素） | Eosin（伊紅） | H&E | — | QuPath 0.7.0 預設值 |
-| `h-dab` | Hematoxylin（蘇木素） | DAB | 明視野免疫組織化學（IHC） | — | QuPath 0.7.0 預設值（Ruifrok & Johnston） |
-| `azan-mallory` | Collagen (aniline blue)（膠原蛋白，苯胺藍） | Nuclei/cytoplasm (azocarmine)（細胞核／細胞質，偶氮胭脂紅） | Azan（Heidenhain）／Mallory 三色染色 | 橘黃 G 歸入 Residual | Fiji Colour Deconvolution，「Azan-Mallory」 |
-| `alcian-blue-h` | Alcian blue（阿爾辛藍） | Hematoxylin（蘇木素） | 酸性黏液／GAG | 若改用核固紅對比染色，則未納入模型 | Fiji Colour Deconvolution，「Alcian blue & H」 |
+| `psr-fg`（預設） | ![PSR/FG 小鼠肺臟：RGB、PSR、FG](../assets/img/figures/protocol_psr_fg.jpg){ width="300" loading=lazy }<br><small>小鼠肺臟，第 16 週 · [影像出處](data-sources.md)</small> | PSR / FG（固綠） | 膠原蛋白，並以固綠對比染色非膠原蛋白 | 苦味酸和任何細胞核染劑都歸入 Residual | pyHisto 原本 `histo calibrate` 的預設（大致的 PSR／固綠方向） |
+| `psr` | ![僅 PSR 的人類肝臟影像塊：RGB、PSR、苦味酸背景](../assets/img/figures/protocol_psr.jpg){ width="300" loading=lazy }<br><small>人類肝臟（MASLD），512 px 影像塊 · [影像出處](data-sources.md)</small> | PSR / Background (picric acid)（苦味酸背景） | **沒有**對比染色的天狼星紅 | 任何細胞核染劑（例如 Weigert 蘇木素）歸入 Residual | PSR 同 `psr-fg`；苦味酸為近似的黃色（純藍光吸收者，即 Fiji Colour Deconvolution 中「CMY」的黃色） |
+| `masson-trichrome` | ![Masson 三色染色小鼠腎臟：RGB、膠原蛋白、細胞質](../assets/img/figures/protocol_masson_trichrome.jpg){ width="300" loading=lazy }<br><small>小鼠腎臟 · [影像出處](data-sources.md)</small> | Collagen (aniline/methyl blue)（膠原蛋白，苯胺藍／甲基藍） / Cytoplasm (Biebrich scarlet/ponceau-fuchsin)（細胞質，Biebrich 猩紅／麗春紅－品紅） | Masson 三色染色：膠原蛋白呈藍色，細胞質和肌肉呈紅色 | 鐵蘇木素（細胞核）：不是兩個向量之一；原則上歸入 Residual，但因為呈藍黑色，大多落在藍色通道（見[首頁](../index.md)） | Fiji Colour Deconvolution，「Masson Trichrome」 |
+| `he` | ![H&E 裁切影像：RGB、蘇木素、伊紅](../assets/img/figures/protocol_he.jpg){ width="300" loading=lazy }<br><small>明視野 H&E（來源未註明組織） · [影像出處](data-sources.md)</small> | Hematoxylin（蘇木素） / Eosin（伊紅） | H&E | — | QuPath 0.7.0 預設值 |
+| `h-dab` | 目前還沒有公開範例。 | Hematoxylin（蘇木素） / DAB | 明視野免疫組織化學（IHC） | — | QuPath 0.7.0 預設值（Ruifrok & Johnston） |
+| `azan-mallory` | 目前還沒有公開範例。 | Collagen (aniline blue)（膠原蛋白，苯胺藍） / Nuclei/cytoplasm (azocarmine)（細胞核／細胞質，偶氮胭脂紅） | Azan（Heidenhain）／Mallory 三色染色 | 橘黃 G 歸入 Residual | Fiji Colour Deconvolution，「Azan-Mallory」 |
+| `alcian-blue-h` | 目前還沒有公開範例。 | Alcian blue（阿爾辛藍） / Hematoxylin（蘇木素） | 酸性黏液／GAG | 若改用核固紅對比染色，則未納入模型 | Fiji Colour Deconvolution，「Alcian blue & H」 |
 
-### 範例
+**範例：** 凡是有公開或已註明出處影像的染色方法，各放一個裁切範例。每列顯示經白色校正的 RGB 裁切影像及其兩種染劑，每種染劑單獨以自己的顏色重新繪出（白色 = 沒有）； 向量**只從該裁切影像**估計，使用 `histo.stain.estimate(rgb, reference=histo.stain.reference(name))`，再以 `histo.stain.qc.channel_separation` 繪出。
 
-凡是有公開或已註明出處影像的染色方法，各放一個裁切範例。每列顯示經白色校正的
-RGB 裁切影像及其兩種染劑，每種染劑單獨以自己的顏色重新繪出（白色 = 沒有）；
-向量**只從該裁切影像**估計，使用
-`histo.stain.estimate(rgb, reference=histo.stain.reference(name))`，再以
-`histo.stain.qc.channel_separation` 繪出。
-
-| 染色方法 | RGB \| 染劑 1 \| 染劑 2 | 影像 |
-|---|---|---|
-| `psr-fg` | ![PSR/FG 小鼠肺臟：RGB、PSR、FG](../assets/img/figures/protocol_psr_fg.jpg){ width="420" loading=lazy } | 小鼠肺臟，第 16 週。影像：Dafni Gyftaki-Venieri 與 Nan Yang，Nanchahal 研究組，牛津大學 Kennedy 風濕病研究所。 |
-| `psr` | ![僅 PSR 的人類肝臟影像塊：RGB、PSR、苦味酸背景](../assets/img/figures/protocol_psr.jpg){ width="420" loading=lazy } | 人類肝臟（MASLD），512 px 影像塊。Image: Decoding Fibrosis / CoCoMASLD tiles — Wojciechowska M., Zenodo, [doi:10.5281/zenodo.20929332](https://doi.org/10.5281/zenodo.20929332), CC BY 4.0 (tile unmodified; panels derived). |
-| `masson-trichrome` | ![Masson 三色染色小鼠腎臟：RGB、膠原蛋白、細胞質](../assets/img/figures/protocol_masson_trichrome.jpg){ width="420" loading=lazy } | 小鼠腎臟。Image: OpenSlide test data, Zeiss-5, Venklab, Pathology, UTHSCSA ([source](https://openslide.cs.cmu.edu/download/openslide-testdata/Zeiss/)), CC0 1.0. |
-| `he` | ![H&E 裁切影像：RGB、蘇木素、伊紅](../assets/img/figures/protocol_he.jpg){ width="420" loading=lazy } | 明視野 H&E（來源未註明組織）。Image: OpenSlide test data, Aperio `CMU-1-Small-Region.svs` ([source](https://openslide.cs.cmu.edu/download/openslide-testdata/Aperio/)), CC0 1.0. |
-| `h-dab` | 目前還沒有公開範例。 | — |
-| `azan-mallory` | 目前還沒有公開範例。 | — |
-| `alcian-blue-h` | 目前還沒有公開範例。 | — |
 
 `histo calibrate --list-protocols` 會列出這份清單和參考向量；
 `histo.stain.protocol_info(name)` 則回傳每個染色方法的說明、第三種染劑的
