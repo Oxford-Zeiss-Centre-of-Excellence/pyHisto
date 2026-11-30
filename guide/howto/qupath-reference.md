@@ -15,6 +15,7 @@ for checking, not a production path.
     ```
 
     (or put `QuPath` on your `PATH`).
+
 3. Check:
 
     ```bash

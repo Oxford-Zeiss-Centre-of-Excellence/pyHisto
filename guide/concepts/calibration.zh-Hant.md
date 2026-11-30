@@ -62,6 +62,7 @@ pyHisto 使用 QuPath 本身的演算法（「Estimate stain vectors」，QuPath
 
     （位置從 0 起算）。它們的 OD 向量正規化為長度 1 後，就是兩個染色向量
     $\mathbf{s}_1, \mathbf{s}_2$。
+
 5. 依照**參考**，也就是你選的[染色方法](../imaging/staining-protocols.md)（預設為
    `psr-fg`：大致的 PSR/FG 方向），替它們命名和排序：參考只決定哪個是哪個。
 6. Residual = 兩者外積再正規化：
@@ -78,10 +79,12 @@ pyHisto 使用 QuPath 本身的演算法（「Estimate stain vectors」，QuPath
 相符。
 
 <figure markdown="span">
-  ![同一個肝臟影像塊的三個面板：PSR 染色影像塊、疊在上面的藍色專家膠原蛋白遮罩，以及 pyHisto 分離出的 PSR 通道](../assets/img/figures/cocomasld_psr_expert_mask.jpg)
-  <figcaption markdown>一個公開的 PSR 染色肝臟影像塊 (a)、其專家膠原蛋白標註
-  (b，藍色)，以及用 pyHisto 估計的向量得到的 PSR 通道 (c)。對 (c) 套用簡單的
-  Otsu 閾值，與 (b) 的 Dice 為 0.78。
+  ![同一個肝臟影像塊的三個面板（肝細胞周圍有細膠原纖維、幾乎沒有空白玻片）：PSR 染色影像塊、以藍色輪廓疊在上面的專家膠原蛋白標註，以及 pyHisto 分離出的 PSR 通道](../assets/img/figures/cocomasld_psr_expert_mask.jpg)
+  <figcaption markdown>一個空白玻片很少的公開 PSR 染色肝臟影像塊 (a)、其專家
+  膠原蛋白標註（b，藍色輪廓），以及用 pyHisto 估計的向量得到的 PSR 通道 (c)。
+  由於影像塊中的玻片太少、無法量測它自己的白色，$I_0$ 採用資料集的玻片顏色
+  （由 12 個影像塊量測）。對 (c) 套用簡單的 Otsu 閾值，與 (b) 的 Dice 為 0.75
+  （12 個影像塊：平均 0.69，範圍 0.15–0.89）。
   Decoding Fibrosis / CoCoMASLD tiles — Wojciechowska M., Zenodo, [doi:10.5281/zenodo.20929332](https://doi.org/10.5281/zenodo.20929332), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).</figcaption>
 </figure>
 
@@ -159,11 +162,83 @@ flowchart LR
 
 ## 背景 $I_0$ { #the-background-i0 }
 
-白色基準很重要：OD 以及向量都取決於它。QuPath 的 GUI 取平滑影像各通道的
-**眾數**，這需要裁切區域內有一大片空白玻片。pyHisto 則改為**逐切片**量測：
-從一個粗略的金字塔層級（長邊約 1024 px）取所有非無資料像素各通道的眾數
-（同票時取較亮的值）。在以玻片為主的切片上，這就是玻片的顏色。在教學用的
-切片中它是 `(212, 214, 212)`，明顯比 255 暗。
+### 「白色」本身不是一種顏色
+
+白光是所有可見波長的混合。相機感測器只有在各通道已針對該光源校正平衡時，
+才會把它記錄成紅、綠、藍三值相等：這種校正就是**白平衡**。在明視野中，「白色」
+是穿過乾淨玻片、封片劑和蓋玻片的光，再由掃描器以它自己的燈源光譜、濾鏡、
+感測器和白平衡設定記錄下來。因此空白玻片通常不是 `(255, 255, 255)`，而是帶點
+色調的灰色，而且會因掃描器、燈源、切片甚至日期而不同：世上有許多**不同的白色**。
+
+<figure markdown="span">
+  ![七個實際量測的空白玻片顏色色塊，每個旁邊有一條純白色條：四個肝臟 PSR 影像塊是偏粉紅的灰色（約 230, 220, 220）；三色染色腎臟掃描與小鼠肺臟教學切片是約 210 的中性灰；一張 H&E 掃描為 246, 243, 243](../assets/img/figures/wb_different_whites.jpg)
+  <figcaption markdown>不同的白色：真實掃描中量測到的空白玻片顏色（各通道眾數，
+  與 pyHisto 量測 $I_0$ 的方式相同），每個旁邊都有一條純 `(255, 255, 255)` 色條。
+  肝臟 PSR 影像塊：Decoding Fibrosis / CoCoMASLD tiles — Wojciechowska M., Zenodo,
+  [doi:10.5281/zenodo.20929332](https://doi.org/10.5281/zenodo.20929332),
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。腎臟三色染色：
+  OpenSlide test data, Zeiss-5, Venklab, Pathology, UTHSCSA（CC0）。H&E：OpenSlide
+  test data, Aperio CMU-1-Small-Region（CC0）。小鼠肺臟：影像：Dafni
+  Gyftaki-Venieri 與 Nan Yang，Nanchahal 研究組，牛津大學 Kennedy 風濕病研究所。</figcaption>
+</figure>
+
+### 為什麼 OD 需要正確的白色
+
+OD 是**相對於那個白色**、逐通道定義的：
+
+$$
+\mathrm{OD}_c = -\log_{10}\frac{I_c}{I_{0,c}}
+$$
+
+因此空白玻片（$I_c = I_{0,c}$）的 OD 為 0，只有染劑會讓它增加。若用了錯誤的
+白色 $I'_{0,c}$（例如玻片是 212 卻用 255），每個像素的 OD 在各通道都會平移
+同一個常數，
+
+$$
+\mathrm{OD}'_c = \mathrm{OD}_c + \log_{10}\frac{I'_{0,c}}{I_{0,c}},
+$$
+
+玻片本身也會得到非零的 OD（$\log_{10}(255/212) \approx 0.08$）。當各通道的
+平移量不同，也就是玻片帶有色調時，這個平移本身就指向一個顏色方向：量測到的
+染色向量會傾斜，各染劑的含量隨之改變，膠原蛋白百分比也跟著變。
+
+逐通道的 $I_0$ 同時也就是**白平衡校正**：把每個通道除以 $I_{0,c}$，量測到的
+玻片就會對應到 $(1, 1, 1)$，不論掃描器的白色是什麼。因此直接從切片本身量測
+$I_0$，可以讓白色不同的掃描彼此可比。
+
+<figure markdown="span">
+  ![同一個肝臟影像塊在六種模擬白平衡下的格狀圖；每欄下方依序是量測到的玻片顏色、以 I0 = 255 計算的 PSR 通道（隨白平衡改變），以及以 I0 = 量測玻片計算的 PSR 通道（六欄看起來都一樣）](../assets/img/figures/wb_same_tile.jpg)
+  <figcaption markdown>同一個 PSR 影像塊在模擬白平衡誤差下的樣子（先以其玻片
+  正規化，再乘上各通道增益，例如「strongly off」為 $\times(1.0,\,0.75,\,0.55)$）。
+  第 2 列：量測到的玻片顏色，旁邊是純白色條。第 3 列：以 $I_0 = 255$ 得到的
+  PSR 通道：色調在玻片上變成了 PSR，或是抹去了真實的 PSR，膠原蛋白百分比隨之
+  改變。第 4 列：以 $I_0$ = 量測玻片時，六張 PSR 圖都與中性的那張一致。全程使用
+  相同的染色向量與相同的多層 Otsu 閾值（4 類、第 1 類，逐影像計算）；百分比
+  以組織面積計。影像：Decoding Fibrosis / CoCoMASLD tiles — Wojciechowska M.,
+  Zenodo, [doi:10.5281/zenodo.20929332](https://doi.org/10.5281/zenodo.20929332),
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)（面板為衍生）。</figcaption>
+</figure>
+
+<figure markdown="span">
+  ![含資料點的盒鬚圖：五種模擬白平衡下，膠原蛋白百分比相對於中性影像的變化。以 I0 = 255 時，cool 與 green 分別下降約 15 與 9 個百分點；以 I0 = 量測玻片時，所有條件都在 0 附近約半個百分點以內](../assets/img/figures/wb_effect_boxplot.jpg)
+  <figcaption markdown>12 個公開 PSR 肝臟影像塊在各種模擬白平衡下，膠原蛋白
+  百分比（組織面積的百分點）相對於中性影像的變化：$I_0 = 255$（橘色）與
+  $I_0$ = 量測玻片（藍色）。中位數，$I_0 = 255$ 對量測值：warm +0.3 對 +0.2、
+  cool −15.1 對 +0.2、green −8.7 對 +0.2、dim +0.3 對 0.0、strong −0.4 對 −0.4。
+  使用量測玻片時，每種條件都在 1 個百分點以內。使用 255 時，逐影像的 Otsu
+  閾值吸收了部分平移（warm、dim、strong），儘管 PSR 圖明顯錯誤；其他的
+  （cool、green）則沒有被吸收。全程使用相同的染劑與流程。影像：Decoding
+  Fibrosis / CoCoMASLD tiles — Wojciechowska M., Zenodo,
+  [doi:10.5281/zenodo.20929332](https://doi.org/10.5281/zenodo.20929332),
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。</figcaption>
+</figure>
+
+### pyHisto 如何量測
+
+QuPath 的 GUI 取平滑影像各通道的**眾數**，這需要裁切區域內有一大片空白玻片。
+pyHisto 則改為**逐切片**量測 $I_0$：從一個粗略的金字塔層級（長邊約 1024 px）
+取所有非無資料像素各通道的眾數（同票時取較亮的值）。在以玻片為主的切片上，
+這就是玻片的顏色。在教學用的切片中它是 `(212, 214, 212)`，明顯比 255 暗。
 
 - 每個區域都以**它自己所屬切片**的背景估計，因此照明略有差異的切片也能正確
   處理。

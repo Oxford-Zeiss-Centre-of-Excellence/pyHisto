@@ -69,6 +69,7 @@ ported to NumPy and checked against real QuPath:
 
     (positions count from 0). Their OD vectors, normalised to length 1, are
     the two stain vectors $\mathbf{s}_1, \mathbf{s}_2$.
+
 5. Name and order them like a **reference**, the
    [staining protocol](../imaging/staining-protocols.md) you chose (default
    `psr-fg`: rough PSR/FG directions): the reference only decides which is which.
@@ -87,10 +88,13 @@ checks more than angles: estimate the vectors on a tile, deconvolve, and the
 PSR channel must agree with what an expert annotated as collagen.
 
 <figure markdown="span">
-  ![Three panels of one liver tile: the PSR-stained tile, the expert collagen mask in blue over it, and the PSR channel pyHisto separates](../assets/img/figures/cocomasld_psr_expert_mask.jpg)
-  <figcaption markdown>An open PSR-stained liver tile (a), its expert collagen
-  annotation (b, blue) and the PSR channel from pyHisto's estimated vectors (c).
-  A plain Otsu threshold on (c) reaches Dice 0.78 against (b).
+  ![Three panels of one liver tile with fine collagen fibres around liver cells and little empty glass: the PSR-stained tile, the expert collagen annotation as blue outlines over it, and the PSR channel pyHisto separates](../assets/img/figures/cocomasld_psr_expert_mask.jpg)
+  <figcaption markdown>An open PSR-stained liver tile with little empty glass
+  (a), its expert collagen annotation (b, blue outlines) and the PSR channel
+  from pyHisto's estimated vectors (c). Because the tile has too little glass
+  to measure its own white, $I_0$ is the dataset's glass colour (measured over
+  12 tiles). A plain Otsu threshold on (c) reaches Dice 0.75 against (b)
+  (12 tiles: mean 0.69, range 0.15–0.89).
   Decoding Fibrosis / CoCoMASLD tiles — Wojciechowska M., Zenodo, [doi:10.5281/zenodo.20929332](https://doi.org/10.5281/zenodo.20929332), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).</figcaption>
 </figure>
 
@@ -176,12 +180,95 @@ Only when **no** region is usable does calibration stop with an error.
 
 ## The background $I_0$ { #the-background-i0 }
 
-The white level matters: OD and therefore the vectors depend on it. QuPath's
-GUI takes the per-channel **mode** of a smoothed image, which needs a big
-patch of empty glass in the crop. pyHisto instead measures it **per slide**,
-from a coarse pyramid level (about 1024 px long), as the per-channel mode of
-all non-no-data pixels (ties go to the brighter value). On a mostly-glass
-slide this is the glass colour. In the tutorial slide it was
+### "White" is not a colour of its own
+
+White light is a mixture of all visible wavelengths. A camera sensor records
+it as equal red, green and blue values only when its channels are balanced for
+that light source: this balancing is **white balance**. In brightfield, "white"
+is the light that passes through clean glass, mountant and coverslip, recorded
+by a scanner with its own lamp spectrum, filters, sensor and white-balance
+setting. So the empty glass is usually not `(255, 255, 255)` but a slightly
+tinted grey, and it differs between scanners, lamps, slides and even days:
+there are many **different whites**.
+
+<figure markdown="span">
+  ![Seven colour swatches of measured empty glass, each next to a pure white strip: four liver PSR tiles with pinkish greys around 230, 220, 220; a trichrome kidney scan and the mouse lung tutorial slide with neutral greys around 210; an H&E scan at 246, 243, 243](../assets/img/figures/wb_different_whites.jpg)
+  <figcaption markdown>Different whites: the measured colour of empty glass
+  (per-channel mode, as pyHisto measures $I_0$) in real scans, each next to a
+  pure `(255, 255, 255)` strip. Liver PSR tiles: Decoding Fibrosis / CoCoMASLD
+  tiles — Wojciechowska M., Zenodo,
+  [doi:10.5281/zenodo.20929332](https://doi.org/10.5281/zenodo.20929332),
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Kidney trichrome:
+  OpenSlide test data, Zeiss-5, Venklab, Pathology, UTHSCSA (CC0). H&E: OpenSlide
+  test data, Aperio CMU-1-Small-Region (CC0). Mouse lung: Images: Dafni
+  Gyftaki-Venieri and Nan Yang, Nanchahal Group, Kennedy Institute of
+  Rheumatology, University of Oxford.</figcaption>
+</figure>
+
+### Why OD needs the right white
+
+OD is defined **relative to that white**, channel by channel:
+
+$$
+\mathrm{OD}_c = -\log_{10}\frac{I_c}{I_{0,c}}
+$$
+
+so empty glass ($I_c = I_{0,c}$) has OD 0 and only the stains add to it. With a
+wrong white $I'_{0,c}$ (for example 255 when the glass is 212), every pixel's
+OD is shifted by the same constant in each channel,
+
+$$
+\mathrm{OD}'_c = \mathrm{OD}_c + \log_{10}\frac{I'_{0,c}}{I_{0,c}},
+$$
+
+and the glass itself gets a non-zero OD ($\log_{10}(255/212) \approx 0.08$).
+When the shift differs between channels, i.e. the glass is tinted, it points
+in a colour direction of its own: the measured stain vectors tilt, the
+amounts of each stain change, and so does the collagen %.
+
+The per-channel $I_0$ is also the **white-balance correction**: dividing each
+channel by $I_{0,c}$ maps the measured glass to $(1, 1, 1)$, whatever the
+scanner's white was. Measuring $I_0$ from the slide itself therefore makes
+scans with different whites comparable.
+
+<figure markdown="span">
+  ![A grid of one liver tile under six simulated white balances; below each, the measured glass colour, then the PSR channel computed with I0 = 255, which changes with the white balance, and with I0 = the measured glass, which looks the same in all six](../assets/img/figures/wb_same_tile.jpg)
+  <figcaption markdown>One PSR tile under simulated white-balance errors
+  (the tile normalised by its glass, then per-channel gains such as
+  $\times(1.0,\,0.75,\,0.55)$ for "strongly off"). Row 2: the measured glass
+  colour next to a pure white strip. Row 3: the PSR channel with
+  $I_0 = 255$ — the tint becomes PSR in the glass, or removes real PSR, and
+  the collagen % moves. Row 4: with $I_0$ = measured glass, all six PSR maps
+  match the neutral one. Same stain vectors and the same multi-Otsu
+  threshold (4 classes, class 1, computed per image) throughout; collagen %
+  of tissue. Image: Decoding Fibrosis / CoCoMASLD tiles — Wojciechowska M.,
+  Zenodo, [doi:10.5281/zenodo.20929332](https://doi.org/10.5281/zenodo.20929332),
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (panels derived).</figcaption>
+</figure>
+
+<figure markdown="span">
+  ![Box-and-whisker plot with points: change in collagen percent against the neutral image for five simulated white balances. With I0 = 255 the cool and green conditions drop by about 15 and 9 points; with I0 = measured glass all conditions stay within about half a point of zero](../assets/img/figures/wb_effect_boxplot.jpg)
+  <figcaption markdown>Change in collagen % (percentage points of tissue)
+  against the neutral image for 12 open PSR liver tiles, per simulated white
+  balance, with $I_0 = 255$ (orange) and $I_0$ = measured glass (blue).
+  Medians, $I_0 = 255$ vs measured: warm +0.3 vs +0.2, cool −15.1 vs +0.2,
+  green −8.7 vs +0.2, dim +0.3 vs 0.0, strong −0.4 vs −0.4. With the measured
+  glass every condition stays within 1 point. With 255 the per-image Otsu
+  threshold absorbs some shifts (warm, dim, strong) even though the PSR maps
+  are visibly wrong, but not others (cool, green). Same stains and
+  pipeline throughout. Images: Decoding Fibrosis / CoCoMASLD tiles —
+  Wojciechowska M., Zenodo,
+  [doi:10.5281/zenodo.20929332](https://doi.org/10.5281/zenodo.20929332),
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).</figcaption>
+</figure>
+
+### How pyHisto measures it
+
+QuPath's GUI takes the per-channel **mode** of a smoothed image, which needs a
+big patch of empty glass in the crop. pyHisto instead measures $I_0$ **per
+slide**, from a coarse pyramid level (about 1024 px long), as the per-channel
+mode of all non-no-data pixels (ties go to the brighter value). On a
+mostly-glass slide this is the glass colour. In the tutorial slide it was
 `(212, 214, 212)`, noticeably darker than 255.
 
 - Each region is estimated with **its own slide's** background, so slides

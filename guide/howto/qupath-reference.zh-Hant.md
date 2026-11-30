@@ -15,6 +15,7 @@ vectors」的移植版。若要與**真正的 QuPath** 比對，pyHisto 可以�
     ```
 
     （或把 `QuPath` 放進你的 `PATH`）。
+
 3. 檢查：
 
     ```bash
