@@ -285,3 +285,35 @@ class TestWhiteBalance:
     def test_nodata_stays_black(self, grey_slide):
         img = qc.region_overlay(grey_slide, RegionSet([]))
         assert img[img.shape[0] // 2, 2].max() <= 10 or tuple(img[img.shape[0] // 2, 2]) == (200, 0, 200)
+
+
+# --------------------------------------------------------------------------- #
+# Scale bars (user, 2026-11-30): every QC image carries a physical scale bar,
+# drawn AFTER the final resize so its length/label match the pixels shown.
+class TestScaleBar:
+    @pytest.mark.parametrize("um_per_px,width", [(0.1725, 512), (2.76, 1024), (11.04, 2048), (0.5, 200)])
+    def test_nice_length_and_fraction(self, um_per_px, width):
+        img = np.full((300, width, 3), 255, np.uint8)
+        out, bar = qc.add_scale_bar(img, um_per_px)
+        mant = bar["um"] / 10 ** np.floor(np.log10(bar["um"]))
+        assert round(mant, 6) in (1.0, 2.0, 5.0)                   # 1-2-5 sequence
+        assert abs(bar["px"] * um_per_px - bar["um"]) <= um_per_px  # length is physically right
+        assert 0.08 * width <= bar["px"] <= 0.35 * width
+        assert (out != img).any()                                   # something was drawn
+        assert bar["label"].endswith(("µm", "mm"))
+
+    def test_bad_scale_raises(self):
+        with pytest.raises(ValueError):
+            qc.add_scale_bar(np.zeros((10, 10, 3), np.uint8), 0)
+
+    def test_sheet_has_bars_for_overview_and_every_cell(self, slides, many_regions):
+        a = list(slides)[0]
+        cal = calibrate(slides, many_regions, reference=_ref(), background=BG_TRUTH)
+        _, layout = qc.region_sheets(slides[a], many_regions, cal)[0]
+        bars = layout["scale_bars"]
+        assert bars[0]["where"] == "overview"
+        assert sum(b["where"] == "cell" for b in bars) == len(layout["cells"])
+        s = slides[a]
+        ov = layout["overview"]
+        um_per_px_ov = s.mpp * s.level_shape(0)[1] / ov["w"]
+        assert abs(bars[0]["px"] * um_per_px_ov - bars[0]["um"]) <= 2 * um_per_px_ov
