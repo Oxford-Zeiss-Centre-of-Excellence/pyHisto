@@ -37,13 +37,24 @@ some FG is counted as PSR (or the reverse), and the collagen % moves.
 
 **The image used, the stain vectors found, and the result:**
 
-<div class="ph-side" markdown>
+<div class="ph-side ph-side--wide" markdown>
 <div class="ph-side__img" markdown>
 
 ![The tutorial mouse-lung scene with the 12 numbered sampling regions](../assets/img/figures/calibration_region_overlay.jpg)
 
 </div>
 <div class="ph-side__body" markdown>
+
+![Three scatter plots of pixel optical density (Red vs Green, Red vs Blue, Green vs Blue); each point is drawn in its own pixel colour, and the calibrated PSR and FG vectors are lines from the origin in their stain colours](../assets/img/figures/stain_vectors_od_planes.jpg)
+
+</div>
+</div>
+
+<p class="ph-caption" markdown>The stain vectors seen the way QuPath's *Visual Stain Editor* shows them:
+  10,000 stained pixels from the 12 sampled regions of the tutorial mouse lung, plotted in optical
+  density (each dot in its own white-corrected colour), with the calibrated PSR and FG vectors drawn
+  from the origin in QuPath's stain colours. Pixels made of one stain fall along its line; mixtures
+  fill the wedge between them. Images: Dafni Gyftaki-Venieri and Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.</p>
 
 | Stain | | Calibrated OD vector (R, G, B) | Reference `psr-fg` | Angle to reference | Variance median / p95 |
 |---|:-:|---|---|:-:|:-:|
@@ -53,17 +64,6 @@ some FG is counted as PSR (or the reverse), and the collagen % moves.
 
 Background $I_0$ = (212, 214, 212), measured on this slide; 12 of 12 regions used.
 
-</div>
-</div>
-
-<figure markdown="span">
-  ![Three scatter plots of pixel optical density (Red vs Green, Red vs Blue, Green vs Blue); each point is drawn in its own pixel colour, and the calibrated PSR and FG vectors are lines from the origin in their stain colours](../assets/img/figures/stain_vectors_od_planes.jpg)
-  <figcaption markdown>The stain vectors seen the way QuPath's *Visual Stain Editor* shows them:
-  10,000 stained pixels from the 12 sampled regions of the tutorial mouse lung, plotted in optical
-  density (each dot in its own white-corrected colour), with the calibrated PSR and FG vectors drawn
-  from the origin in QuPath's stain colours. Pixels made of one stain fall along its line; mixtures
-  fill the wedge between them. Images: Dafni Gyftaki-Venieri and Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.</figcaption>
-</figure>
 
 Check the scatterplots the same way you would in QuPath (see QuPath's
 [*Separating stains → Check scatterplots*](https://qupath.readthedocs.io/en/stable/docs/tutorials/separating_stains.html#check-scatterplots)): each stain's line should run along the

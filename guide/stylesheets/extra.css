@@ -122,3 +122,6 @@
   .md-typeset .ph-side { flex-direction: column; align-items: stretch; }
   .md-typeset .ph-side__img { flex-basis: auto; }
 }
+.md-typeset .ph-side--wide .ph-side__img { flex: 0 0 32%; }
+.md-typeset .ph-side--wide .ph-side__body img { width: 100%; height: auto; margin: 0; }
+.md-typeset .ph-caption { font-size: .68rem; color: var(--md-default-fg-color--light); margin-top: -.3em; }

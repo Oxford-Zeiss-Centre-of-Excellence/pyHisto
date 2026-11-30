@@ -32,13 +32,23 @@ $$
 
 **所用的影像、得到的染色向量，以及結果：**
 
-<div class="ph-side" markdown>
+<div class="ph-side ph-side--wide" markdown>
 <div class="ph-side__img" markdown>
 
 ![教學用小鼠肺臟場景與 12 個編號取樣區域](../assets/img/figures/calibration_region_overlay.jpg)
 
 </div>
 <div class="ph-side__body" markdown>
+
+![三張像素光密度散佈圖（紅對綠、紅對藍、綠對藍）；每個點以該像素本身的顏色繪製，校準後的 PSR 與 FG 向量以各自的染劑顏色從原點畫出](../assets/img/figures/stain_vectors_od_planes.jpg)
+
+</div>
+</div>
+
+<p class="ph-caption" markdown>以 QuPath「Visual Stain Editor」的方式呈現染色向量：取自教學用小鼠肺臟 12 個取樣區域的
+  10,000 個染色像素，畫在光密度空間中（每個點都是它經白色校正後的顏色），校準得到的 PSR 與 FG 向量
+  以 QuPath 的染劑顏色從原點畫出。只含一種染劑的像素落在該向量的直線上；混合染色則填滿兩線之間的扇形區域。
+  Images: Dafni Gyftaki-Venieri and Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.</p>
 
 | 染劑 | | 校準後的 OD 向量 (R, G, B) | 參考 `psr-fg` | 與參考的夾角 | 變異 中位數 / p95 |
 |---|:-:|---|---|:-:|:-:|
@@ -48,16 +58,6 @@ $$
 
 背景 $I_0$ = (212, 214, 212)，在這張切片上量得；12 個區域全部使用。
 
-</div>
-</div>
-
-<figure markdown="span">
-  ![三張像素光密度散佈圖（紅對綠、紅對藍、綠對藍）；每個點以該像素本身的顏色繪製，校準後的 PSR 與 FG 向量以各自的染劑顏色從原點畫出](../assets/img/figures/stain_vectors_od_planes.jpg)
-  <figcaption markdown>以 QuPath「Visual Stain Editor」的方式呈現染色向量：取自教學用小鼠肺臟 12 個取樣區域的
-  10,000 個染色像素，畫在光密度空間中（每個點都是它經白色校正後的顏色），校準得到的 PSR 與 FG 向量
-  以 QuPath 的染劑顏色從原點畫出。只含一種染劑的像素落在該向量的直線上；混合染色則填滿兩線之間的扇形區域。
-  Images: Dafni Gyftaki-Venieri and Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.</figcaption>
-</figure>
 
 請像在 QuPath 中一樣檢查這些散佈圖（見 QuPath 文件
 [*Separating stains → Check scatterplots*](https://qupath.readthedocs.io/en/stable/docs/tutorials/separating_stains.html#check-scatterplots)）：每種染劑的直線應沿著它自己那團像素的邊緣延伸。
