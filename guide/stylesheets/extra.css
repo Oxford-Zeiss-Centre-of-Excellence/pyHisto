@@ -111,3 +111,14 @@
 .md-header__button.md-logo img, .md-header__button.md-logo svg {
   height: 2.2rem; width: auto; border-radius: .45rem; box-shadow: 0 1px 3px #0003;
 }
+
+/* -- side-by-side: image left, table/text right (stacks on narrow screens) -- */
+.md-typeset .ph-side { display: flex; gap: 1.2rem; align-items: center; margin: 1em 0; }
+.md-typeset .ph-side__img { flex: 0 0 42%; }
+.md-typeset .ph-side__img img { width: 100%; height: auto; margin: 0; }
+.md-typeset .ph-side__body { flex: 1 1 auto; min-width: 0; }
+.md-typeset .ph-side__body table:not([class]) { font-size: .7rem; }
+@media screen and (max-width: 59.9375em) {
+  .md-typeset .ph-side { flex-direction: column; align-items: stretch; }
+  .md-typeset .ph-side__img { flex-basis: auto; }
+}

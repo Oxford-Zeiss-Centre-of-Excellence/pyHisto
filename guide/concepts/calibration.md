@@ -37,9 +37,13 @@ some FG is counted as PSR (or the reverse), and the collagen % moves.
 
 **The image used, the stain vectors found, and the result:**
 
-<figure markdown="span">
-  ![The tutorial mouse-lung scene with the 12 numbered sampling regions](../assets/img/figures/calibration_region_overlay.jpg)
-</figure>
+<div class="ph-side" markdown>
+<div class="ph-side__img" markdown>
+
+![The tutorial mouse-lung scene with the 12 numbered sampling regions](../assets/img/figures/calibration_region_overlay.jpg)
+
+</div>
+<div class="ph-side__body" markdown>
 
 | Stain | | Calibrated OD vector (R, G, B) | Reference `psr-fg` | Angle to reference | Variance median / p95 |
 |---|:-:|---|---|:-:|:-:|
@@ -48,6 +52,9 @@ some FG is counted as PSR (or the reverse), and the collagen % moves.
 | **Residual** | <span style="display:inline-block;width:1.1em;height:1.1em;border-radius:3px;vertical-align:-.15em;background:#d18623;border:1px solid #0003"></span> | `0.182, 0.474, −0.861` | `0.226, 0.438, −0.870` | 3.3° | 2.8° / 7.2° |
 
 Background $I_0$ = (212, 214, 212), measured on this slide; 12 of 12 regions used.
+
+</div>
+</div>
 
 <figure markdown="span">
   ![Three scatter plots of pixel optical density (Red vs Green, Red vs Blue, Green vs Blue); each point is drawn in its own pixel colour, and the calibrated PSR and FG vectors are lines from the origin in their stain colours](../assets/img/figures/stain_vectors_od_planes.jpg)

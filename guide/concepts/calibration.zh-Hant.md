@@ -32,9 +32,13 @@ $$
 
 **所用的影像、得到的染色向量，以及結果：**
 
-<figure markdown="span">
-  ![教學用小鼠肺臟場景與 12 個編號取樣區域](../assets/img/figures/calibration_region_overlay.jpg)
-</figure>
+<div class="ph-side" markdown>
+<div class="ph-side__img" markdown>
+
+![教學用小鼠肺臟場景與 12 個編號取樣區域](../assets/img/figures/calibration_region_overlay.jpg)
+
+</div>
+<div class="ph-side__body" markdown>
 
 | 染劑 | | 校準後的 OD 向量 (R, G, B) | 參考 `psr-fg` | 與參考的夾角 | 變異 中位數 / p95 |
 |---|:-:|---|---|:-:|:-:|
@@ -43,6 +47,9 @@ $$
 | **Residual** | <span style="display:inline-block;width:1.1em;height:1.1em;border-radius:3px;vertical-align:-.15em;background:#d18623;border:1px solid #0003"></span> | `0.182, 0.474, −0.861` | `0.226, 0.438, −0.870` | 3.3° | 2.8° / 7.2° |
 
 背景 $I_0$ = (212, 214, 212)，在這張切片上量得；12 個區域全部使用。
+
+</div>
+</div>
 
 <figure markdown="span">
   ![三張像素光密度散佈圖（紅對綠、紅對藍、綠對藍）；每個點以該像素本身的顏色繪製，校準後的 PSR 與 FG 向量以各自的染劑顏色從原點畫出](../assets/img/figures/stain_vectors_od_planes.jpg)
