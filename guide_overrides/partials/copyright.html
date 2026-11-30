@@ -1,0 +1,21 @@
+{#- Footer centre: partner logos, then one line with the licence and the
+    "Made with" credit. Absolute logo URLs, because the i18n plugin builds each
+    language in its own folder (assets live at the root). -#}
+{% set logos = "https://oxford-zeiss-centre-of-excellence.github.io/pyHisto/assets/img/logos/" %}
+<div class="ph-footer">
+  <div class="ph-logos">
+    <a href="https://www.ox.ac.uk" title="University of Oxford" rel="noopener">
+      <img src="{{ logos }}university-of-oxford.png" alt="University of Oxford" height="44">
+    </a>
+    <a href="https://github.com/Oxford-Zeiss-Centre-of-Excellence" title="Oxford-Zeiss Centre of Excellence" rel="noopener">
+      <img src="{{ logos }}oxford-zeiss-coe.png" alt="Oxford-Zeiss Centre of Excellence" height="40">
+    </a>
+    <a href="https://www.eurobioimaging.eu" title="Euro-BioImaging" rel="noopener">
+      <img src="{{ logos }}euro-bioimaging.svg" alt="Euro-BioImaging" height="40">
+    </a>
+  </div>
+  <div class="ph-credits">
+    {% if config.copyright %}<span>{{ config.copyright }}</span><span class="ph-dot">·</span>{% endif %}
+    <span class="ph-made">Made with <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">Material for MkDocs</a></span>
+  </div>
+</div>

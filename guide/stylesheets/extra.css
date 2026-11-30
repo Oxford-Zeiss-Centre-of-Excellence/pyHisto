@@ -10,3 +10,68 @@
   --md-text-font-family: "Noto Sans", "Noto Sans TC", -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif;
   --md-code-font-family: var(--pyhisto-code), "Noto Sans TC";
 }
+
+/* -- colours: Oxford-Zeiss CoE palette, as the Wavu guide ---------------
+   Header and footer are Oxford blue in BOTH schemes (no Material purple). */
+:root > *, [data-md-color-scheme="slate"] {
+  --md-primary-fg-color: #002147;          /* Oxford blue: top bar */
+  --md-primary-fg-color--light: #1d4f8c;
+  --md-primary-fg-color--dark: #00152e;
+  --md-primary-bg-color: #ffffff;           /* text/icons on the top bar */
+  --md-accent-fg-color: #ef6c00;            /* orange accent */
+  --md-accent-fg-color--transparent: #ef6c001a;
+  --md-footer-bg-color: #002147;            /* bottom bar = top bar */
+  --md-footer-bg-color--dark: #002147;
+}
+:root > * { --md-typeset-a-color: #1d5fae; }             /* links on light */
+[data-md-color-scheme="slate"] {
+  --md-typeset-a-color: #7fb2f0;                          /* links on dark: AA contrast */
+  --md-default-bg-color: #12161c;
+}
+/* Active/hover tab underline and nav highlights use the accent, not purple. */
+.md-tabs { background-color: var(--md-primary-fg-color); }
+
+/* -- logo + title ------------------------------------------------------- */
+.md-header__title { font-weight: 700; }
+
+/* -- diagrams: readable Mermaid in both schemes --------------------------
+   Light: dark slate text on white label boxes. Dark: light text on dark label
+   boxes, brighter edges, node fills with enough contrast (WCAG AA). */
+:root > * {
+  --md-mermaid-label-fg-color: #263238;
+  --md-mermaid-label-bg-color: #ffffff;
+  --md-mermaid-edge-color: #37474f;
+  --md-mermaid-node-fg-color: #263238;
+}
+[data-md-color-scheme="slate"] {
+  --md-mermaid-label-fg-color: #e6edf3;
+  --md-mermaid-label-bg-color: #1e2733;
+  --md-mermaid-edge-color: #b0bec5;
+  --md-mermaid-node-fg-color: #e6edf3;
+  --md-mermaid-node-bg-color: #1f3a5f;
+}
+
+/* -- footer: one row = previous | logos + licence | next (Wavu layout) -- */
+.md-footer .md-footer__inner.ph-footer-row {
+  box-sizing: border-box; width: 100%; display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center; gap: 1.2rem; padding: .8rem .8rem;
+}
+.ph-footer-side { display: flex; min-width: 0; }
+.ph-footer-side--next { justify-content: flex-end; }
+.ph-footer-row .md-footer__link { padding-top: .4rem; padding-bottom: .4rem; }
+.ph-footer-center { text-align: center; color: var(--md-footer-fg-color--light); font-size: .64rem; }
+.ph-footer-center a { color: var(--md-footer-fg-color); }
+.ph-logos { display: flex; justify-content: center; align-items: center; gap: 1.4rem; margin-bottom: .45rem; }
+.ph-logos img { height: 2rem; width: auto; display: block; opacity: .95; }
+.ph-logos a:hover img { opacity: 1; }
+.ph-credits { white-space: normal; line-height: 1.5; }
+.ph-dot { margin: 0 .4em; }
+@media screen and (max-width: 59.9375em) {
+  .md-footer .md-footer__inner.ph-footer-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .6rem; }
+  .md-footer .ph-footer-side { overflow: hidden; }
+  .md-footer .ph-footer-center { grid-column: 1 / -1; order: 3; }
+  .md-footer .ph-logos { flex-wrap: wrap; gap: .9rem; }
+  .md-footer .ph-logos img { height: 1.6rem; }
+}
+.md-content .md-typeset .mermaid { text-align: center; }

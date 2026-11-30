@@ -22,6 +22,7 @@ exclude_docs: |
 
 theme:
   name: material
+  custom_dir: guide_overrides   # footer: partner logos + licence (as Wavu)
   language: en
   icon:
     logo: material/microscope
@@ -47,14 +48,14 @@ theme:
   # Dark by default (listed first); the header toggle switches to light.
   palette:
     - scheme: slate
-      primary: deep purple
-      accent: teal
+      primary: custom
+      accent: custom
       toggle:
         icon: material/brightness-4
         name: Switch to light mode
     - scheme: default
-      primary: deep purple
-      accent: teal
+      primary: custom
+      accent: custom
       toggle:
         icon: material/brightness-7
         name: Switch to dark mode
