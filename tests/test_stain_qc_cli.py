@@ -277,10 +277,10 @@ class TestWhiteBalance:
 
     def test_overlay_white_balanced(self, grey_slide):
         img = qc.region_overlay(grey_slide, RegionSet([]))
-        glass = img[-4:, -4:].reshape(-1, 3)                       # bottom-right corner is background
-        assert glass.min() >= 250
+        glass = img[:4, -4:].reshape(-1, 3)                        # top-right corner is glass
+        assert glass.min() >= 250                                  # (bottom-right holds the scale bar)
         raw = qc.region_overlay(grey_slide, RegionSet([]), white_balance=False)
-        assert np.abs(raw[-4:, -4:].reshape(-1, 3).astype(int) - np.array(GREY_BG)).max() <= 3
+        assert np.abs(raw[:4, -4:].reshape(-1, 3).astype(int) - np.array(GREY_BG)).max() <= 3
 
     def test_nodata_stays_black(self, grey_slide):
         img = qc.region_overlay(grey_slide, RegionSet([]))

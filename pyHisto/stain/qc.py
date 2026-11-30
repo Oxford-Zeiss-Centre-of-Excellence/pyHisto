@@ -22,7 +22,8 @@ import numpy as np
 from .matrix import StainMatrix, angle_deg
 from .regions import RegionSet, _as_slide_dict, _tissue, background_rgb
 
-__all__ = ["region_overlay", "channel_separation", "deconvolve", "white_correct", "region_sheets", "report"]
+__all__ = ["region_overlay", "channel_separation", "deconvolve", "white_correct", "add_scale_bar",
+           "region_sheets", "report"]
 
 THUMB_MAX_PX = 1024
 _MAX_PANEL_PX = 1024          # long-side cap of one separation panel
@@ -81,7 +82,7 @@ def white_correct(rgb, background) -> np.ndarray:
 
 
 def channel_separation(rgb, stains: StainMatrix, background=(255, 255, 255), *,
-                       white_balance: bool = True) -> np.ndarray:
+                       white_balance: bool = True, um_per_px=None) -> np.ndarray:
     """Four equal-width panels side by side: RGB | stain 1 | stain 2 | residual.
 
     Each stain panel is that stain's concentration re-rendered alone in its own
@@ -91,10 +92,14 @@ def channel_separation(rgb, stains: StainMatrix, background=(255, 255, 255), *,
     rgb = np.asarray(rgb)
     if rgb.ndim != 3 or rgb.shape[2] != 3:
         raise ValueError(f"rgb must be (H, W, 3), got {rgb.shape}")
+    w_in = rgb.shape[1]
     rgb = _shrink(rgb.astype(np.uint8, copy=False), _MAX_PANEL_PX)
     conc = deconvolve(rgb, stains, background)
     nodata = (rgb == 0).all(axis=-1)
-    panels = [white_correct(rgb, background) if white_balance else rgb]
+    first = white_correct(rgb, background) if white_balance else rgb
+    if um_per_px:                       # scale bar on the RGB panel, at the shown resolution
+        first, _ = add_scale_bar(first, um_per_px * w_in / rgb.shape[1])
+    panels = [first]
     for k in range(3):
         p = _render_single(conc[..., k], stains.vectors[k])
         p[nodata] = 0
@@ -135,7 +140,7 @@ def _region_colours(regions, calibration):
 
 
 def region_overlay(slide, regions, calibration=None, *, max_px: int = THUMB_MAX_PX,
-                   white_balance: bool = True) -> np.ndarray:
+                   white_balance: bool = True, scale_bar: bool = True) -> np.ndarray:
     """Thumbnail of ``slide`` (long side <= ``max_px``) with the tissue outline
     (green), no-data outline (magenta) and the slide's region boxes, labelled with
     their index in ``regions.enabled()``.  Colours: cyan included, orange outlier,
@@ -198,7 +203,69 @@ def region_overlay(slide, regions, calibration=None, *, max_px: int = THUMB_MAX_
             except AttributeError:  # pragma: no cover - very old Pillow
                 pass
             draw.text((tx, ty), label, fill=col)
-    return np.asarray(pil, dtype=np.uint8)
+    out = np.asarray(pil, dtype=np.uint8)
+    if scale_bar and getattr(slide, "mpp", None):
+        out, _ = add_scale_bar(out, slide.mpp * W0 / tw)
+    return out
+
+
+# --------------------------------------------------------------------------- #
+# Scale bar
+# --------------------------------------------------------------------------- #
+def _nice_um(um_per_px, width_px, frac=0.2):
+    """Largest 1-2-5 x 10^k length (um) whose bar is <= ``frac`` of the width,
+    but at least ~8% of it."""
+    target = frac * width_px * um_per_px
+    k = np.floor(np.log10(target))
+    best = None
+    for e in (k - 1, k):
+        for m in (1, 2, 5):
+            um = m * 10.0 ** e
+            if um <= target * 1.0000001:
+                best = um if best is None or um > best else best
+    return float(best)
+
+
+def _um_label(um):
+    if um >= 1000:
+        v = um / 1000.0
+        return f"{v:g} mm"
+    return f"{um:g} µm"
+
+
+def add_scale_bar(img, um_per_px, *, frac: float = 0.2, colour=(0, 0, 0)):
+    """Draw a scale bar (1-2-5 length, ~``frac`` of the width) with its label in
+    the bottom-right corner of ``img`` (H, W, 3) uint8, on a white backing so
+    it reads on tissue and glass.  ``um_per_px`` is for the image AS SHOWN.
+    Returns ``(new_image, {"um", "px", "label", "x", "y"})``."""
+    from PIL import Image, ImageDraw
+
+    if not (um_per_px and np.isfinite(um_per_px) and um_per_px > 0):
+        raise ValueError(f"um_per_px must be a positive number, got {um_per_px!r}")
+    arr = np.ascontiguousarray(np.asarray(img, dtype=np.uint8))
+    h, w = arr.shape[:2]
+    um = _nice_um(um_per_px, w, frac)
+    px = max(1, int(round(um / um_per_px)))
+    label = _um_label(um)
+    thick = max(3, h // 120)
+    font = _font(max(11, min(28, w // 40)))
+    pil = Image.fromarray(arr)
+    d = ImageDraw.Draw(pil)
+    try:
+        tl, tt, tr, tb = d.textbbox((0, 0), label, font=font)
+    except AttributeError:  # pragma: no cover
+        tl, tt, tr, tb = 0, 0, 6 * len(label), 11
+    tw, th = tr - tl, tb - tt
+    pad = max(4, thick)
+    x1 = w - pad * 2
+    x0 = x1 - px
+    y1 = h - pad * 2
+    y0 = y1 - thick
+    ty = y0 - pad - th
+    d.rectangle([min(x0, x1 - tw) - pad, ty - pad, x1 + pad, y1 + pad], fill=(255, 255, 255))
+    d.rectangle([x0, y0, x1 - 1, y1 - 1], fill=colour)
+    d.text((x0 + (px - tw) / 2 - tl, ty - tt), label, fill=colour, font=font)
+    return np.asarray(pil, dtype=np.uint8), {"um": um, "px": px, "label": label, "x": x0, "y": y0}
 
 
 # --------------------------------------------------------------------------- #
@@ -261,9 +328,14 @@ def region_sheets(slide, regions, calibration, *, cols: int = 2, rows: int = 4,
     excluded = dict(getattr(calibration, "excluded", {}) or {})
     outliers = set(getattr(calibration, "outliers", []) or [])
 
-    ov = region_overlay(slide, regions, calibration, max_px=width)
+    ov = region_overlay(slide, regions, calibration, max_px=width, scale_bar=False)
     oh = int(round(ov.shape[0] * width / ov.shape[1]))
     ov = _resize(ov, width, oh)
+    mpp = getattr(slide, "mpp", None)
+    ov_bar = None
+    if mpp:
+        ov, ov_bar = add_scale_bar(ov, mpp * slide.level_shape(0)[1] / width)
+        ov_bar["where"] = "overview"
     cw = (width - (cols + 1) * _GAP) // cols
     pw = cw // 2                                  # one stain panel inside the 2x2 block
     ch = 2 * pw + _CAPTION_PX
@@ -278,13 +350,20 @@ def region_sheets(slide, regions, calibration, *, cols: int = 2, rows: int = 4,
         canvas.paste(Image.fromarray(ov), (0, 0))
         draw = ImageDraw.Draw(canvas)
         cells = []
+        bars = [dict(ov_bar)] if ov_bar else []
         for k, i in enumerate(idxs):
             r = enabled[i]
             x = _GAP + (k % cols) * (cw + _GAP)
             y = oh + _GAP + (k // cols) * (ch + _GAP)
             rgb = slide.read_region(r.level, r.x, r.y, r.w, r.h)
-            block = _quad(channel_separation(rgb, calibration.stains, _region_bg(calibration, r)))
-            canvas.paste(Image.fromarray(_resize(block, 2 * pw, 2 * pw)), (x, y + _CAPTION_PX))
+            block = _resize(_quad(channel_separation(rgb, calibration.stains, _region_bg(calibration, r))),
+                            2 * pw, 2 * pw)
+            if mpp:                     # bar on the RGB quadrant, at the shown resolution
+                q, bar = add_scale_bar(block[:pw, :pw], mpp * slide.downsample(r.level) * r.w / pw)
+                block = block.copy()
+                block[:pw, :pw] = q
+                bars.append({**bar, "where": "cell", "index": i})
+            canvas.paste(Image.fromarray(block), (x, y + _CAPTION_PX))
             if i in excluded:
                 col, status = _COL_EXCLUDED, f"excluded ({excluded[i]})"
             elif i in outliers:
@@ -298,7 +377,7 @@ def region_sheets(slide, regions, calibration, *, cols: int = 2, rows: int = 4,
             draw.text((x + 6, y + 4), f"#{i}  {status}  x={r.x} y={r.y} L{r.level}{dev}",
                       fill=(0, 0, 0), font=font)
             cells.append({"index": i, "x": x, "y": y, "w": 2 * pw, "h": ch})
-        layout = {"overview": {"x": 0, "y": 0, "w": width, "h": oh}, "cells": cells}
+        layout = {"overview": {"x": 0, "y": 0, "w": width, "h": oh}, "cells": cells, "scale_bars": bars}
         sheets.append((np.asarray(canvas, dtype=np.uint8), layout))
     return sheets
 
@@ -360,7 +439,9 @@ def report(calibration, slides, out_dir) -> Path:
         bg = fixed_bg or bgs.get(r.slide_id) or (255, 255, 255)
         rgb = slide_map[r.slide_id].read_region(r.level, r.x, r.y, r.w, r.h)
         name = f"separation_{i:03d}_{_safe(r.slide_id)}.png"
-        _save_png(_quad(channel_separation(rgb, cal.stains, bg)), out / name)  # 2x2: RGB|s1 / s2|res
+        s = slide_map[r.slide_id]
+        upp = s.mpp * s.downsample(r.level) if getattr(s, "mpp", None) else None
+        _save_png(_quad(channel_separation(rgb, cal.stains, bg, um_per_px=upp)), out / name)  # 2x2
         sep_files.append(name)
 
     # QC sheets: overview on top + 2x4 region grid, per slide ------------- #
