@@ -251,3 +251,37 @@ class TestSheetLayout:
         assert first_overlay < first_sep < html.index("Stain vectors")  # previews before tables
         assert "grid-template-columns:repeat(2" in html.replace(" ", "")
         assert "qc_sheet_" in html
+
+
+# --------------------------------------------------------------------------- #
+# White correction for display (user, 2026-11-30): scanner background is grey
+# (e.g. 212,214,212 on the mouse slides); QC RGB views are divided by the
+# slide's measured white so glass shows as white.  white_balance=False = raw.
+GREY_BG = (212, 214, 212)
+
+
+@pytest.fixture
+def grey_slide(tmp_path):
+    rgb, _ = make_slide_rgb((512, 512), seed=5, background=GREY_BG)
+    return open_slide(write_tanoa_zarr(tmp_path / "grey.ome.zarr", rgb, n_levels=3))
+
+
+class TestWhiteBalance:
+    def test_separation_rgb_panel_white_balanced(self):
+        rgb = np.empty((32, 32, 3), np.uint8)
+        rgb[:] = GREY_BG
+        out = qc.channel_separation(rgb, _ref(), background=GREY_BG)
+        assert np.all(out[:, :32] >= 253)                         # glass -> white
+        raw = qc.channel_separation(rgb, _ref(), background=GREY_BG, white_balance=False)
+        assert np.all(raw[:, :32] == np.array(GREY_BG, np.uint8))  # opt-out keeps raw pixels
+
+    def test_overlay_white_balanced(self, grey_slide):
+        img = qc.region_overlay(grey_slide, RegionSet([]))
+        glass = img[-4:, -4:].reshape(-1, 3)                       # bottom-right corner is background
+        assert glass.min() >= 250
+        raw = qc.region_overlay(grey_slide, RegionSet([]), white_balance=False)
+        assert np.abs(raw[-4:, -4:].reshape(-1, 3).astype(int) - np.array(GREY_BG)).max() <= 3
+
+    def test_nodata_stays_black(self, grey_slide):
+        img = qc.region_overlay(grey_slide, RegionSet([]))
+        assert img[img.shape[0] // 2, 2].max() <= 10 or tuple(img[img.shape[0] // 2, 2]) == (200, 0, 200)
