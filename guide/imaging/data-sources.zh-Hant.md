@@ -22,7 +22,7 @@
 | 染色 | 天狼星紅 + 固綠：染色方法 `psr-fg` |
 | 物種、組織 | 小鼠，肺臟 |
 | 出現位置 | [第一次校準](../start/first-calibration.md)、[解讀 QC 表](../howto/read-qc-sheet.md)（QC 表） |
-| 來源 | 影像：Dafni Gyftaki-Venieri（轉譯研究員）與 Nan Yang，Nanchahal 研究組，牛津大學 Kennedy 風濕病研究所。（Images: Dafni Gyftaki-Venieri (Translational Research Fellow) and Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.） |
+| 來源 | 影像：Dafni Gyftaki-Venieri與 Nan Yang，Nanchahal 研究組，牛津大學 Kennedy 風濕病研究所。（Images: Dafni Gyftaki-Venieri and Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.） |
 | 授權 | 經許可展示；不屬於 pyHisto 程式碼授權的範圍。 |
 
 ## OpenSlide 測試資料：Zeiss-5（Masson 三色染色）

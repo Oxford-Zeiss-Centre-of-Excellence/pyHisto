@@ -3,7 +3,7 @@
 <figure markdown="span">
   ![QC sheet example](../assets/qc_sheet_example.jpg)
   <figcaption markdown>QC sheet of a PSR/FG-stained mouse lung, week 16.
-  Images: Dafni Gyftaki-Venieri (Translational Research Fellow) and Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.</figcaption>
+  Images: Dafni Gyftaki-Venieri and Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.</figcaption>
 </figure>
 
 ## Layout

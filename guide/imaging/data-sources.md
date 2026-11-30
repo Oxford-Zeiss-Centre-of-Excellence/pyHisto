@@ -23,7 +23,7 @@ that fits it.
 | Stain | Picrosirius Red + Fast Green: protocol `psr-fg` |
 | Species, tissue | Mouse, lung |
 | Used in | [Your first calibration](../start/first-calibration.md), [Interpret the QC sheet](../howto/read-qc-sheet.md) (QC sheet) |
-| Credit | Images: Dafni Gyftaki-Venieri (Translational Research Fellow) and Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford. |
+| Credit | Images: Dafni Gyftaki-Venieri and Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford. |
 | Licence | Shown with permission; not covered by the pyHisto code licence. |
 
 ## OpenSlide test data: Zeiss-5 (Masson's trichrome)
