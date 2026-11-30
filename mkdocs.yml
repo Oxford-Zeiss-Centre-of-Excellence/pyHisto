@@ -1,5 +1,6 @@
 # The pyHisto user guide (https://oxford-zeiss-centre-of-excellence.github.io/pyHisto/).
-# Sources: guide/ (English only). The API reference is generated from the
+# Sources: guide/ (English: page.md; Traditional Chinese: page.zh-Hant.md;
+# untranslated pages, e.g. the API reference, fall back to English). The API reference is generated from the
 # docstrings by mkdocstrings (static analysis with griffe: pyHisto is NOT
 # imported, so the docs environment needs none of its heavy dependencies).
 # Developer docs stay in docs/ and are linked from the README.
@@ -16,6 +17,8 @@ copyright: pyHisto · Oxford-Zeiss Centre of Excellence
 docs_dir: guide
 # Port 8000 is often taken on the dev host (another app's container); preview on 8001.
 dev_addr: 127.0.0.1:8001
+exclude_docs: |
+  TRANSLATING.md
 
 theme:
   name: material
@@ -80,6 +83,32 @@ extra_javascript:
 
 plugins:
   - search
+  - i18n:
+      docs_structure: suffix
+      fallback_to_default: true
+      reconfigure_material: true
+      reconfigure_search: true
+      languages:
+        - locale: en
+          default: true
+          name: English
+          build: true
+        - locale: zh-Hant
+          name: 繁體中文
+          build: true
+          nav_translations:
+            Home: 首頁
+            Getting started: 快速入門
+            Concepts: 核心概念
+            How-to: 操作指南
+            Reference: 參考資料
+            API: API
+            Legacy (to be deprecated): 舊版（即將淘汰）
+            Roadmap: 發展藍圖
+  # Each language builds its own copy of the API pages; resolve cross-references
+  # to the copy in the same language (otherwise: 'Multiple primary URLs').
+  - autorefs:
+      resolve_closest: true
   - mkdocstrings:
       default_handler: python
       handlers:

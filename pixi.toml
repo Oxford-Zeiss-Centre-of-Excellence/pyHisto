@@ -64,6 +64,9 @@ mkdocs-material = ">=9.5"
 mkdocstrings = ">=0.26"
 mkdocstrings-python = ">=1.12"
 
+[feature.docs.pypi-dependencies]
+mkdocs-static-i18n = ">=1.2"  # not on conda-forge
+
 [feature.docs.tasks]
 docs-serve = "mkdocs serve"
 docs-build = "mkdocs build --strict"

@@ -1,0 +1,119 @@
+---
+title: 首頁
+hide:
+  - navigation
+---
+
+# pyHisto：全切片組織影像的校準染色向量
+
+**pyHisto** 直接從你自己的切片量測各種染劑的顏色，讓色彩去卷積，以及由它
+算出的每一個數字（例如天狼星紅 + 固綠染色切片的膠原蛋白百分比），都建立在
+你可以檢查的向量上。
+
+```python
+import pyHisto as histo
+
+slide = histo.open_slide("slide.ome.zarr")
+regions = histo.stain.propose_regions([slide], n_per_slide=12, size_px=512)
+cal = histo.stain.calibrate([slide], regions)
+```
+
+現在 `cal.stains` 存放這張切片的兩個染色向量和 Residual（若傳入多張切片，則是
+整個資料集的結果），`cal.variance` 則告訴你這些向量在各個取樣區域之間差異有
+多大。傳入 `reference=` 染色矩陣，就能把它們命名為 PSR 和 FG；`histo calibrate`
+預設就是這麼做。
+
+## 為什麼要校準？
+
+色彩去卷積會把每個 RGB 像素拆成各染劑的含量。為此它需要**染色向量**：
+「純」PSR 和「純」固綠在光密度空間中的顏色。過去這些向量都是在 QuPath 裡
+手動量測：每個資料集只從**一個**裁切區域量一次，再抄進 JSON 檔。這種做法
+
+- **脆弱**：一個區域可能只含一種染劑，這時第二個向量就毫無意義（在一次合成
+  測試中，QuPath 從只有 PSR 的區域估出的向量，與真正的固綠向量相差 49°）；
+- **無法重現**：沒有人能再裁出一模一樣的區域；
+- **不會報錯**：向量錯了照樣能算出膠原蛋白百分比，只是數字是錯的。
+
+pyHisto 則在**許多切片的組織內取樣許多區域**，對每個區域執行 QuPath 本身的
+估計演算法，以穩健的方式合併結果，並產生一份視覺化的品質控制（QC）報告，
+讓人在使用結果之前先看過一遍。CZI 檔會先由
+[tanoa](https://github.com/Oxford-Zeiss-Centre-of-Excellence/Tanoa)（Oxford-Zeiss
+Centre of Excellence 的另一個工具）轉換成 OME-Zarr：
+
+```mermaid
+flowchart LR
+    CZI["CZI<br/>(Axioscan)"]:::raw
+    T["tanoa<br/>convert"]:::tool
+    Z[("OME-Zarr<br/>+ 通道標籤")]:::data
+    S["histo.open_slide<br/>真實 RGB"]:::py
+    C["histo calibrate<br/>多個區域、<br/>多張切片"]:::py
+    Q["QC 報告<br/>report.html、<br/>QC 表"]:::out
+    M["stain_map.json<br/>calibration.json"]:::out
+    D["去卷積 +<br/>膠原蛋白分割"]:::next
+    CZI --> T --> Z --> S --> C
+    C --> Q
+    C --> M --> D
+
+    classDef raw  fill:#eceff1,stroke:#607d8b,color:#263238
+    classDef tool fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef data fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    classDef py   fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef out  fill:#e8f5e9,stroke:#2e7d32,color:#1b5e20
+    classDef next fill:#ffffff,stroke:#78909c,stroke-dasharray: 6 4,color:#455a64
+```
+
+!!! tip "原則"
+    **每個新資料集都要有自己的校準**，從該資料集的多個檔案取樣，而且在使用
+    向量之前，要有人看過 QC 表。
+
+## 你想從哪裡開始？
+
+<div class="grid cards" markdown>
+
+-   :material-download:{ .lg .middle } **安裝**
+
+    ---
+
+    pyHisto 以 pixi 安裝和執行。
+
+    [:octicons-arrow-right-24: 安裝](start/install.md)
+
+-   :material-play-circle-outline:{ .lg .middle } **第一次校準**
+
+    ---
+
+    三個指令，從 CZI 檔到 QC 報告。
+
+    [:octicons-arrow-right-24: 教學](start/first-calibration.md)
+
+-   :material-lightbulb-outline:{ .lg .middle } **了解原理**
+
+    ---
+
+    切片、染色向量、為什麼要多個區域，以及「變異」的意思。
+
+    [:octicons-arrow-right-24: 核心概念](concepts/index.md)
+
+-   :material-language-python:{ .lg .middle } **使用 API**
+
+    ---
+
+    `import pyHisto as histo`：每個函式的說明，都由程式碼自動產生。
+
+    [:octicons-arrow-right-24: 參考資料](reference/index.md)
+
+</div>
+
+## 先知道這些
+
+- **狀態：alpha。** 染色校準（`histo.open_slide`、`histo.stain`、
+  `histo calibrate`）是穩定的核心。流程層、向量匯出和 HPC 執行都還在
+  [規劃中](roadmap.md)。
+- **輸入只接受 OME-Zarr。** 請先用
+  [tanoa](https://github.com/Oxford-Zeiss-Centre-of-Excellence/Tanoa) 轉換 CZI
+  （及其他格式）。`pyHisto.io` 裡較舊的 CZI 讀取器屬於
+  [舊版](reference/legacy/index.md)。
+- **不下判定。** 校準只回報染色顏色的變異有多大，從不說 PASS 或 FAIL。請見
+  [染色變異是一種量測](concepts/variance.md)。
+- **相關專案：**[tanoa](https://github.com/Oxford-Zeiss-Centre-of-Excellence/Tanoa)
+  把 CZI 及其他顯微影像格式轉換成 pyHisto 讀取的 OME-Zarr。

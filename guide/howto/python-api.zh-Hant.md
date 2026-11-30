@@ -1,0 +1,85 @@
+# 使用 Python API
+
+CLI 能做的一切，都可以在 Python 中以 `import pyHisto as histo` 完成。頂層提供
+`histo.open_slide`、`histo.Slide`、`histo.StainMatrix`，以及子套件
+`histo.stain`。
+
+## 開啟切片
+
+```python
+import pyHisto as histo
+
+slides = [histo.open_slide(p) for p in ["a.ome.zarr", "b.ome.zarr"]]
+rgb = slides[0].read_region(level=2, x=1000, y=800, w=512, h=512)  # (512, 512, 3) uint8 RGB
+thumb = slides[0].thumbnail(1024)
+```
+
+`slide_id` 預設為 store 的資料夾名稱，用來在區域和結果中識別切片；兩個同名的
+store 需要不同的 `slide_id=`。
+
+## 染色矩陣
+
+```python
+sm = histo.StainMatrix(["PSR", "FG"], [(0.20, 0.85, 0.48), (0.90, 0.25, 0.36)])
+sm.names          # ('PSR', 'FG', 'Residual') -- residual added as cross product
+sm.vectors        # (3, 3), one unit vector per row
+sm.as_matrix()    # (3, 3), vectors as columns, for deconvolution
+sm.to_json()      # '{"PSR": [...], "FG": [...], "Residual": [...]}'
+histo.StainMatrix.from_json("stain_map.json")
+histo.stain.angle_deg(sm.vectors[0], sm.vectors[1])   # angle in degrees
+```
+
+## 從像素估計
+
+```python
+sm = histo.stain.estimate(rgb, background=(212, 214, 212), reference=sm)
+```
+
+`rgb` 是 `(H, W, 3)` 或 `(N, 3)` 的 uint8 真實 RGB。若未指定 `background`，
+就使用像素各通道的眾數（與 QuPath GUI 的行為相同）。`smooth=True` 會先套用
+QuPath 的 2 次 3×3 平均濾波。
+
+## 取樣、檢視、校準
+
+```python
+regions = histo.stain.propose_regions(slides, n_per_slide=12, size_px=512, seed=0)
+open("regions.json", "w").write(regions.to_json())   # edit by hand or in a viewer
+
+regions = histo.stain.RegionSet.from_json("regions.json")
+regions[3].enabled = False                            # drop a region
+regions = histo.stain.RegionSet(list(regions) + [
+    histo.stain.Region("a.ome.zarr", level=0, x=20000, y=9000, w=1024, h=1024, source="user")])
+
+cal = histo.stain.calibrate(slides, regions, reference=sm)
+cal.stains, cal.variance, cal.excluded, cal.deviations, cal.pooled
+```
+
+`RegionSet` JSON 是檢視區域時交換用的格式（規劃中的檢視應用程式會編輯這個
+檔案）。只會使用 `enabled` 的區域；結果中的索引（`excluded`、`deviations`、
+`per_region`）指的是在 `regions.enabled()` 中的位置。
+
+## QC 影像
+
+```python
+from pyHisto.stain import qc
+
+overlay = qc.region_overlay(slides[0], regions, cal)            # thumbnail + boxes
+strip = qc.channel_separation(rgb, cal.stains, background=(212, 214, 212))
+conc = qc.deconvolve(rgb, cal.stains, background=(212, 214, 212))  # (H, W, 3) amounts
+sheets = qc.region_sheets(slides[0], regions, cal)              # [(image, layout), ...]
+qc.report(cal, slides, "qc/out")                                # the whole bundle
+```
+
+所有 QC 函式都回傳 uint8 RGB 的 NumPy 陣列；可用 Pillow 儲存，或用 matplotlib
+顯示。`qc.deconvolve` 是對 3×3 矩陣單純以 NumPy 求反矩陣，
+$\mathbf{C} = \mathbf{OD}\,V^{-1}$，其中染色向量為 $V$ 的各列
+（[細節](../concepts/calibration.md)），用於 QC，不適合處理整張切片。
+
+## 儲存與重新載入
+
+```python
+open("calibration.json", "w").write(cal.to_json())
+stains = histo.StainMatrix.from_json(cal.stains.to_json())
+```
+
+完整的函式簽名：[API 參考](../reference/api/pyhisto.md)。

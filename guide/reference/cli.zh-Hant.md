@@ -1,0 +1,43 @@
+# 命令列：`histo`
+
+pyHisto 會安裝一個指令 `histo`（以 `pixi run histo ...` 執行）。
+
+## `histo calibrate`
+
+在每個 OME-Zarr store 的組織內取樣區域，逐區域估計染色向量（與 QuPath
+相容），以穩健的方式彙整，並把 `calibration.json`、`stain_map.json`、PNG 圖檔
+和 `report.html` 寫入 `--out`。
+
+```text
+usage: histo calibrate [-h] --out OUT [--n-per-slide N_PER_SLIDE]
+                       [--size SIZE] [--level LEVEL] [--seed SEED]
+                       [--method METHOD] [--min-tissue-frac MIN_TISSUE_FRAC]
+                       [--reference REFERENCE] [--background R G B]
+                       [--channel-order CHANNEL_ORDER]
+                       stores [stores ...]
+```
+
+| 選項 | 預設值 | 意義 |
+|---|---|---|
+| `stores` | （必填） | 一個或多個 OME-Zarr store，例如 [tanoa](https://github.com/Oxford-Zeiss-Centre-of-Excellence/Tanoa) 的輸出。store 的資料夾名稱不可重複（它們會成為切片 ID）。 |
+| `--out OUT` | （必填） | QC 輸出組的資料夾；不存在時會自動建立。 |
+| `--n-per-slide N` | 10 | 每張切片的區域數。 |
+| `--size PX` | 512 | 區域邊長，以 `--level` 的像素計。 |
+| `--level L` | 0 | 區域所在的金字塔層級。 |
+| `--seed S` | 0 | 取樣種子；相同的種子，相同的區域。 |
+| `--method M` | `numpy` | 估計器後端：`numpy`，或在找到 QuPath 時用 `qupath`（[怎麼設定](../howto/qupath-reference.md)）。指定無法使用的方法時，會以代碼 2 結束並列出可用的方法。 |
+| `--min-tissue-frac F` | 0.8 | 區域內組織的最低比例。 |
+| `--reference FILE` | PSR/FG | 染色對照 JSON，其前兩個染劑用來替結果命名和排序。預設為 PSR `(0.20, 0.85, 0.48)`、FG `(0.90, 0.25, 0.36)`（已正規化）。 |
+| `--background R G B` | 逐切片眾數 | 所有切片共用的白色基準（$I_0$）。 |
+| `--channel-order ORDER` | 由標籤決定 | 沒有 omero 通道標籤的 store 所儲存的通道順序（`RGB` 或 `BGR`）。 |
+
+它會印出染色向量、變異表和 `report.html` 的路徑，並以結束代碼 0 返回。發生
+錯誤時（例如沒有可用的區域、切片 ID 重複、未知的通道順序）會以非零代碼結束。
+
+校準參數，包括 `params.cli` 下的 CLI 引數和 `params.seed`，都會存進
+`calibration.json`。
+
+!!! note "佔位用的子指令"
+    `histo analyze`、`histo visualize` 和 `histo report` 是 pyHisto 1.0 就有的
+    解析器項目，但只會印出一段訊息，目前什麼都不做。流程相關的指令還在
+    [規劃中](../roadmap.md)。
