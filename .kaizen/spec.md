@@ -89,11 +89,18 @@ collagen repo will later wire into Snakemake (CLI + Snakemake rule = feature 4).
 ## Acceptance Criterion
 All tests in `.kaizen/test-strategy.md` pass. No manual exceptions.
 
-## Roadmap (pyHisto v2, separate kaizen cycles)
-1. stain calibration core (this spec)
-2. GitHub Actions CI for pyHisto
-3. review web app (`pyHisto.review.serve`) + `pyHisto.pipeline.Checkpoint`
-4. collagen repo integration (Snakemake: propose -> review checkpoint -> calibrate ->
-   decon/seg), then calibrate + run the 24 mouse CZIs
-5. PyPI release automation (+ OME-Zarr-only ingestion via tanoa; drop CZI readers)
-6. Rust/PyO3 backend after one full successful run
+## Roadmap (pyHisto v2, separate kaizen cycles; agreed 2026-11-30)
+1. stain calibration core + `Slide` adapter (this spec)
+2. OME-Zarr-only ingestion: tanoa conversion step in the collagen Snakefile; pyHisto CZI
+   readers (`czi_read`, `stream_czi_to_ome_zarr`) kept one release with DeprecationWarning
+   and made to write omero channel labels; `decon_seg_zarr` moved onto `Slide`; tanoa is an
+   optional extra of pyHisto (private, not on PyPI), installed from git by the pipeline env.
+   Channel-order guards: label->RGB only in `Slide.read_region`; tanoa->Slide vs pylibCZIrw
+   end-to-end test; calibrate() Andon: flipped-order stain fit markedly better => FAIL;
+   provenance (`channel_order`, stain-map hash, versions) in calibration.json and CSVs.
+3. corrected re-runs: the 15-slide human lung cohort (with old-vs-new comparison report) then 24 mouse
+   CZIs; per-dataset calibration, auto-proposed regions + QC-report eyeball review
+4. GitHub Actions CI for pyHisto
+5. review web app (`pyHisto.review.serve`) + `pyHisto.pipeline.Checkpoint`
+6. PyPI release automation
+7. Rust/PyO3 backend after one full successful run
