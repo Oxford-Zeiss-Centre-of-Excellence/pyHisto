@@ -1,0 +1,12 @@
+/* Fonts: Noto Sans (text) and Source Code Pro (code) come from the theme
+   (mkdocs.yml). The Traditional Chinese pages add Noto Sans TC after Noto Sans,
+   so Latin text keeps Noto Sans and only the CJK glyphs come from Noto Sans TC.
+   Google serves the font in unicode-range slices, so pages without Chinese
+   text download none of it. */
+@import url("https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&display=swap");
+
+:root { --pyhisto-code: "Source Code Pro", SFMono-Regular, Consolas, Menlo, monospace; }
+[lang^="zh"] {
+  --md-text-font-family: "Noto Sans", "Noto Sans TC", -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif;
+  --md-code-font-family: var(--pyhisto-code), "Noto Sans TC";
+}

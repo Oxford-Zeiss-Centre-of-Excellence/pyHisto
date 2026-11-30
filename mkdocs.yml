@@ -54,6 +54,10 @@ theme:
         icon: material/brightness-7
         name: Switch to dark mode
 
+# Noto Sans TC for the Traditional Chinese pages (see the file's header).
+extra_css:
+  - stylesheets/extra.css
+
 plugins:
   - search
   - mkdocstrings:
