@@ -15,14 +15,14 @@ whole image; it reads only the boxes you ask for, at the level you ask for.
 ```python
 import pyHisto as histo
 
-slide = histo.open_slide("out_s1.ome.zarr")
+slide = histo.open_slide("slide.ome.zarr")
 print(slide)
 print(slide.n_levels, [slide.level_shape(l) for l in range(slide.n_levels)])
 print([slide.downsample(l) for l in range(slide.n_levels)], slide.mpp, slide.channel_order)
 ```
 
 ```text
-Slide('out_s1.ome.zarr', levels=4, shape0=(35806, 37298), mpp=0.1725, stored=BGR)
+Slide('slide.ome.zarr', levels=4, shape0=(35806, 37298), mpp=0.1725, stored=BGR)
 4 [(35806, 37298), (17903, 18649), (8951, 9324), (4475, 4662)]
 [1.0, 2.0, 4.0, 8.0] 0.1725 BGR
 ```

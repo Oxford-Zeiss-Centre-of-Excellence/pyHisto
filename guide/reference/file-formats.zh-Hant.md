@@ -70,7 +70,7 @@ RGB 光密度向量，依序排列。染劑名稱來自所用的[染色方法](.
 {
   "version": 1,
   "regions": [
-    {"slide_id": "out_s1.ome.zarr", "level": 0, "x": 29866, "y": 5189,
+    {"slide_id": "slide.ome.zarr", "level": 0, "x": 29871, "y": 5351,
      "w": 512, "h": 512, "source": "auto", "enabled": true}
   ]
 }

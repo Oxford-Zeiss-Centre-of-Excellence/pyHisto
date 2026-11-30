@@ -42,7 +42,7 @@ vectors are 180° apart). The table summarises these angles per stain:
 | `n_used` | regions that contributed (single-stain / failed ones excluded) |
 
 The per-region angles are in `calibration.json` (`deviations`) and in the
-caption of every region on the QC sheet (`PSR 3.6°  FG 2.9°`).
+caption of every region on the QC sheet (`PSR 5.3°  FG 1.9°`).
 
 For orientation: the estimator itself reproduces QuPath within 1°, so
 deviations of a few degrees are real differences between regions, not
