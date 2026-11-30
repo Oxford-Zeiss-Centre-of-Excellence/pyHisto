@@ -51,8 +51,7 @@ numerical noise.
 ## Why there is no PASS / FAIL
 
 An earlier design graded calibrations PASS/WARN/FAIL against angle
-thresholds and flagged "outlier" regions. It was removed on purpose
-(decision of 2026-11-30):
+thresholds and flagged "outlier" regions. It was removed on purpose:
 
 - A threshold would be arbitrary. What spread is acceptable depends on the
   tissue, the stain protocol and the question being asked.
