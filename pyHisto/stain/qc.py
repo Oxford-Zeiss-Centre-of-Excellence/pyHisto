@@ -317,6 +317,36 @@ def _region_bg(cal, r):
         or (255, 255, 255)
 
 
+def _overview_crop(slide, regions, thumb, margin: float = 0.03) -> dict:
+    """Level-0 box around the tissue (from ``thumb``, excluding no-data and
+    glass) and every region of ``slide``, padded by ``margin`` of its size."""
+    H0, W0 = slide.level_shape(0)
+    th, tw = thumb.shape[:2]
+    nodata = (thumb == 0).all(axis=-1)
+    try:
+        tissue = _tissue(thumb, background_rgb(thumb)) & ~nodata
+    except ValueError:
+        tissue = ~nodata
+    ys, xs = np.nonzero(tissue)
+    if len(ys):
+        y0, y1 = ys.min() * H0 / th, (ys.max() + 1) * H0 / th
+        x0, x1 = xs.min() * W0 / tw, (xs.max() + 1) * W0 / tw
+    else:
+        y0, y1, x0, x1 = 0.0, float(H0), 0.0, float(W0)
+    if not isinstance(regions, RegionSet):
+        regions = RegionSet(regions)
+    for r in regions.enabled():
+        if r.slide_id != slide.slide_id:
+            continue
+        d = slide.downsample(r.level)
+        x0, y0 = min(x0, r.x * d), min(y0, r.y * d)
+        x1, y1 = max(x1, (r.x + r.w) * d), max(y1, (r.y + r.h) * d)
+    my, mx = (y1 - y0) * margin, (x1 - x0) * margin
+    x0, y0 = max(0, int(x0 - mx)), max(0, int(y0 - my))
+    x1, y1 = min(W0, int(np.ceil(x1 + mx))), min(H0, int(np.ceil(y1 + my)))
+    return {"x": x0, "y": y0, "w": x1 - x0, "h": y1 - y0}
+
+
 def region_sheets(slide, regions, calibration, *, cols: int = 2, rows: int = 4,
                   width: int = SHEET_WIDTH_PX):
     """QC sheets for one slide on a uniform grid of square panels,
@@ -349,13 +379,23 @@ def region_sheets(slide, regions, calibration, *, cols: int = 2, rows: int = 4,
     oh = 2 * p + c                                     # overview box height
     mpp = getattr(slide, "mpp", None)
 
+    # Overview: cropped to tissue (+ every region box, + margin), then scaled to
+    # the FULL sheet width -- no letterboxing; its height follows the crop.
     ov = region_overlay(slide, regions, calibration, max_px=width, scale_bar=False)
-    k = min(width / ov.shape[1], oh / ov.shape[0])     # letterbox into width x oh
-    fw, fh = max(1, int(ov.shape[1] * k)), max(1, int(ov.shape[0] * k))
+    # tissue from the RAW thumbnail (the overlay's outlines would count as tissue)
+    crop = _overview_crop(slide, regions, np.ascontiguousarray(slide.thumbnail(width)))  # level-0 px
+    H0, W0 = slide.level_shape(0)
+    sy, sx = ov.shape[0] / H0, ov.shape[1] / W0
+    ty0, ty1 = int(crop["y"] * sy), max(int(crop["y"] * sy) + 1, int(round((crop["y"] + crop["h"]) * sy)))
+    tx0, tx1 = int(crop["x"] * sx), max(int(crop["x"] * sx) + 1, int(round((crop["x"] + crop["w"]) * sx)))
+    ov = ov[ty0:ty1, tx0:tx1]
+    fw = width
+    fh = max(1, int(round(ov.shape[0] * width / ov.shape[1])))
     ov = _resize(ov, fw, fh)
+    oh = fh
     ov_bar = None
     if mpp:
-        ov, ov_bar = add_scale_bar(ov, mpp * slide.level_shape(0)[1] / fw)
+        ov, ov_bar = add_scale_bar(ov, mpp * crop["w"] / fw)
         ov_bar["where"] = "overview"
     font = _font(18)
 
@@ -364,7 +404,7 @@ def region_sheets(slide, regions, calibration, *, cols: int = 2, rows: int = 4,
         idxs = mine[page * per:(page + 1) * per]
         H = oh + g + rows * (p + c + g)                # fixed-size sheet; empty slots stay white
         canvas = Image.new("RGB", (width, H), (255, 255, 255))
-        canvas.paste(Image.fromarray(ov), ((width - fw) // 2, (oh - fh) // 2))
+        canvas.paste(Image.fromarray(ov), (0, 0))
         draw = ImageDraw.Draw(canvas)
         cells = []
         bars = [dict(ov_bar)] if ov_bar else []
@@ -392,10 +432,11 @@ def region_sheets(slide, regions, calibration, *, cols: int = 2, rows: int = 4,
                       fill=(0, 0, 0), font=font)
             cells.append({"index": i, "x": x, "y": y, "w": sw, "h": p + c})
         layout = {"overview": {"x": 0, "y": 0, "w": width, "h": oh},
-                  "overview_image": {"x": (width - fw) // 2, "y": (oh - fh) // 2, "w": fw, "h": fh},
+                  "overview_image": {"x": 0, "y": 0, "w": fw, "h": fh},
+                  "overview_crop": dict(crop),
                   "cells": cells,
                   "scale_bars": bars, "panel_px": p, "caption_px": c,
-                  "grid": {"cols": 4 * cols, "rows": 2 + rows}}
+                  "grid": {"cols": 4 * cols, "rows": rows}}
         sheets.append((np.asarray(canvas, dtype=np.uint8), layout))
     return sheets
 
