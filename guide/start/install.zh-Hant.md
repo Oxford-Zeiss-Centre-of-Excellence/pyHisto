@@ -25,10 +25,6 @@ pixi run test           # the test suite
 之後每個指令都以 `pixi run <command>` 執行，或用 `pixi shell` 進入環境裡的
 shell。
 
-!!! note "私有儲存庫"
-    pyHisto 目前是 Oxford-Zeiss Centre of Excellence 的私有儲存庫：
-    clone 時需要一個有存取權限的 GitHub 帳號。
-
 ## 方式二：在你自己的 pixi 專案中使用 pyHisto
 
 你的分析專案有自己的 `pixi.toml`；把 pyHisto 加進去當作相依套件。

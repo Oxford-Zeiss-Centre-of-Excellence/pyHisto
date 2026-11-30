@@ -25,10 +25,6 @@ pixi run test           # the test suite
 Every command then runs as `pixi run <command>`, or start a shell inside the
 environment with `pixi shell`.
 
-!!! note "Private repository"
-    pyHisto is currently a private repository of the Oxford-Zeiss Centre of
-    Excellence: cloning needs a GitHub account with access to it.
-
 ## Option 2: use pyHisto from your own pixi project
 
 Your analysis project has its own `pixi.toml`; add pyHisto to it as a
