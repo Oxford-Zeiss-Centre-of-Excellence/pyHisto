@@ -3,7 +3,8 @@
 ## 用淺白的話說
 
 光穿過染色切片時會被吸收。每種染劑以自己的**比例**吸收紅、綠、藍光：
-天狼星紅（PSR）主要吸收綠光和藍光，固綠（FG）主要吸收紅光。在稱為
+例如天狼星紅（PSR）主要吸收綠光和藍光，固綠（FG）主要吸收紅光。（本頁以
+PSR + FG 為例；其他染色的做法相同，見[染色方法](../imaging/staining-protocols.md)。）在稱為
 **光密度（OD）**的對數尺度上，吸收量可以直接相加：
 
 $$
@@ -29,7 +30,7 @@ $$
 
 <figure markdown="span">
   ![同一張小鼠脂肪切片的六個面板：RGB 掃描、色彩去卷積後的 PSR、第二通道（非膠原蛋白）和 Residual 通道、膠原蛋白分割，以及分塊的膠原蛋白密度圖](../assets/img/figures/gwat_psr_deconvolution.jpg)
-  <figcaption markdown>一張 PSR 染色（未使用 Fast Green 對比染色）小鼠性腺白色脂肪組織（gWAT）切片的色彩去卷積：
+  <figcaption markdown>一張 PSR 染色（未使用 Fast Green 對比染色；染色方法 `psr`）小鼠性腺白色脂肪組織（gWAT）切片的色彩去卷積：
   (a) RGB 掃描；(b) PSR、(c) 第二通道（非膠原蛋白組織與背景，主要為苦味酸的黃色）、(d) Residual 的含量（越暗表示染劑越多）；
   (e) 由 PSR 通道得到的膠原蛋白分割；(f) 每個區塊的膠原蛋白百分比。
   影像：Klara Piletic，Simon 研究組，牛津大學 Kennedy 風濕病研究所；Zeiss Axioscan。</figcaption>
@@ -61,8 +62,8 @@ pyHisto 使用 QuPath 本身的演算法（「Estimate stain vectors」，QuPath
 
     （位置從 0 起算）。它們的 OD 向量正規化為長度 1 後，就是兩個染色向量
     $\mathbf{s}_1, \mathbf{s}_2$。
-5. 依照**參考**（預設為大致的 PSR/FG 方向）替它們命名和排序：參考只決定哪個
-   是哪個。
+5. 依照**參考**，也就是你選的[染色方法](../imaging/staining-protocols.md)（預設為
+   `psr-fg`：大致的 PSR/FG 方向），替它們命名和排序：參考只決定哪個是哪個。
 6. Residual = 兩者外積再正規化：
    $\mathbf{r} = \dfrac{\mathbf{s}_1 \times \mathbf{s}_2}{\lVert \mathbf{s}_1 \times \mathbf{s}_2 \rVert}$。
 
@@ -115,7 +116,7 @@ flowchart LR
    $\lambda_1 \ge \lambda_2 \ge \lambda_3$ 為其 OD 共變異數的特徵值，條件就是
    $\lambda_2 / \lambda_1 < 0.02$（`min_eigen_ratio`）。估計器失敗的方框也不
    使用（`"failed"`）。這是區域被捨棄的唯一原因：一種染劑量不出兩個向量。
-4. **穩健球面中位數**：分別對 PSR 和 FG，取各區域向量在單位球面上的「中間」
+4. **穩健球面中位數**：分別對兩種染劑，取各區域向量在單位球面上的「中間」
    方向（Weiszfeld 演算法，Fletcher et al. 2009）。它不像平均值那樣會被少數
    異常區域拉偏（最多可容忍一半的區域異常）。Residual 再以外積重新計算。
 5. **變異**：每個使用的區域的向量與中位數相差幾度：請見

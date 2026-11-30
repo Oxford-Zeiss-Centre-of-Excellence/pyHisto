@@ -93,11 +93,11 @@ plugins:
             Getting started: 快速入門
             Concepts: 核心概念
             How-to: 操作指南
+            Imaging: 影像
             Reference: 參考資料
             API: API
             Legacy (to be deprecated): 舊版（即將淘汰）
             Roadmap: 發展藍圖
-            Credits: 影像來源
   # Each language builds its own copy of the API pages; resolve cross-references
   # to the copy in the same language (otherwise: 'Multiple primary URLs').
   - autorefs:
@@ -162,6 +162,9 @@ nav:
       - howto/python-api.md
       - howto/qupath-reference.md
       - howto/read-qc-sheet.md
+  - Imaging:
+      - imaging/staining-protocols.md
+      - imaging/data-sources.md
   - Reference:
       - reference/index.md
       - reference/cli.md
@@ -179,4 +182,3 @@ nav:
           - reference/legacy/utils.md
           - reference/legacy/plot.md
   - Roadmap: roadmap.md
-  - Credits: credits.md

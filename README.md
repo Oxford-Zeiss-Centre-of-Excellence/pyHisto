@@ -118,7 +118,7 @@ Do not use the CZI readers for new work: convert with [tanoa](https://github.com
 
 ## Credits
 
-Figures in the user guide and the real-tissue test fixtures are credited on the [Image credits](https://oxford-zeiss-centre-of-excellence.github.io/pyHisto/credits/) page (test data: open CoCoMASLD tiles, Wojciechowska M., Zenodo, doi:10.5281/zenodo.20929332, CC BY 4.0; see `tests/fixtures/stain/CREDITS.md`).
+Figures in the user guide and the real-tissue test fixtures are credited on the [Data sources](https://oxford-zeiss-centre-of-excellence.github.io/pyHisto/imaging/data-sources/) page (test data: open CoCoMASLD tiles, Wojciechowska M., Zenodo, doi:10.5281/zenodo.20929332, CC BY 4.0; see `tests/fixtures/stain/CREDITS.md`).
 
 ## Authors
 

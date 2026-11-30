@@ -1,8 +1,9 @@
 # 第一次校準
 
-在這份教學中，你會拿一個天狼星紅（PSR）+ 固綠（Fast Green）染色切片的
-Axioscan CZI 檔，把它轉換成 OME-Zarr，校準它的染色向量，再閱讀 QC 報告。
-總共只要三個指令。
+在這份教學中，你會拿一個天狼星紅（PSR）+ 固綠（Fast Green）染色切片（染色方法
+`psr-fg`）的 Axioscan CZI 檔，把它轉換成 OME-Zarr，校準它的染色向量，再閱讀
+QC 報告。總共只要三個指令。若是其他染色，請選擇對應的
+[染色方法](../imaging/staining-protocols.md)；步驟完全相同。
 
 ## 1. 用 tanoa 把 CZI 轉換成 OME-Zarr
 
@@ -31,7 +32,7 @@ tanoa 預設轉換第一個場景（series 0）。若檔案有多個場景，請
 === "命令列"
 
     ```bash
-    pixi run histo calibrate slide.ome.zarr --n-per-slide 12 --out qc/slide
+    pixi run histo calibrate slide.ome.zarr --protocol psr-fg --n-per-slide 12 --out qc/slide
     ```
 
 === "Python"
@@ -42,13 +43,14 @@ tanoa 預設轉換第一個場景（series 0）。若檔案有多個場景，請
     slide = histo.open_slide("slide.ome.zarr")
     regions = histo.stain.propose_regions([slide], n_per_slide=12, size_px=512)
     cal = histo.stain.calibrate([slide], regions,
-                                reference=histo.StainMatrix(
-                                    ["PSR", "FG"], [(0.20, 0.85, 0.48), (0.90, 0.25, 0.36)]))
+                                reference=histo.stain.reference("psr-fg"))
     histo.stain.qc.report(cal, [slide], "qc/slide")
     ```
 
     `reference` 只負責替估計出的兩種染劑**命名和排序**（這是 QuPath 的交換
-    規則）；CLI 預設使用這組 PSR/FG 參考。
+    規則）；`psr-fg` 是 CLI 的預設染色方法，所以 `--protocol psr-fg` 可以省略。
+    只有 PSR、沒有固綠時用 `psr`，Masson 三色染色用 `masson-trichrome`，H&E 用
+    `he`（`histo calibrate --list-protocols` 會列出全部）。
 
 pyHisto 會在組織內放置 12 個 512 × 512 像素的方框，用 QuPath 的演算法估計
 每個方框的染色向量，再把結果合併。在一個小鼠肺臟場景（37298 × 35806 px，
@@ -118,7 +120,8 @@ report: qc/slide/report.html
 ## 4. 使用向量
 
 `stain_map.json` 的格式和膠原蛋白分析流程原本讀取的染色顏色對照檔相同
-（`{"PSR": [r, g, b], "FG": [...], "Residual": [...]}`），所以可以直接取代
+（這裡是 `{"PSR": [r, g, b], "FG": [...], "Residual": [...]}`；鍵名就是染色方法
+中的染劑名稱），所以可以直接取代
 在 QuPath 中手動量測的檔案。
 
 !!! warning "一張切片不等於一個資料集"

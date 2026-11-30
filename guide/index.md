@@ -8,8 +8,9 @@ hide:
 
 **pyHisto** measures the colours of your stains from your own slides, so that
 colour deconvolution, and every number computed from it (such as the collagen
-percentage of a Picrosirius Red + Fast Green section), rests on vectors you
-can check.
+percentage of a Picrosirius Red section), rests on vectors you can check. It is
+not tied to one stain: PSR with or without Fast Green, Masson's trichrome, H&E,
+H-DAB and others are built-in [staining protocols](imaging/staining-protocols.md).
 
 <figure markdown="span">
   ![A Masson's trichrome mouse kidney crop, then the same crop split into an aniline-blue channel (collagen and nuclei), a Biebrich-scarlet (cytoplasm) channel and a nearly empty Residual, and the collagen mask from the aniline-blue channel with the nuclei excluded](assets/img/figures/home_trichrome_concept.jpg)
@@ -35,15 +36,18 @@ cal = histo.stain.calibrate([slide], regions)
 
 `cal.stains` now holds the two stain vectors and the Residual for this slide
 (or for the whole dataset, when you pass several slides), and `cal.variance`
-tells you how much they varied between the sampled regions. Pass a
-`reference=` stain matrix to name them PSR and FG, as `histo calibrate` does
-by default.
+tells you how much they varied between the sampled regions. Pass
+`reference=histo.stain.reference("<protocol>")` to name them after your stains,
+e.g. `"psr-fg"` (PSR and FG, the default of `histo calibrate`), `"psr"`,
+`"masson-trichrome"`, `"he"` or `"h-dab"`; `histo.stain.protocols()` lists them
+all ([staining protocols](imaging/staining-protocols.md)). The reference only
+names and orders the two vectors: their values always come from your slides.
 
 ## Why calibrate?
 
 Colour deconvolution splits each RGB pixel into the amounts of each stain.
-To do that it needs the **stain vectors**: the colour of "pure" PSR and "pure"
-Fast Green in optical density. Until now they were measured by hand in QuPath,
+To do that it needs the **stain vectors**: the colour of each "pure" stain
+(for example PSR and Fast Green, or hematoxylin and eosin) in optical density. Until now they were measured by hand in QuPath,
 from **one** cropped region per dataset, and copied into a JSON file. That is
 
 - **fragile**: one region may hold only one stain, and then the second vector

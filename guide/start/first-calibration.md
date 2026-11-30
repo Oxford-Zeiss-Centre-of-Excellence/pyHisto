@@ -1,8 +1,10 @@
 # Your first calibration
 
-In this tutorial you take one Axioscan CZI file of a PSR + Fast Green section,
-convert it to OME-Zarr, calibrate its stain vectors and read the QC report.
-It takes three commands.
+In this tutorial you take one Axioscan CZI file of a PSR + Fast Green section
+(staining protocol `psr-fg`), convert it to OME-Zarr, calibrate its stain
+vectors and read the QC report. It takes three commands. For another stain,
+pick its [staining protocol](../imaging/staining-protocols.md); the steps are
+the same.
 
 ## 1. Convert the CZI to OME-Zarr with tanoa
 
@@ -30,7 +32,7 @@ from Python.
 === "Command line"
 
     ```bash
-    pixi run histo calibrate slide.ome.zarr --n-per-slide 12 --out qc/slide
+    pixi run histo calibrate slide.ome.zarr --protocol psr-fg --n-per-slide 12 --out qc/slide
     ```
 
 === "Python"
@@ -41,13 +43,15 @@ from Python.
     slide = histo.open_slide("slide.ome.zarr")
     regions = histo.stain.propose_regions([slide], n_per_slide=12, size_px=512)
     cal = histo.stain.calibrate([slide], regions,
-                                reference=histo.StainMatrix(
-                                    ["PSR", "FG"], [(0.20, 0.85, 0.48), (0.90, 0.25, 0.36)]))
+                                reference=histo.stain.reference("psr-fg"))
     histo.stain.qc.report(cal, [slide], "qc/slide")
     ```
 
     The `reference` only **names and orders** the two estimated stains (it is
-    QuPath's swap rule); the CLI uses this PSR/FG reference by default.
+    QuPath's swap rule); `psr-fg` is the CLI's default protocol, so
+    `--protocol psr-fg` could be left out. For PSR without Fast Green use `psr`,
+    for Masson's trichrome `masson-trichrome`, for H&E `he`
+    (`histo calibrate --list-protocols` shows all).
 
 pyHisto places 12 boxes of 512 × 512 pixels inside the tissue, estimates the
 stain vectors in each box with QuPath's algorithm and combines them. On a
@@ -125,7 +129,8 @@ it does not look like this.
 ## 4. Use the vectors
 
 `stain_map.json` has the same format as the stain-colour maps the collagen
-pipeline already reads (`{"PSR": [r, g, b], "FG": [...], "Residual": [...]}`),
+pipeline already reads (here `{"PSR": [r, g, b], "FG": [...], "Residual": [...]}`;
+the keys are the protocol's stain names),
 so it can replace a hand-measured QuPath file directly.
 
 !!! warning "One slide is not a dataset"

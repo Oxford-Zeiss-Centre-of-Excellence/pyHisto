@@ -29,6 +29,17 @@ histo.StainMatrix.from_json("stain_map.json")
 histo.stain.angle_deg(sm.vectors[0], sm.vectors[1])   # angle in degrees
 ```
 
+內建的[染色方法](../imaging/staining-protocols.md)可以直接以名稱取得參考矩陣，
+不必自己輸入向量：
+
+```python
+histo.stain.protocols()                  # ['alcian-blue-h', 'azan-mallory', 'h-dab', 'he', ...]
+ref = histo.stain.reference("masson-trichrome")   # StainMatrix: 2 named stains + Residual
+histo.stain.protocol_info("psr")         # {name, title, stains, description, third_dye_note, source}
+```
+
+`histo.stain.reference("psr-fg")` 與上面的 `sm` 是同一個矩陣。
+
 ## 從像素估計
 
 ```python
@@ -50,7 +61,7 @@ regions[3].enabled = False                            # drop a region
 regions = histo.stain.RegionSet(list(regions) + [
     histo.stain.Region("a.ome.zarr", level=0, x=20000, y=9000, w=1024, h=1024, source="user")])
 
-cal = histo.stain.calibrate(slides, regions, reference=sm)
+cal = histo.stain.calibrate(slides, regions, reference=histo.stain.reference("psr-fg"))
 cal.stains, cal.variance, cal.excluded, cal.deviations, cal.pooled
 ```
 

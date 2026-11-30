@@ -3,8 +3,10 @@
 ## The idea in plain words
 
 Light passing through a stained section is absorbed. Each stain absorbs red,
-green and blue light in its own **proportions**: Picrosirius Red (PSR) absorbs
-mostly green and blue, Fast Green (FG) mostly red. On a log scale, called
+green and blue light in its own **proportions**: for example Picrosirius Red
+(PSR) absorbs mostly green and blue, Fast Green (FG) mostly red. (PSR + FG is
+the running example on this page; other stains work the same way, see
+[Staining protocols](../imaging/staining-protocols.md).) On a log scale, called
 **optical density (OD)**, absorptions add up:
 
 $$
@@ -34,7 +36,7 @@ some FG is counted as PSR (or the reverse), and the collagen % moves.
 <figure markdown="span">
   ![Six panels of one mouse adipose section: the RGB scan, the PSR, second (non-collagen) and Residual channels after colour deconvolution, the collagen segmentation and a tiled collagen-density map](../assets/img/figures/gwat_psr_deconvolution.jpg)
   <figcaption markdown>Colour deconvolution of a PSR-stained mouse gonadal white
-  adipose tissue (gWAT) section (no Fast Green counterstain): (a) RGB scan, (b) PSR,
+  adipose tissue (gWAT) section (no Fast Green counterstain; protocol `psr`): (a) RGB scan, (b) PSR,
   (c) second channel (non-collagen tissue and background, mostly picric acid yellow)
   and (d) Residual amounts (dark = more stain), (e) collagen segmentation of the PSR channel,
   (f) collagen % per tile. Images: Klara Piletic, Simon Group, Kennedy Institute of Rheumatology, University of Oxford; Zeiss Axioscan.</figcaption>
@@ -67,8 +69,9 @@ ported to NumPy and checked against real QuPath:
 
     (positions count from 0). Their OD vectors, normalised to length 1, are
     the two stain vectors $\mathbf{s}_1, \mathbf{s}_2$.
-5. Name and order them like a **reference** (by default rough PSR/FG
-   directions): the reference only decides which is which.
+5. Name and order them like a **reference**, the
+   [staining protocol](../imaging/staining-protocols.md) you chose (default
+   `psr-fg`: rough PSR/FG directions): the reference only decides which is which.
 6. Residual = cross product of the two, normalised:
    $\mathbf{r} = \dfrac{\mathbf{s}_1 \times \mathbf{s}_2}{\lVert \mathbf{s}_1 \times \mathbf{s}_2 \rVert}$.
 
@@ -125,7 +128,7 @@ flowchart LR
    (`min_eigen_ratio`). A box where the
    estimator fails is not used either (`"failed"`). This is the only reason a
    region is ever dropped: two vectors cannot be measured from one stain.
-4. **Robust spherical median**: for PSR and for FG, the "middle" direction of
+4. **Robust spherical median**: for each of the two stains, the "middle" direction of
    the per-region vectors on the unit sphere (Weiszfeld's algorithm, Fletcher
    et al. 2009). Unlike an average it is not pulled by a few unusual regions
    (it tolerates up to half of them). The Residual is recomputed as the cross

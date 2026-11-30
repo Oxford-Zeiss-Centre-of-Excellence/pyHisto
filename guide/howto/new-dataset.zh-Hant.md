@@ -23,7 +23,7 @@ store）。
 === "命令列"
 
     ```bash
-    pixi run histo calibrate zarr/*.ome.zarr \
+    pixi run histo calibrate zarr/*.ome.zarr --protocol psr-fg \
         --n-per-slide 12 --size 512 --seed 0 \
         --out qc/calibration_2026-11-30
     ```
@@ -36,10 +36,14 @@ store）。
 
     slides = [histo.open_slide(p) for p in sorted(Path("zarr").glob("*.ome.zarr"))]
     regions = histo.stain.propose_regions(slides, n_per_slide=12, size_px=512, seed=0)
-    reference = histo.StainMatrix(["PSR", "FG"], [(0.20, 0.85, 0.48), (0.90, 0.25, 0.36)])
+    reference = histo.stain.reference("psr-fg")   # your staining protocol
     cal = histo.stain.calibrate(slides, regions, reference=reference)
     histo.stain.qc.report(cal, slides, "qc/calibration_2026-11-30")
     ```
+
+請把 `psr-fg` 換成你的[染色方法](../imaging/staining-protocols.md)（`psr`、
+`masson-trichrome`、`he`、`h-dab` 等）；若是沒有內建的染色，則傳入
+`--reference FILE`。
 
 每張切片都以惰性方式開啟；只會讀取取樣的方框，以及每張切片一個粗略層級
 （用於組織遮罩和背景），所以透過網路共用資料夾也能運作。
@@ -70,8 +74,9 @@ store）。
 
 1. 閱讀 `report.html` 中的變異表
    （[它代表什麼](../concepts/variance.md)）。
-2. 查看每一張 QC 表（[怎麼看](read-qc-sheet.md)）：PSR 在膠原蛋白上、FG 在
-   細胞質和肌肉上、Residual 幾乎是空的。
+2. 查看每一張 QC 表（[怎麼看](read-qc-sheet.md)）：每種染劑都在它該在的地方
+   （以 PSR + FG 為例：PSR 在膠原蛋白上、FG 在細胞質和肌肉上），Residual 幾乎
+   是空的。
 3. 查看標示為 **not used（未使用）**的區域：它們應該是單一染劑的區域。若數量
    很多，請選用較大的區域，讓每個區域都包含兩種染劑。
 

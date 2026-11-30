@@ -7,8 +7,9 @@ hide:
 # pyHisto：全切片組織影像的校準染色向量
 
 **pyHisto** 直接從你自己的切片量測各種染劑的顏色，讓色彩去卷積，以及由它
-算出的每一個數字（例如天狼星紅 + 固綠染色切片的膠原蛋白百分比），都建立在
-你可以檢查的向量上。
+算出的每一個數字（例如天狼星紅染色切片的膠原蛋白百分比），都建立在你可以
+檢查的向量上。它不限於單一種染色：PSR（有或沒有固綠）、Masson 三色染色、H&E、
+H-DAB 等都是內建的[染色方法](imaging/staining-protocols.md)。
 
 <figure markdown="span">
   ![Masson 三色染色的小鼠腎臟裁切影像，以及同一塊影像分離出的苯胺藍通道（膠原蛋白和細胞核）、Biebrich 猩紅（細胞質）通道和幾乎空白的 Residual，最後是由苯胺藍通道排除細胞核後得到的膠原蛋白遮罩](assets/img/figures/home_trichrome_concept.jpg)
@@ -32,13 +33,16 @@ cal = histo.stain.calibrate([slide], regions)
 
 現在 `cal.stains` 存放這張切片的兩個染色向量和 Residual（若傳入多張切片，則是
 整個資料集的結果），`cal.variance` 則告訴你這些向量在各個取樣區域之間差異有
-多大。傳入 `reference=` 染色矩陣，就能把它們命名為 PSR 和 FG；`histo calibrate`
-預設就是這麼做。
+多大。傳入 `reference=histo.stain.reference("<染色方法>")`，就能依你的染劑替它們
+命名，例如 `"psr-fg"`（PSR 和 FG，也就是 `histo calibrate` 的預設）、`"psr"`、
+`"masson-trichrome"`、`"he"` 或 `"h-dab"`；`histo.stain.protocols()` 會列出全部
+（見[染色方法](imaging/staining-protocols.md)）。參考只負責替兩個向量命名和排序：
+向量的數值永遠來自你的切片。
 
 ## 為什麼要校準？
 
 色彩去卷積會把每個 RGB 像素拆成各染劑的含量。為此它需要**染色向量**：
-「純」PSR 和「純」固綠在光密度空間中的顏色。過去這些向量都是在 QuPath 裡
+每種「純」染劑（例如 PSR 和固綠，或蘇木素和伊紅）在光密度空間中的顏色。過去這些向量都是在 QuPath 裡
 手動量測：每個資料集只從**一個**裁切區域量一次，再抄進 JSON 檔。這種做法
 
 - **脆弱**：一個區域可能只含一種染劑，這時第二個向量就毫無意義（在一次合成

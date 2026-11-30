@@ -16,7 +16,8 @@
 ## `stain_map.json`
 
 膠原蛋白分析流程和由 QuPath 匯出的對照檔原本就使用的格式：染劑名稱 → 單位
-RGB 光密度向量，依序排列。
+RGB 光密度向量，依序排列。染劑名稱來自所用的[染色方法](../imaging/staining-protocols.md)
+（此例為 `psr-fg`）。
 
 ```json
 {
@@ -53,6 +54,7 @@ RGB 光密度向量，依序排列。
 |---|---|
 | `method` | 估計器後端（`numpy` / `qupath`）。 |
 | `reference` | 用於命名／排序的參考染色對照，或 `null`。 |
+| `protocol` | 由 `histo calibrate` 加入：所用參考的[染色方法](../imaging/staining-protocols.md)（例如 `"psr-fg"`）；若指定了 `--reference FILE` 則為 `null`。 |
 | `background` | 若有指定則為固定的白色基準，否則為 `null`。 |
 | `background_per_slide` | `{slide_id: [R, G, B]}`，每張切片的區域所用的白色基準。 |
 | `background_pooled` | 合併診斷所用的白色基準。 |
@@ -60,7 +62,7 @@ RGB 光密度向量，依序排列。
 | `min_eigen_ratio` | $\lambda_2/\lambda_1$ 的單一染劑門檻（預設 0.02）。 |
 | `estimator` | 傳入的額外估計器參數（例如 `min_stain`）。 |
 | `aggregation` | `"per-region spherical median (Weiszfeld on S2)"`。 |
-| `cli`、`seed` | 由 `histo calibrate` 加入：stores、n_per_slide、size、level、min_tissue_frac、channel_order、reference_file；以及種子。 |
+| `cli`、`seed` | 由 `histo calibrate` 加入：stores、n_per_slide、size、level、min_tissue_frac、channel_order、reference_file、protocol；以及種子。 |
 
 ## `regions.json`（`RegionSet.to_json()`）
 

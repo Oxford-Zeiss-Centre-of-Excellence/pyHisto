@@ -19,15 +19,20 @@ Every sheet is the same size: a grid of square panels, **8 wide × 6 tall**.
     - a scale bar (bottom right).
 - **Rows 3–6: 2 regions per row, 8 regions per sheet.** Each region is a
   caption bar over a strip of four squares:
-  **RGB | PSR | FG | Residual**. A slide with more than 8 regions gets more
+  **RGB | stain 1 | stain 2 | Residual**, named after your
+  [staining protocol](../imaging/staining-protocols.md) (on this PSR + FG
+  example: RGB | PSR | FG | Residual). A slide with more than 8 regions gets more
   sheets (`qc_sheet_<slide>_02.png`, ...); empty slots stay white.
 
 The caption reads, for example, `#0  used  x=29866 y=5189 L0  PSR 3.6°  FG 2.9°`:
 region number, status, position in pixels of its pyramid level (`L0` = level 0), and the angle
-between this region's own PSR and FG vectors and the calibrated ones. A cyan
+between this region's own vectors of the two stains (here PSR and FG) and the calibrated ones. A cyan
 caption bar means used, grey means not used.
 
 ## What each square shows
+
+For the default protocol `psr-fg`; with another protocol, read its two stains
+in place of PSR and FG.
 
 | Square | Shows | Expect |
 |---|---|---|
@@ -51,7 +56,8 @@ where $W$ is the image width in pixels and $\mathrm{mpp}$ the pixel size in
 
 ## Common patterns
 
-- **Collagen fibres also show up in the FG square** (or cytoplasm in PSR):
+- **One stain's structures also show up in the other stain's square** (for
+  PSR + FG: collagen fibres in the FG square, or cytoplasm in PSR):
   the two vectors are too close together. Check which regions deviate most
   and whether many regions were single-stain.
 - **Strong structure in the Residual square**: a third colour is present

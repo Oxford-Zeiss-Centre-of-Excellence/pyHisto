@@ -16,7 +16,8 @@
 ## `stain_map.json`
 
 The format the collagen pipeline and QuPath-derived maps already use: stain
-name → unit RGB optical-density vector, in order.
+name → unit RGB optical-density vector, in order. The stain names are those of
+the [staining protocol](../imaging/staining-protocols.md) (this example: `psr-fg`).
 
 ```json
 {
@@ -54,6 +55,7 @@ and seed give byte-identical files.
 |---|---|
 | `method` | Estimator backend (`numpy` / `qupath`). |
 | `reference` | Reference stain map used for naming/ordering, or `null`. |
+| `protocol` | Added by `histo calibrate`: the [staining protocol](../imaging/staining-protocols.md) whose reference was used (e.g. `"psr-fg"`), or `null` when `--reference FILE` was given. |
 | `background` | Fixed white level if given, else `null`. |
 | `background_per_slide` | `{slide_id: [R, G, B]}` white level used for each slide's regions. |
 | `background_pooled` | White level of the pooled diagnostic. |
@@ -61,7 +63,7 @@ and seed give byte-identical files.
 | `min_eigen_ratio` | Single-stain threshold on $\lambda_2/\lambda_1$ (default 0.02). |
 | `estimator` | Extra estimator parameters passed (e.g. `min_stain`). |
 | `aggregation` | `"per-region spherical median (Weiszfeld on S2)"`. |
-| `cli`, `seed` | Added by `histo calibrate`: stores, n_per_slide, size, level, min_tissue_frac, channel_order, reference_file; and the seed. |
+| `cli`, `seed` | Added by `histo calibrate`: stores, n_per_slide, size, level, min_tissue_frac, channel_order, reference_file, protocol; and the seed. |
 
 ## `regions.json` (`RegionSet.to_json()`)
 

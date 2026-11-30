@@ -2,7 +2,8 @@
 
 ## The idea in plain words
 
-Even on one slide, the colour of PSR is not perfectly constant: section
+Even on one slide, the colour of a stain (PSR in the examples on this page,
+from a PSR + Fast Green dataset) is not perfectly constant: section
 thickness, fibre density, local dye uptake and scanner focus all shift it a
 little. Calibration therefore does two things:
 
