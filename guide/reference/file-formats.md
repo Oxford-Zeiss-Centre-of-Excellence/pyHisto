@@ -81,6 +81,6 @@ and seed give byte-identical files.
 
 ## Input: OME-Zarr
 
-See [Slides and OME-Zarr](../concepts/slides.md): NGFF 0.5 (tanoa) or 0.4,
+See [Slides and OME-Zarr](../concepts/slides.md): NGFF 0.5 ([tanoa](https://github.com/Oxford-Zeiss-Centre-of-Excellence/Tanoa)) or 0.4,
 uint8, 3 channels, with `omero` channel labels or an explicit
 `channel_order`.

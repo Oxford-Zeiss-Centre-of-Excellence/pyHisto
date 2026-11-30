@@ -19,7 +19,7 @@ usage: histo calibrate [-h] --out OUT [--n-per-slide N_PER_SLIDE]
 
 | Option | Default | Meaning |
 |---|---|---|
-| `stores` | (required) | One or more OME-Zarr stores, e.g. tanoa output. Store folder names must be unique (they become the slide ids). |
+| `stores` | (required) | One or more OME-Zarr stores, e.g. [tanoa](https://github.com/Oxford-Zeiss-Centre-of-Excellence/Tanoa) output. Store folder names must be unique (they become the slide ids). |
 | `--out OUT` | (required) | Output folder for the QC bundle; created if missing. |
 | `--n-per-slide N` | 10 | Regions per slide. |
 | `--size PX` | 512 | Region side in pixels of `--level`. |

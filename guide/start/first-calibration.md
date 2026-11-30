@@ -6,7 +6,7 @@ It takes three commands.
 
 ## 1. Convert the CZI to OME-Zarr with tanoa
 
-pyHisto reads **OME-Zarr only**. tanoa converts the CZI and, importantly,
+pyHisto reads **OME-Zarr only**. [tanoa](https://github.com/Oxford-Zeiss-Centre-of-Excellence/Tanoa) converts the CZI and, importantly,
 records which stored channel is Red, Green and Blue:
 
 ```bash

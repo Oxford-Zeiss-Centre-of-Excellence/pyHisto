@@ -41,7 +41,8 @@ from **one** cropped region per dataset, and copied into a JSON file. That is
 pyHisto instead samples **many regions inside the tissue of many slides**,
 runs QuPath's own estimation algorithm on each one, combines them robustly and
 writes a visual QC report so that a person can look at the result before it
-is used.
+is used. The CZI files are first converted to OME-Zarr by
+[tanoa](https://github.com/Oxford-Zeiss-Centre-of-Excellence/Tanoa), a separate Oxford-Zeiss Centre of Excellence tool:
 
 ```mermaid
 flowchart LR
@@ -112,9 +113,11 @@ flowchart LR
 - **Status: alpha.** The stain calibration (`histo.open_slide`, `histo.stain`,
   `histo calibrate`) is the stable core. The pipeline layer, vector export and
   HPC execution are [planned](roadmap.md).
-- **Input is OME-Zarr only.** Convert CZI (and other formats) with tanoa
+- **Input is OME-Zarr only.** Convert CZI (and other formats) with [tanoa](https://github.com/Oxford-Zeiss-Centre-of-Excellence/Tanoa)
   first. The older CZI readers in `pyHisto.io` are
   [legacy](reference/legacy/index.md).
 - **No verdicts.** Calibration reports how much the stain colour varies; it
   never says PASS or FAIL. See
   [Stain variance is a measurement](concepts/variance.md).
+- **Related projects:** [tanoa](https://github.com/Oxford-Zeiss-Centre-of-Excellence/Tanoa) converts CZI and other microscopy
+  formats into the OME-Zarr stores that pyHisto reads.

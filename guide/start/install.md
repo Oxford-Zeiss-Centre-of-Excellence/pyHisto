@@ -93,10 +93,14 @@ is always there; `qupath` appears only when a QuPath installation is found
 
 ## What you also need
 
-- **tanoa**, to convert CZI files into OME-Zarr (a separate Oxford-Zeiss
+- **[tanoa](https://github.com/Oxford-Zeiss-Centre-of-Excellence/Tanoa)**, to convert CZI files into OME-Zarr (a separate Oxford-Zeiss
   Centre of Excellence tool with its own pixi environment). pyHisto reads
   OME-Zarr only.
 - Optional: **QuPath 0.7.0**, only as a reference to compare against.
+
+!!! note "tanoa is private for now"
+    tanoa's repository is currently private; ask the Oxford-Zeiss Centre of
+    Excellence for access.
 
 Importing `pyHisto` is light: it loads NumPy only. The heavy legacy modules
 (`pyHisto.io`, `pyHisto.decon`, ...) are imported only when you use them.

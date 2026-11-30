@@ -32,7 +32,7 @@ Quantify, Vectorize, QC, Export.
 
 ## OME-Zarr-only ingestion
 
-tanoa becomes the only ingestion path; the legacy CZI readers are deprecated
+[tanoa](https://github.com/Oxford-Zeiss-Centre-of-Excellence/Tanoa) becomes the only ingestion path; the legacy CZI readers are deprecated
 for one release, then removed; `decon_seg_zarr` moves to `Slide`.
 
 ## Compute and HPC (API reserved)

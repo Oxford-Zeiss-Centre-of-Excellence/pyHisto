@@ -8,7 +8,7 @@
 
 ## 1. Convert every file
 
-Convert the CZI files of the dataset to OME-Zarr with tanoa
+Convert the CZI files of the dataset to OME-Zarr with [tanoa](https://github.com/Oxford-Zeiss-Centre-of-Excellence/Tanoa)
 (`tanoa convert file.czi zarr/file.ome.zarr --series all` writes one store per
 scene) into one folder, for example `zarr/`.
 

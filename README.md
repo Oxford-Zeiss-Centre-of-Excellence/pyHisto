@@ -39,7 +39,7 @@ See [Install](https://oxford-zeiss-centre-of-excellence.github.io/pyHisto/start/
 
 ## Quickstart
 
-Convert CZI files to OME-Zarr with tanoa first (`tanoa convert slide.czi slide.ome.zarr`), then:
+Convert CZI files to OME-Zarr with [tanoa](https://github.com/Oxford-Zeiss-Centre-of-Excellence/Tanoa) first (`tanoa convert slide.czi slide.ome.zarr`), then:
 
 ```bash
 pixi run histo calibrate slide1.ome.zarr slide2.ome.zarr --n-per-slide 12 --out qc/
@@ -102,7 +102,7 @@ from pyHisto.decon import stain_vector_separation_large
 from pyHisto.utils import get_tissue_mask
 ```
 
-Do not use the CZI readers for new work: convert with tanoa and use
+Do not use the CZI readers for new work: convert with [tanoa](https://github.com/Oxford-Zeiss-Centre-of-Excellence/Tanoa) and use
 `histo.open_slide`.
 
 ## References

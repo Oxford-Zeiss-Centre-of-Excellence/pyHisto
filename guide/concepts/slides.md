@@ -27,13 +27,13 @@ Slide('out_s1.ome.zarr', levels=4, shape0=(35806, 37298), mpp=0.1725, stored=BGR
 [1.0, 2.0, 4.0, 8.0] 0.1725 BGR
 ```
 
-This store, written by tanoa from an Axioscan CZI, has 4 levels; level 0 is
+This store, written by [tanoa](https://github.com/Oxford-Zeiss-Centre-of-Excellence/Tanoa) from an Axioscan CZI, has 4 levels; level 0 is
 0.1725 µm per pixel; and its channels are stored as **B, G, R**.
 
 ## Getting there: tanoa
 
 pyHisto does not read CZI, LIF, OIB or TIFF files. Conversion is a separate
-step done by **tanoa**, which writes OME-Zarr (NGFF 0.5, Zarr v3) with the
+step done by **[tanoa](https://github.com/Oxford-Zeiss-Centre-of-Excellence/Tanoa)**, which writes OME-Zarr (NGFF 0.5, Zarr v3) with the
 physical pixel size and the channel names. In a batch,
 `tanoa.to_ome_zarr(src, dst, series=...)` writes one store per scene.
 

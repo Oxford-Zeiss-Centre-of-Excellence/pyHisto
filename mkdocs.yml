@@ -56,6 +56,16 @@ theme:
         icon: material/brightness-7
         name: Switch to dark mode
 
+# Header/footer links: this repository and its ingestion companion tanoa.
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/Oxford-Zeiss-Centre-of-Excellence/pyHisto
+      name: pyHisto on GitHub
+    - icon: material/swap-horizontal
+      link: https://github.com/Oxford-Zeiss-Centre-of-Excellence/Tanoa
+      name: tanoa (CZI to OME-Zarr) on GitHub
+
 # Noto Sans TC for the Traditional Chinese pages (see the file's header);
 # KaTeX's stylesheet for the equations.
 extra_css:
