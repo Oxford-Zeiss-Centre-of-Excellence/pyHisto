@@ -64,7 +64,7 @@ that fits it.
 | Stain | Picrosirius Red: protocol `psr` |
 | Species, tissue | Human, liver (MASLD); 512 × 512 px RGB tiles with binary expert collagen masks (pixel size not stated) |
 | Archive | `collagen_segmentation_tiles_cocomasld_v1.zip` |
-| Used in | [Stain vectors and calibration](../concepts/calibration.md) (expert-mask figure; white-balance figures: one tile under simulated white balances, the effect on collagen % over 12 tiles, glass colours), [Staining protocols](staining-protocols.md) (`psr` example and PSR fibrosis example), and the test-suite |
+| Used in | [Stain vectors and calibration](../concepts/calibration.md) (expert-mask figure; white-balance figures: one tile under simulated white balances, the effect on collagen % over 12 tiles, glass colours), [Staining protocols](staining-protocols.md) (`psr` example), and the test-suite |
 | Credit | Image: Decoding Fibrosis / CoCoMASLD tiles — Wojciechowska M., Zenodo, [doi:10.5281/zenodo.20929332](https://doi.org/10.5281/zenodo.20929332), CC BY 4.0 (tiles unmodified; panels derived). |
 | Licence | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): reuse with the attribution above. |
 

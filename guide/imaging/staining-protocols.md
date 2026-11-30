@@ -89,29 +89,3 @@ and pass it with `--reference my_stains.json` (CLI; this overrides
 `--protocol`) or `reference=histo.StainMatrix.from_json("my_stains.json")`
 (Python). As with the built-in protocols, the file only names and orders the
 two vectors; the values are still measured from your slides.
-
-## PSR only vs PSR + Fast Green { #psr }
-
-Picrosirius Red is often used on its own (`psr`): collagen stains red, and
-the rest of the tissue takes only the pale yellow of the picric acid, so the
-slide is essentially a single colour on a light background. Fast Green is
-sometimes added as a counterstain (`psr-fg`) to improve contrast: it colours
-the non-collagenous tissue green, which makes the collagen easier to see and
-gives the second stain vector a distinct colour. Choose the protocol that
-matches how your slides were stained. The open human liver tiles below are
-PSR only.
-
-<figure markdown="span">
-  ![A PSR-stained human liver tile, its PSR (collagen) channel, its second, non-collagen channel, and the tile with two outlines: the collagen found by pyHisto in green and the expert's collagen annotation in blue; Dice 0.91](../assets/img/figures/psr_liver_fibrosis.jpg)
-  <figcaption markdown>A fibrosis example, PSR only: a 512 px tile of PSR-stained human
-  liver (MASLD), its PSR (collagen) channel and its second, non-collagen channel, from
-  vectors calibrated across 12 open tiles (24 regions, 22 used; spread between regions:
-  median 4.0° PSR, 5.9° second stain). Thresholding the PSR channel (multi-Otsu, 4
-  classes, class 1, as the collagen pipeline does) gives the green outlines; the blue
-  outlines are the dataset's expert collagen mask. Dice 0.91 on this tile (mean 0.64 over
-  the 12 tiles, range 0.16–0.91).
-  Image: Decoding Fibrosis / CoCoMASLD tiles — Wojciechowska M., Zenodo, [doi:10.5281/zenodo.20929332](https://doi.org/10.5281/zenodo.20929332), CC BY 4.0 (tiles unmodified; panels derived).</figcaption>
-</figure>
-
-See the [data sources](data-sources.md) for the stain of every dataset in this
-guide.

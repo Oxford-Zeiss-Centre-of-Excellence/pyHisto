@@ -82,24 +82,3 @@ PSR 切片是 `psr-fg`，同樣的染色但沒有對比染色則是 `psr`。所�
 `reference=histo.StainMatrix.from_json("my_stains.json")`（Python）傳入。和
 內建的染色方法一樣，這個檔案只負責替兩個向量命名和排序；數值仍然是從你的
 切片量出來的。
-
-## 只有 PSR 與 PSR + 固綠 { #psr }
-
-天狼星紅常單獨使用（`psr`）：膠原蛋白染成紅色，其餘組織只帶有苦味酸的淡黃色，
-所以整張切片基本上是在淺色背景上的單一顏色。有時會再加上固綠作為對比染色
-（`psr-fg`），以提高對比：固綠把非膠原蛋白組織染成綠色，讓膠原蛋白更容易辨識，
-也讓第二個染色向量有明顯不同的顏色。請依切片實際的染色方式選擇染色方法。
-下面的公開人類肝臟影像塊只有 PSR。
-
-<figure markdown="span">
-  ![一塊 PSR 染色的人類肝臟影像塊、它的 PSR（膠原蛋白）通道、第二個（非膠原蛋白）通道，以及畫上兩種輪廓的影像塊：綠色是 pyHisto 找到的膠原蛋白，藍色是專家的膠原蛋白標註；Dice 0.91](../assets/img/figures/psr_liver_fibrosis.jpg)
-  <figcaption markdown>纖維化範例，僅 PSR：一塊 512 px 的 PSR 染色人類肝臟影像塊
-  （MASLD）、它的 PSR（膠原蛋白）通道和第二個（非膠原蛋白）通道，所用向量是在
-  12 個公開影像塊上校準而得（24 個區域，使用 22 個；各區域間的離散程度中位數：
-  PSR 4.0°、第二染色 5.9°）。對 PSR 通道做閾值分割（多層 Otsu，4 類，取第 1 類，
-  與膠原蛋白流程相同）得到綠色輪廓；藍色輪廓是資料集的專家膠原蛋白遮罩。這塊
-  影像的 Dice 為 0.91（12 塊的平均為 0.64，範圍 0.16–0.91）。
-  Image: Decoding Fibrosis / CoCoMASLD tiles — Wojciechowska M., Zenodo, [doi:10.5281/zenodo.20929332](https://doi.org/10.5281/zenodo.20929332), CC BY 4.0 (tiles unmodified; panels derived).</figcaption>
-</figure>
-
-本指南中每個資料集的染色，請見[資料來源](data-sources.md)。
