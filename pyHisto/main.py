@@ -9,6 +9,8 @@ import sys
 #: Default stain reference used to name/order/sign the estimated stains
 #: (rough PSR / Fast Green OD directions; only the ordering matters).
 DEFAULT_REFERENCE = {"PSR": (0.20, 0.85, 0.48), "FG": (0.90, 0.25, 0.36)}
+#: Default built-in stain protocol (its reference == DEFAULT_REFERENCE).
+DEFAULT_PROTOCOL = "psr-fg"
 
 
 def analyze_command(args):
@@ -27,10 +29,40 @@ def report_command(args):
     print("Generating histology report")
 
 
+def list_protocols():
+    """Print the built-in stain protocols as a table."""
+    from pyHisto.stain import protocol_info, protocols, reference
+
+    rows = []
+    for name in protocols():
+        info, ref = protocol_info(name), reference(name)
+        for k, (stain, vec) in enumerate(zip(info["stains"], ref.vectors[:2])):
+            rows.append((name if k == 0 else "", info["title"] if k == 0 else "", stain,
+                         "[" + ", ".join(f"{v:.4f}" for v in vec) + "]"))
+    heads = ("protocol", "title", "stain", "reference OD (unit RGB)")
+    widths = [max(len(h), *(len(r[i]) for r in rows)) for i, h in enumerate(heads)]
+    line = lambda r: "  ".join(c.ljust(w) for c, w in zip(r, widths)).rstrip()  # noqa: E731
+    print(line(heads))
+    print(line(["-" * w for w in widths]))
+    for r in rows:
+        print(line(r))
+    print("\nReference vectors only name and order the estimated stains; values come from "
+          "the slide.\nDetails and sources: pyHisto.stain.protocol_info(NAME).")
+    return 0
+
+
 def calibrate_command(args):
     """Propose regions on every store, calibrate stain vectors, write the QC report."""
+    if args.list_protocols:
+        return list_protocols()
+    if not args.stores or not args.out:
+        print("histo calibrate: STORES and --out are required (unless --list-protocols)",
+              file=sys.stderr)
+        return 2
+
     from pyHisto.slide import open_slide
     from pyHisto.stain import StainMatrix, available_methods, calibrate, propose_regions, qc
+    from pyHisto.stain import protocol_info, reference as protocol_reference
 
     methods = available_methods()
     if args.method not in methods:
@@ -38,10 +70,16 @@ def calibrate_command(args):
               file=sys.stderr)
         return 2
 
-    if args.reference:
+    if args.reference:  # an explicit stain-map file overrides --protocol
         reference = StainMatrix.from_json(args.reference)
+        protocol = None
     else:
-        reference = StainMatrix(list(DEFAULT_REFERENCE), list(DEFAULT_REFERENCE.values()))
+        try:
+            protocol = protocol_info(args.protocol)["name"]
+        except KeyError as e:
+            print(f"histo calibrate: {e.args[0]}", file=sys.stderr)
+            return 2
+        reference = protocol_reference(protocol)
 
     slides = {}
     for path in args.stores:
@@ -66,7 +104,9 @@ def calibrate_command(args):
             "min_tissue_frac": float(args.min_tissue_frac),
             "channel_order": args.channel_order,
             "reference_file": args.reference,
+            "protocol": args.protocol,
         },
+        "protocol": protocol,
         "seed": int(args.seed),
     })
     html = qc.report(cal, slides, args.out)
@@ -104,8 +144,13 @@ def get_parser():
         description="Sample regions inside tissue on every OME-Zarr store, estimate stain "
                     "vectors per region (QuPath-compatible), aggregate them robustly and write "
                     "calibration.json, stain_map.json, PNGs and report.html into --out.")
-    cal.add_argument("stores", nargs="+", help="OME-Zarr stores (e.g. tanoa output)")
-    cal.add_argument("--out", required=True, help="output directory for the QC bundle")
+    cal.add_argument("stores", nargs="*", help="OME-Zarr stores (e.g. tanoa output)")
+    cal.add_argument("--out", default=None, help="output directory for the QC bundle (required)")
+    cal.add_argument("--protocol", default=DEFAULT_PROTOCOL,
+                     help="built-in stain protocol naming/ordering the stains "
+                          f"(default {DEFAULT_PROTOCOL}); see --list-protocols")
+    cal.add_argument("--list-protocols", action="store_true",
+                     help="print the built-in stain protocols and exit")
     cal.add_argument("--n-per-slide", type=int, default=10, help="regions per slide (default 10)")
     cal.add_argument("--size", type=int, default=512, help="region side in pixels (default 512)")
     cal.add_argument("--level", type=int, default=0, help="pyramid level of the regions (default 0)")
@@ -115,7 +160,7 @@ def get_parser():
     cal.add_argument("--min-tissue-frac", type=float, default=0.8,
                      help="minimum tissue fraction of a region (default 0.8)")
     cal.add_argument("--reference", default=None,
-                     help="stain-map JSON naming/ordering the stains (default PSR/FG)")
+                     help="stain-map JSON naming/ordering the stains; overrides --protocol")
     cal.add_argument("--background", type=float, nargs=3, metavar=("R", "G", "B"), default=None,
                      help="white level; default: per-slide mode")
     cal.add_argument("--channel-order", default=None,
