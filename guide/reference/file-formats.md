@@ -9,6 +9,7 @@
 | `report.html` | Self-contained page with relative links to the PNGs. |
 | `overlay_<slide>.png` | Thumbnail (long side ≤ 1024 px) with tissue outline, no-data outline and numbered boxes. |
 | `separation_<NNN>_<slide>.png` | RGB / stain 1 / stain 2 / Residual strip for enabled region `NNN` (long side of each panel ≤ 1024 px), with scale bar. |
+| `stain_vectors.png` | `qc.vector_plots` of the used regions' pixels (≤ 10,000 points; each region's pixels against its own slide's background), 1800 × 600 px. |
 | `qc_sheet_<slide>_<KK>.png` | QC sheets: overview + 8 regions each ([layout](../howto/read-qc-sheet.md)). |
 
 `<slide>` is the slide id with characters outside `A-Za-z0-9._-` replaced by `_`.

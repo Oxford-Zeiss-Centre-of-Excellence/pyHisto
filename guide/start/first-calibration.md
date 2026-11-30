@@ -109,6 +109,7 @@ Open `qc/slide/report.html` in a browser. The folder contains:
 | `qc_sheet_<slide>_01.png`, `_02.png`, ... | One printable sheet per 8 regions (below) |
 | `overlay_<slide>.png` | Slide thumbnail with tissue outline and numbered boxes |
 | `separation_<NNN>_<slide>.png` | One full-resolution strip per region |
+| `stain_vectors.png` | Pixel optical densities with the stain vectors, as in QuPath's Visual Stain Editor ([how to read it](../concepts/calibration.md)) |
 | `stain_map.json` | The vectors, in the format the deconvolution step reads |
 | `calibration.json` | Everything: vectors, variance, per-region results, parameters, regions |
 

@@ -54,7 +54,8 @@ some FG is counted as PSR (or the reverse), and the collagen % moves.
   10,000 stained pixels from the 12 sampled regions of the tutorial mouse lung, plotted in optical
   density (each dot in its own white-corrected colour), with the calibrated PSR and FG vectors drawn
   from the origin in QuPath's stain colours. Pixels made of one stain fall along its line; mixtures
-  fill the wedge between them. Images: Dafni Gyftaki-Venieri and Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.</p>
+  fill the wedge between them. Produced by `histo.stain.qc.vector_plots`; `histo calibrate` writes
+  it as `stain_vectors.png`. Images: Dafni Gyftaki-Venieri and Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.</p>
 
 | Stain | | Calibrated OD vector (R, G, B) | Reference `psr-fg` | Angle to reference | Variance median / p95 |
 |---|:-:|---|---|:-:|:-:|

@@ -9,6 +9,7 @@
 | `report.html` | 獨立的網頁，以相對連結引用 PNG 圖檔。 |
 | `overlay_<slide>.png` | 縮圖（長邊 ≤ 1024 px），含組織輪廓、無資料區域輪廓和編號方框。 |
 | `separation_<NNN>_<slide>.png` | 啟用區域 `NNN` 的 RGB / 染劑 1 / 染劑 2 / Residual 條帶圖（每個面板長邊 ≤ 1024 px），附比例尺。 |
+| `stain_vectors.png` | 已使用區域像素的 `qc.vector_plots` 圖（最多 10,000 點；每個區域的像素以其所屬切片的背景計算），1800 × 600 px。 |
 | `qc_sheet_<slide>_<KK>.png` | QC 表：每張為總覽 + 8 個區域（[版面配置](../howto/read-qc-sheet.md)）。 |
 
 `<slide>` 是切片 ID，其中 `A-Za-z0-9._-` 以外的字元會替換成 `_`。

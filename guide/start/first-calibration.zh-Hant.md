@@ -106,6 +106,7 @@ report: qc/slide/report.html
 | `qc_sheet_<slide>_01.png`、`_02.png`、... | 每 8 個區域一張可列印的表（見下文） |
 | `overlay_<slide>.png` | 切片縮圖，含組織輪廓和編號方框 |
 | `separation_<NNN>_<slide>.png` | 每個區域一張全解析度條帶圖 |
+| `stain_vectors.png` | 像素光密度與染色向量，呈現方式同 QuPath 的「Visual Stain Editor」（[解讀方式](../concepts/calibration.md)） |
 | `stain_map.json` | 向量，格式與去卷積步驟讀取的相同 |
 | `calibration.json` | 全部內容：向量、變異、各區域結果、參數、區域 |
 
