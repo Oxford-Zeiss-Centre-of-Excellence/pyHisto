@@ -7,6 +7,11 @@ that fits it.
 
 ## Mouse lung, week 16
 
+<figure markdown="span">
+  ![Mouse lung section, week 16 (whole scene, white-corrected)](../assets/img/figures/ds_mouse_lung.jpg){ width="420" }
+  <figcaption markdown>Mouse lung section, week 16 (whole scene, white-corrected)</figcaption>
+</figure>
+
 | | |
 |---|---|
 | Stain | Picrosirius Red + Fast Green: protocol `psr-fg` |
@@ -16,6 +21,11 @@ that fits it.
 | Licence | Shown with permission; not covered by the pyHisto code licence. |
 
 ## OpenSlide test data: Zeiss-5 (Masson's trichrome)
+
+<figure markdown="span">
+  ![Zeiss-5: mouse kidney, Masson's trichrome (scene 0)](../assets/img/figures/ds_zeiss5_trichrome.jpg){ width="420" }
+  <figcaption markdown>Zeiss-5: mouse kidney, Masson's trichrome (scene 0)</figcaption>
+</figure>
 
 | | |
 |---|---|
@@ -28,6 +38,11 @@ that fits it.
 
 ## OpenSlide test data: CMU-1-Small-Region (H&E)
 
+<figure markdown="span">
+  ![CMU-1-Small-Region: H&E](../assets/img/figures/ds_cmu1_he.jpg){ width="420" }
+  <figcaption markdown>CMU-1-Small-Region: H&E</figcaption>
+</figure>
+
 | | |
 |---|---|
 | Stain | Hematoxylin and eosin (as it appears; the source lists only "brightfield"): protocol `he` |
@@ -38,6 +53,11 @@ that fits it.
 | Licence | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) (no conditions; please keep the credit). |
 
 ## Decoding Fibrosis: CoCoMASLD collagen tiles
+
+<figure markdown="span">
+  ![Six CoCoMASLD tiles: human liver (MASLD), PSR only](../assets/img/figures/ds_cocomasld_tiles.jpg){ width="420" }
+  <figcaption markdown>Six CoCoMASLD tiles: human liver (MASLD), PSR only</figcaption>
+</figure>
 
 | | |
 |---|---|
@@ -56,6 +76,18 @@ The real-tissue test fixtures (`tests/fixtures/stain/open_cocomasld_*`) are
 three **unmodified** tiles and their expert masks from this dataset; see
 `tests/fixtures/stain/CREDITS.md` for the file list. All other test data are
 synthetic.
+
+## Illustrations: Wavu
+
+| | |
+|---|---|
+| Files | `assets/img/wavu/zarr-chunking.svg`, `assets/img/wavu/axes.svg` (unmodified) |
+| Used in | [Slides and OME-Zarr](../concepts/slides.md) (chunking figure, image-axes figure) |
+| Credit | Illustration: [Wavu](https://github.com/Oxford-Zeiss-Centre-of-Excellence/Wavu), Oxford-Zeiss Centre of Excellence (GPL-3.0) |
+| Licence | [GPL-3.0](https://www.gnu.org/licenses/gpl-3.0.html), as in the Wavu repository. |
+
+The figure "A pyHisto slide" (`assets/img/ome_zarr_slide.svg`) on the same
+page is drawn for pyHisto in the same style.
 
 ## Reuse
 
