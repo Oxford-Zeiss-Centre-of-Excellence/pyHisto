@@ -18,6 +18,24 @@ them.
 | `azan-mallory` | Collagen (aniline blue) | Nuclei/cytoplasm (azocarmine) | Azan (Heidenhain) / Mallory trichrome | Orange G goes to the Residual | Fiji Colour Deconvolution, "Azan-Mallory" |
 | `alcian-blue-h` | Alcian blue | Hematoxylin | Acidic mucins / GAGs | A nuclear-fast-red counterstain is not modelled | Fiji Colour Deconvolution, "Alcian blue & H" |
 
+### Examples
+
+One crop per protocol where an open or credited image exists. Each row shows
+the white-corrected RGB crop and its two stains, each re-drawn alone in its own
+colour (white = none), from vectors estimated **on that crop alone** with
+`histo.stain.estimate(rgb, reference=histo.stain.reference(name))` and drawn
+with `histo.stain.qc.channel_separation`.
+
+| Protocol | RGB \| stain 1 \| stain 2 | Image |
+|---|---|---|
+| `psr-fg` | ![PSR/FG mouse lung: RGB, PSR, FG](../assets/img/figures/protocol_psr_fg.jpg){ width="420" loading=lazy } | Mouse lung, week 16. Images: Dafni Gyftaki-Venieri and Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford. |
+| `psr` | ![PSR-only human liver tile: RGB, PSR, picric-acid background](../assets/img/figures/protocol_psr.jpg){ width="420" loading=lazy } | Human liver (MASLD), 512 px tile. Image: Decoding Fibrosis / CoCoMASLD tiles — Wojciechowska M., Zenodo, [doi:10.5281/zenodo.20929332](https://doi.org/10.5281/zenodo.20929332), CC BY 4.0 (tile unmodified; panels derived). |
+| `masson-trichrome` | ![Masson's trichrome mouse kidney: RGB, collagen, cytoplasm](../assets/img/figures/protocol_masson_trichrome.jpg){ width="420" loading=lazy } | Mouse kidney. Image: OpenSlide test data, Zeiss-5, Venklab, Pathology, UTHSCSA ([source](https://openslide.cs.cmu.edu/download/openslide-testdata/Zeiss/)), CC0 1.0. |
+| `he` | ![H&E crop: RGB, hematoxylin, eosin](../assets/img/figures/protocol_he.jpg){ width="420" loading=lazy } | Brightfield H&E (tissue not stated by the source). Image: OpenSlide test data, Aperio `CMU-1-Small-Region.svs` ([source](https://openslide.cs.cmu.edu/download/openslide-testdata/Aperio/)), CC0 1.0. |
+| `h-dab` | No open example yet. | — |
+| `azan-mallory` | No open example yet. | — |
+| `alcian-blue-h` | No open example yet. | — |
+
 `histo calibrate --list-protocols` prints this list with the reference
 vectors, and `histo.stain.protocol_info(name)` returns the description,
 third-dye note and exact source of each one. Names are case-insensitive and
