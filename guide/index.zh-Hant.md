@@ -49,6 +49,17 @@ pyHisto 則在**許多切片的組織內取樣許多區域**，對每個區域�
 [tanoa](https://github.com/Oxford-Zeiss-Centre-of-Excellence/Tanoa)（Oxford-Zeiss
 Centre of Excellence 的另一個工具）轉換成 OME-Zarr：
 
+<figure markdown="span">
+  ![同一張真實切片的處理流程，由左至右：CZI 切片總覽；tanoa 轉換後疊成多層金字塔的同一總覽；標出 histo calibrate 取樣的 12 個編號區域的總覽；QC 表；一塊裁切影像及其藍色與紅色染色通道；以及以黃色標出膠原蛋白遮罩的裁切影像](assets/img/figures/home_pipeline.jpg)
+  <figcaption markdown>同一套步驟用在一張真實切片上：CZI 場景、OME-Zarr 金字塔、
+  12 個校準區域、QC 表、一塊裁切影像的染色分離，以及膠原蛋白遮罩（多層 Otsu，
+  4 類，取藍色通道最深的一類）。在這張三色染色切片上，藍色通道也包含細胞核，
+  所以這個百分比只是示意，不是膠原蛋白的量測值。
+  Image: OpenSlide test data, Zeiss-5 (Masson's trichrome, mouse kidney), Venklab, Pathology, UTHSCSA — CC0 1.0.</figcaption>
+</figure>
+
+同樣的流程畫成圖，並列出每個步驟寫出的檔案：
+
 ```mermaid
 flowchart LR
     CZI["CZI<br/>(Axioscan)"]:::raw

@@ -53,6 +53,18 @@ writes a visual QC report so that a person can look at the result before it
 is used. The CZI files are first converted to OME-Zarr by
 [tanoa](https://github.com/Oxford-Zeiss-Centre-of-Excellence/Tanoa), a separate Oxford-Zeiss Centre of Excellence tool:
 
+<figure markdown="span">
+  ![The pipeline on one real slide, left to right: the CZI slide overview; the same overview as a stack of pyramid levels after tanoa; the overview with the 12 numbered regions histo calibrate sampled; a QC sheet; a crop with its blue and red stain channels; and the crop with the collagen mask in yellow](assets/img/figures/home_pipeline.jpg)
+  <figcaption markdown>The same steps on one real slide: CZI scene, OME-Zarr pyramid,
+  12 calibration regions, the QC sheet, the stain separation of one crop and the
+  collagen mask (multi-Otsu, 4 classes, darkest class of the blue channel). On this
+  trichrome the blue channel also holds the nuclei, so the % is an illustration, not a
+  collagen measurement.
+  Image: OpenSlide test data, Zeiss-5 (Masson's trichrome, mouse kidney), Venklab, Pathology, UTHSCSA — CC0 1.0.</figcaption>
+</figure>
+
+The same flow as a diagram, with the files each step writes:
+
 ```mermaid
 flowchart LR
     CZI["CZI<br/>(Axioscan)"]:::raw
