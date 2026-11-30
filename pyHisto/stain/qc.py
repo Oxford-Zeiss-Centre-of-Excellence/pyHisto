@@ -315,14 +315,6 @@ def _resize(arr, w, h):
         (max(1, int(w)), max(1, int(h))), Image.LANCZOS), dtype=np.uint8)
 
 
-def _quad(strip) -> np.ndarray:
-    """(H, 4W, 3) RGB|s1|s2|residual strip -> (2H, 2W, 3) 2x2 block."""
-    h, w4 = strip.shape[:2]
-    w = w4 // 4
-    p = [strip[:, k * w:(k + 1) * w] for k in range(4)]
-    return np.concatenate([np.concatenate(p[:2], axis=1), np.concatenate(p[2:], axis=1)], axis=0)
-
-
 def _region_bg(cal, r):
     params = cal.params if isinstance(getattr(cal, "params", None), dict) else {}
     return params.get("background") or params.get("background_per_slide", {}).get(r.slide_id) \
@@ -331,14 +323,16 @@ def _region_bg(cal, r):
 
 def region_sheets(slide, regions, calibration, *, cols: int = 2, rows: int = 4,
                   width: int = SHEET_WIDTH_PX):
-    """QC sheets for one slide: the full slide overview (numbered region boxes)
-    across the top, and below it the slide's regions in a ``cols`` x ``rows``
-    grid, row-major in ``regions.enabled()`` order.  Each grid cell is a 2x2
-    block (RGB | stain 1 / stain 2 | residual) with a caption bar coloured by
-    status.  One sheet per ``cols*rows`` regions (at least one sheet).
+    """QC sheets for one slide on a uniform grid of square panels,
+    ``4*cols`` wide x ``2+rows`` tall (default 8 x 6): the full slide overview
+    (numbered region boxes, letterboxed) spans the top two panel rows; below,
+    ``rows`` rows of ``cols`` regions, each a 1x4 strip RGB | stain 1 | stain 2 |
+    residual under a caption bar coloured by status, row-major in
+    ``regions.enabled()`` order.  One sheet per ``cols*rows`` regions (>= 1).
 
-    Returns ``[(image, layout), ...]``; ``layout = {"overview": {x,y,w,h},
-    "cells": [{"index", "x", "y", "w", "h"}, ...]}`` in sheet pixels.
+    Returns ``[(image, layout), ...]``; ``layout`` = {"overview": {x,y,w,h},
+    "cells": [{"index", "x", "y", "w", "h"}, ...], "scale_bars": [...],
+    "panel_px", "caption_px", "grid": {"cols", "rows"}} in sheet pixels.
     """
     from PIL import Image, ImageDraw
 
@@ -351,56 +345,64 @@ def region_sheets(slide, regions, calibration, *, cols: int = 2, rows: int = 4,
     excluded = dict(getattr(calibration, "excluded", {}) or {})
     outliers = set(getattr(calibration, "outliers", []) or [])
 
-    ov = region_overlay(slide, regions, calibration, max_px=width, scale_bar=False)
-    oh = int(round(ov.shape[0] * width / ov.shape[1]))
-    ov = _resize(ov, width, oh)
+    # Uniform panel grid: 4*cols panels wide; overview = 2 panel rows (+ one caption
+    # height) spanning the full width; then `rows` rows of `cols` regions, each a
+    # caption bar over a 1x4 strip RGB | stain 1 | stain 2 | residual.
+    g, c = _GAP, _CAPTION_PX
+    p = (width - (cols + 1) * g) // (4 * cols)          # one square panel
+    sw = 4 * p                                         # one region strip
+    oh = 2 * p + c                                     # overview box height
     mpp = getattr(slide, "mpp", None)
+
+    ov = region_overlay(slide, regions, calibration, max_px=width, scale_bar=False)
+    k = min(width / ov.shape[1], oh / ov.shape[0])     # letterbox into width x oh
+    fw, fh = max(1, int(ov.shape[1] * k)), max(1, int(ov.shape[0] * k))
+    ov = _resize(ov, fw, fh)
     ov_bar = None
     if mpp:
-        ov, ov_bar = add_scale_bar(ov, mpp * slide.level_shape(0)[1] / width)
+        ov, ov_bar = add_scale_bar(ov, mpp * slide.level_shape(0)[1] / fw)
         ov_bar["where"] = "overview"
-    cw = (width - (cols + 1) * _GAP) // cols
-    pw = cw // 2                                  # one stain panel inside the 2x2 block
-    ch = 2 * pw + _CAPTION_PX
     font = _font(18)
 
     sheets = []
     for page in range(max(1, -(-len(mine) // per))):
         idxs = mine[page * per:(page + 1) * per]
-        n_rows = max(1, -(-len(idxs) // cols)) if idxs else 0
-        H = oh + _GAP + n_rows * (ch + _GAP)
+        H = oh + g + rows * (p + c + g)                # fixed-size sheet; empty slots stay white
         canvas = Image.new("RGB", (width, H), (255, 255, 255))
-        canvas.paste(Image.fromarray(ov), (0, 0))
+        canvas.paste(Image.fromarray(ov), ((width - fw) // 2, (oh - fh) // 2))
         draw = ImageDraw.Draw(canvas)
         cells = []
         bars = [dict(ov_bar)] if ov_bar else []
-        for k, i in enumerate(idxs):
+        for kk, i in enumerate(idxs):
             r = enabled[i]
-            x = _GAP + (k % cols) * (cw + _GAP)
-            y = oh + _GAP + (k // cols) * (ch + _GAP)
+            x = g + (kk % cols) * (sw + g)
+            y = oh + g + (kk // cols) * (p + c + g)
             rgb = slide.read_region(r.level, r.x, r.y, r.w, r.h)
-            block = _resize(_quad(channel_separation(rgb, calibration.stains, _region_bg(calibration, r))),
-                            2 * pw, 2 * pw)
-            if mpp:                     # bar on the RGB quadrant, at the shown resolution
-                q, bar = add_scale_bar(block[:pw, :pw], mpp * slide.downsample(r.level) * r.w / pw)
-                block = block.copy()
-                block[:pw, :pw] = q
+            strip = _resize(channel_separation(rgb, calibration.stains, _region_bg(calibration, r)), sw, p)
+            if mpp:                     # bar on the RGB panel, at the shown resolution
+                q, bar = add_scale_bar(strip[:, :p], mpp * slide.downsample(r.level) * r.w / p)
+                strip = strip.copy()
+                strip[:, :p] = q
                 bars.append({**bar, "where": "cell", "index": i})
-            canvas.paste(Image.fromarray(block), (x, y + _CAPTION_PX))
+            canvas.paste(Image.fromarray(strip), (x, y + c))
             if i in excluded:
                 col, status = _COL_EXCLUDED, f"excluded ({excluded[i]})"
             elif i in outliers:
                 col, status = _COL_OUTLIER, "outlier"
             else:
                 col, status = _COL_OK, "included"
-            draw.rectangle([x, y, x + 2 * pw - 1, y + _CAPTION_PX - 1], fill=col)
+            draw.rectangle([x, y, x + sw - 1, y + c - 1], fill=col)
             sm = calibration.per_region[i] if i < len(calibration.per_region) else None
             dev = ("  " + "  ".join(f"{n} {angle_deg(sm.vectors[j], calibration.stains.vectors[j]):.1f}°"
                                     for j, n in enumerate(names[:2]))) if sm is not None else ""
             draw.text((x + 6, y + 4), f"#{i}  {status}  x={r.x} y={r.y} L{r.level}{dev}",
                       fill=(0, 0, 0), font=font)
-            cells.append({"index": i, "x": x, "y": y, "w": 2 * pw, "h": ch})
-        layout = {"overview": {"x": 0, "y": 0, "w": width, "h": oh}, "cells": cells, "scale_bars": bars}
+            cells.append({"index": i, "x": x, "y": y, "w": sw, "h": p + c})
+        layout = {"overview": {"x": 0, "y": 0, "w": width, "h": oh},
+                  "overview_image": {"x": (width - fw) // 2, "y": (oh - fh) // 2, "w": fw, "h": fh},
+                  "cells": cells,
+                  "scale_bars": bars, "panel_px": p, "caption_px": c,
+                  "grid": {"cols": 4 * cols, "rows": 2 + rows}}
         sheets.append((np.asarray(canvas, dtype=np.uint8), layout))
     return sheets
 
@@ -464,7 +466,7 @@ def report(calibration, slides, out_dir) -> Path:
         name = f"separation_{i:03d}_{_safe(r.slide_id)}.png"
         s = slide_map[r.slide_id]
         upp = s.mpp * s.downsample(r.level) if getattr(s, "mpp", None) else None
-        _save_png(_quad(channel_separation(rgb, cal.stains, bg, um_per_px=upp)), out / name)  # 2x2
+        _save_png(channel_separation(rgb, cal.stains, bg, um_per_px=upp), out / name)
         sep_files.append(name)
 
     # QC sheets: overview on top + 2x4 region grid, per slide ------------- #

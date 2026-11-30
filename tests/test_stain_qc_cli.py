@@ -322,6 +322,6 @@ class TestScaleBar:
         assert bars[0]["where"] == "overview"
         assert sum(b["where"] == "cell" for b in bars) == len(layout["cells"])
         s = slides[a]
-        ov = layout["overview"]
+        ov = layout["overview_image"]                               # the letterboxed slide image
         um_per_px_ov = s.mpp * s.level_shape(0)[1] / ov["w"]
         assert abs(bars[0]["px"] * um_per_px_ov - bars[0]["um"]) <= 2 * um_per_px_ov
