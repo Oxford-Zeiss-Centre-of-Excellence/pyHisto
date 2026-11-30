@@ -107,6 +107,8 @@ overlay = qc.region_overlay(slides[0], regions, cal)            # thumbnail + bo
 strip = qc.channel_separation(rgb, cal.stains, background=(212, 214, 212))
 conc = qc.deconvolve(rgb, cal.stains, background=(212, 214, 212))  # (H, W, 3) amounts
 sheets = qc.region_sheets(slides[0], regions, cal)              # [(image, layout), ...]
+px = qc.calibration_pixels(slides, cal)                        # (N, 3) pixels of the used regions
+plot = qc.vector_plots(px, cal.stains, background=(212, 214, 212))  # QuPath-style OD scatter
 qc.report(cal, slides, "qc/out")                                # the whole bundle
 ```
 
@@ -114,7 +116,9 @@ All QC functions return uint8 RGB NumPy arrays; save them with Pillow or show
 them with matplotlib. `qc.deconvolve` is a plain NumPy inverse of the 3×3
 matrix, $\mathbf{C} = \mathbf{OD}\,V^{-1}$ with the stain vectors as the rows
 of $V$ ([details](../concepts/calibration.md)), intended for QC, not for whole
-slides.
+slides. `qc.vector_plots` draws the pixels' optical densities in the Red–Green,
+Red–Blue and Green–Blue planes with the stain vectors, like QuPath's *Visual
+Stain Editor* (the figure above).
 
 <figure markdown="span">
   ![RGB, PSR, FG and Residual panels of one region](../assets/img/figures/calibration_result_strip.jpg){ loading=lazy }

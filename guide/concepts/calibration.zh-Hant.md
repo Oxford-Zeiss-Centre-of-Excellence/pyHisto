@@ -48,6 +48,7 @@ $$
 <p class="ph-caption" markdown>以 QuPath「Visual Stain Editor」的方式呈現染色向量：取自教學用小鼠肺臟 12 個取樣區域的
   10,000 個染色像素，畫在光密度空間中（每個點都是它經白色校正後的顏色），校準得到的 PSR 與 FG 向量
   以 QuPath 的染劑顏色從原點畫出。只含一種染劑的像素落在該向量的直線上；混合染色則填滿兩線之間的扇形區域。
+  此圖由 `histo.stain.qc.vector_plots` 產生；`histo calibrate` 會把它寫成 `stain_vectors.png`。
   Images: Dafni Gyftaki-Venieri and Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.</p>
 
 | 染劑 | | 校準後的 OD 向量 (R, G, B) | 參考 `psr-fg` | 與參考的夾角 | 變異 中位數 / p95 |

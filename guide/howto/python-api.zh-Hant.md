@@ -105,6 +105,8 @@ overlay = qc.region_overlay(slides[0], regions, cal)            # thumbnail + bo
 strip = qc.channel_separation(rgb, cal.stains, background=(212, 214, 212))
 conc = qc.deconvolve(rgb, cal.stains, background=(212, 214, 212))  # (H, W, 3) amounts
 sheets = qc.region_sheets(slides[0], regions, cal)              # [(image, layout), ...]
+px = qc.calibration_pixels(slides, cal)                        # (N, 3) pixels of the used regions
+plot = qc.vector_plots(px, cal.stains, background=(212, 214, 212))  # QuPath-style OD scatter
 qc.report(cal, slides, "qc/out")                                # the whole bundle
 ```
 
@@ -112,6 +114,8 @@ qc.report(cal, slides, "qc/out")                                # the whole bund
 顯示。`qc.deconvolve` 是對 3×3 矩陣單純以 NumPy 求反矩陣，
 $\mathbf{C} = \mathbf{OD}\,V^{-1}$，其中染色向量為 $V$ 的各列
 （[細節](../concepts/calibration.md)），用於 QC，不適合處理整張切片。
+`qc.vector_plots` 會把像素的光密度畫在紅–綠、紅–藍、綠–藍三個平面上並加上染色向量，
+與 QuPath 的「Visual Stain Editor」相同（即上方的圖）。
 
 <figure markdown="span">
   ![一個區域的 RGB、PSR、FG 與 Residual 面板](../assets/img/figures/calibration_result_strip.jpg){ loading=lazy }
