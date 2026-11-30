@@ -1,7 +1,11 @@
 {#- Footer centre: partner logos, then one line with the licence and the
-    "Made with" credit. Absolute logo URLs, because the i18n plugin builds each
-    language in its own folder (assets live at the root). -#}
-{% set logos = "https://oxford-zeiss-centre-of-excellence.github.io/pyHisto/assets/img/logos/" %}
+    "Made with" credit.  Logos use a ROOT-RELATIVE path taken from site_url's
+    path ("/pyHisto/"): the i18n plugin builds zh-Hant in its own folder with no
+    assets/ of its own, and both GitHub Pages and `mkdocs serve` serve the site
+    under /pyHisto/ (an absolute live-site URL 404s before deployment). -#}
+{% set site_path = "/" ~ ((config.site_url or "/").split("/")[3:] | join("/")) %}
+{% if not site_path.endswith("/") %}{% set site_path = site_path ~ "/" %}{% endif %}
+{% set logos = site_path ~ "assets/img/logos/" %}
 <div class="ph-footer">
   <div class="ph-logos">
     <a href="https://www.ox.ac.uk" title="University of Oxford" rel="noopener">
