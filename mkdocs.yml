@@ -97,6 +97,7 @@ plugins:
             API: API
             Legacy (to be deprecated): 舊版（即將淘汰）
             Roadmap: 發展藍圖
+            Credits: 影像來源
   # Each language builds its own copy of the API pages; resolve cross-references
   # to the copy in the same language (otherwise: 'Multiple primary URLs').
   - autorefs:
@@ -178,3 +179,4 @@ nav:
           - reference/legacy/utils.md
           - reference/legacy/plot.md
   - Roadmap: roadmap.md
+  - Credits: credits.md

@@ -114,6 +114,10 @@ Do not use the CZI readers for new work: convert with [tanoa](https://github.com
 - [Microscopy stain variations and how to estimate them](https://towardsdatascience.com/microscopy-stain-variations-and-how-to-estimate-them-baca29f57ee9)
 - [Stain estimation on microscopy whole slide images](https://towardsdatascience.com/stain-estimation-on-microscopy-whole-slide-images-2b5a57062268)
 
+## Credits
+
+Figures in the user guide and the real-tissue test fixtures are credited on the [Image credits](https://oxford-zeiss-centre-of-excellence.github.io/pyHisto/credits/) page (test data: open CoCoMASLD tiles, Wojciechowska M., Zenodo, doi:10.5281/zenodo.20929332, CC BY 4.0; see `tests/fixtures/stain/CREDITS.md`).
+
 ## Authors
 
 Oxford-Zeiss Centre of Excellence.
