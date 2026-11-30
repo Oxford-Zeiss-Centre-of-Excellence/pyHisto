@@ -5,8 +5,16 @@ Three kinds of fixture are produced, each as a plain 8-bit RGB PNG:
 * synthetic two-stain Beer-Lambert mixtures with a known ground truth
   (``<name>.png`` + ``<name>.truth.json``), deterministic for a fixed seed;
 * tiny hand-computable inputs used to pin the index-rounding / stable-sort rule;
-* real PSR/FG crops taken from a tanoa-converted Axioscan OME-Zarr
-  (``--real-zarr``; channels are stored Blue,Green,Red and reversed to RGB here).
+* open-data PSR tiles (``open_cocomasld_<id>.jpg`` + expert collagen mask
+  ``open_cocomasld_<id>_mask.png``), copied UNMODIFIED from the CoCoMASLD
+  collagen-segmentation tile set (Wojciechowska M., Zenodo,
+  doi:10.5281/zenodo.20929332, CC BY 4.0; see CREDITS.md).  Pass
+  ``--cocomasld DIR`` pointing at the extracted
+  ``collagen_segmentation_tiles_cocomasld_v1`` folder (only the tiles listed in
+  ``OPEN_TILES`` are needed).  The explicit background is the per-channel mode
+  of the tile (ties -> higher), as QuPath's GUI.
+
+Only synthetic data and open data live here: no in-house slide is used.
 
 With ``--qupath`` every fixture is then run through real QuPath (0.7.0) using
 ``tools/qupath/estimate_stains.groovy`` in ``raw`` mode with an explicit
@@ -18,7 +26,7 @@ background, and the result is stored as ``<name>.qupath.json`` (plus
 Usage (from the pyHisto repo root)::
 
     python tests/fixtures/stain/make_fixtures.py \
-        [--real-zarr /path/to/slide.ome.zarr] [--qupath /path/to/QuPath/bin/QuPath]
+        [--cocomasld DIR] [--qupath /path/to/QuPath/bin/QuPath]
 
 The generated files are committed; regenerate only deliberately.
 """
@@ -167,28 +175,59 @@ def make_synthetic():
             {"background": [240, 240, 240], "ignore_percentage": 1.0}, indent=1) + "\n")
 
 
-def make_real(zarr_path, crops):
-    """crops: list of (name, level, x, y, size) in level pixel coords."""
-    import zarr
+# Open-data tiles (512x512 JPEG + binary PNG mask), chosen for a mix of
+# PSR-stained collagen and glass background (expert collagen fraction ~15-17 %): a dense
+# fibrous band, fine pericellular fibres and a vessel wall.
+OPEN_TILES = ("000103", "000386", "000487")
+OPEN_SOURCE = {
+    "dataset": "Decoding Fibrosis: Histology Test Data, Collagen Segmentation "
+               "Annotations, and CDP Clustering Tile Pool",
+    "author": "Wojciechowska, Marta",
+    "doi": "10.5281/zenodo.20929332",
+    "zenodo_record": "https://zenodo.org/records/20929332",
+    "licence": "CC BY 4.0",
+    "archive": "collagen_segmentation_tiles_cocomasld_v1.zip",
+    "modified": False,
+}
 
-    root = zarr.open_group(str(zarr_path), mode="r")
-    labels = [c["label"] for c in root.attrs["ome"]["omero"]["channels"]]
-    order = [labels.index(c) for c in ("Red", "Green", "Blue")]
-    # Slide background: per-channel mode of the coarsest level, no-data (all 0)
-    # excluded.  Recorded so QuPath and the numpy port use the same explicit bg.
-    coarse = np.asarray(root[str(len(root.attrs["ome"]["multiscales"][0]["datasets"]) - 1)][0, :, 0])
-    coarse = np.moveaxis(coarse[order], 0, -1).reshape(-1, 3)
-    coarse = coarse[(coarse != 0).any(axis=1)]
-    background = [int(np.bincount(coarse[:, c], minlength=256).argmax()) for c in range(3)]
-    for name, level, x, y, s in crops:
-        arr = root[str(level)]
-        block = np.asarray(arr[0, :, 0, y:y + s, x:x + s])  # (C,Y,X) BGR
-        rgb = np.moveaxis(block[order], 0, -1).copy()
-        write_png(HERE / f"{name}.png", rgb)
-        meta = {"source": Path(zarr_path).name, "level": level, "x": x, "y": y,
-                "w": s, "h": s, "channel_labels": labels,
-                "background": background, "background_source": "mode of coarsest level, no-data excluded"}
+
+def _mode_rgb(rgb):
+    """Per-channel mode, ties -> higher value (QuPath GUI)."""
+    px = rgb.reshape(-1, 3)
+    return [int(255 - np.bincount(255 - px[:, c], minlength=256).argmax()) for c in range(3)]
+
+
+def make_open(src_dir):
+    """Copy the OPEN_TILES byte-for-byte and write their .meta.json.
+
+    The recorded SHA-256 sums equal those in the archive's ``manifest.csv``.
+    """
+    import hashlib
+    import shutil
+
+    src_dir = Path(src_dir)
+    for tid in OPEN_TILES:
+        name = f"open_cocomasld_{tid}"
+        img_src = f"collagen_segmentation_tiles_cocomasld_v1/images/collagen_tile_{tid}.jpg"
+        mask_src = f"collagen_segmentation_tiles_cocomasld_v1/masks/collagen_tile_{tid}.png"
+        shutil.copyfile(src_dir / "images" / f"collagen_tile_{tid}.jpg", HERE / f"{name}.jpg")
+        shutil.copyfile(src_dir / "masks" / f"collagen_tile_{tid}.png", HERE / f"{name}_mask.png")
+        rgb = np.asarray(Image.open(HERE / f"{name}.jpg").convert("RGB"))
+        mask = np.asarray(Image.open(HERE / f"{name}_mask.png")) > 0
+        meta = dict(OPEN_SOURCE, image_in_zip=img_src, mask_in_zip=mask_src,
+                    image_sha256=hashlib.sha256((HERE / f"{name}.jpg").read_bytes()).hexdigest(),
+                    mask_sha256=hashlib.sha256((HERE / f"{name}_mask.png").read_bytes()).hexdigest(),
+                    w=rgb.shape[1], h=rgb.shape[0],
+                    collagen_fraction=round(float(mask.mean()), 4),
+                    background=_mode_rgb(rgb),
+                    background_source="per-channel mode of the tile (ties -> higher)")
         (HERE / f"{name}.meta.json").write_text(json.dumps(meta, indent=1) + "\n")
+
+
+def _stain_inputs():
+    """Images QuPath is run on: every *.png / *.jpg except the masks."""
+    files = sorted(HERE.glob("*.png")) + sorted(HERE.glob("*.jpg"))
+    return [f for f in files if not f.stem.endswith("_mask")]
 
 
 def run_qupath(qupath, png, out_json, background, smooth=False):
@@ -226,16 +265,15 @@ def make_eigen_table(qupath, n=100, seed=0):
 
 def main(argv=None):
     p = argparse.ArgumentParser()
-    p.add_argument("--real-zarr", type=Path)
+    p.add_argument("--cocomasld", type=Path,
+                   help="extracted collagen_segmentation_tiles_cocomasld_v1 folder")
     p.add_argument("--qupath", type=Path)
-    p.add_argument("--crops", type=str, default=None,
-                   help="JSON list of [name, level, x, y, size] for real crops")
     a = p.parse_args(argv)
     make_synthetic()
-    if a.real_zarr:
-        make_real(a.real_zarr, json.loads(a.crops))
+    if a.cocomasld:
+        make_open(a.cocomasld)
     if a.qupath:
-        for png in sorted(HERE.glob("*.png")):
+        for png in _stain_inputs():
             name = png.stem
             truth = HERE / f"{name}.truth.json"
             meta = HERE / f"{name}.meta.json"

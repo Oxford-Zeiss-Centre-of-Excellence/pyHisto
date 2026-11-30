@@ -252,7 +252,17 @@ def fixture_background(name):
     raise KeyError(name)
 
 
+def fixture_image_path(name):
+    """``<name>.png`` (synthetic) or ``<name>.jpg`` (open-data tile, unmodified)."""
+    for ext in (".png", ".jpg"):
+        p = FIXTURES / f"{name}{ext}"
+        if p.exists():
+            return p
+    raise FileNotFoundError(name)
+
+
 def load_png(name):
+    """True-RGB uint8 pixels of a stain fixture (PNG or the open-data JPEG)."""
     from PIL import Image
 
-    return np.asarray(Image.open(FIXTURES / f"{name}.png").convert("RGB"))
+    return np.asarray(Image.open(fixture_image_path(name)).convert("RGB"))
