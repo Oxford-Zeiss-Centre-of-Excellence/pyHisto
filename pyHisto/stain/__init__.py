@@ -6,6 +6,7 @@ from .calibrate import Calibration, calibrate
 from .estimate import available_methods, estimate, register_backend
 from .matrix import StainMatrix, angle_deg
 from .regions import Region, RegionSet, propose_regions
+from . import qc
 
 __all__ = ["StainMatrix", "angle_deg", "estimate", "available_methods", "register_backend",
-           "Region", "RegionSet", "propose_regions", "calibrate", "Calibration"]
+           "Region", "RegionSet", "propose_regions", "calibrate", "Calibration", "qc"]
