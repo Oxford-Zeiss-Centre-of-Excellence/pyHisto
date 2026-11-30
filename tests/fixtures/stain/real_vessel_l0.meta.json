@@ -1,0 +1,19 @@
+{
+ "source": "out_s1.ome.zarr",
+ "level": 0,
+ "x": 22912,
+ "y": 7936,
+ "w": 256,
+ "h": 256,
+ "channel_labels": [
+  "Blue",
+  "Green",
+  "Red"
+ ],
+ "background": [
+  212,
+  214,
+  212
+ ],
+ "background_source": "mode of coarsest level, no-data excluded"
+}

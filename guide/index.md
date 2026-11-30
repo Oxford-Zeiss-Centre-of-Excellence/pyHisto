@@ -1,0 +1,120 @@
+---
+title: Home
+hide:
+  - navigation
+---
+
+# pyHisto: calibrated stain vectors for whole-slide histology
+
+**pyHisto** measures the colours of your stains from your own slides, so that
+colour deconvolution, and every number computed from it (such as the collagen
+percentage of a Picrosirius Red + Fast Green section), rests on vectors you
+can check.
+
+```python
+import pyHisto as histo
+
+slide = histo.open_slide("slide.ome.zarr")
+regions = histo.stain.propose_regions([slide], n_per_slide=12, size_px=512)
+cal = histo.stain.calibrate([slide], regions)
+```
+
+`cal.stains` now holds the two stain vectors and the Residual for this slide
+(or for the whole dataset, when you pass several slides), and `cal.variance`
+tells you how much they varied between the sampled regions. Pass a
+`reference=` stain matrix to name them PSR and FG, as `histo calibrate` does
+by default.
+
+## Why calibrate?
+
+Colour deconvolution splits each RGB pixel into the amounts of each stain.
+To do that it needs the **stain vectors**: the colour of "pure" PSR and "pure"
+Fast Green in optical density. Until now they were measured by hand in QuPath,
+from **one** cropped region per dataset, and copied into a JSON file. That is
+
+- **fragile**: one region may hold only one stain, and then the second vector
+  is meaningless (in a synthetic test, QuPath's own estimate from a PSR-only
+  region was 49° off the true Fast Green vector);
+- **unreproducible**: nobody can redo the same crop;
+- **silent**: wrong vectors still give a collagen %, just a wrong one.
+
+pyHisto instead samples **many regions inside the tissue of many slides**,
+runs QuPath's own estimation algorithm on each one, combines them robustly and
+writes a visual QC report so that a person can look at the result before it
+is used.
+
+```mermaid
+flowchart LR
+    CZI["CZI<br/>(Axioscan)"]:::raw
+    T["tanoa<br/>convert"]:::tool
+    Z[("OME-Zarr<br/>+ channel labels")]:::data
+    S["histo.open_slide<br/>true RGB"]:::py
+    C["histo calibrate<br/>many regions,<br/>many slides"]:::py
+    Q["QC report<br/>report.html,<br/>QC sheets"]:::out
+    M["stain_map.json<br/>calibration.json"]:::out
+    D["deconvolution +<br/>collagen segmentation"]:::next
+    CZI --> T --> Z --> S --> C
+    C --> Q
+    C --> M --> D
+
+    classDef raw  fill:#eceff1,stroke:#607d8b,color:#263238
+    classDef tool fill:#fff3e0,stroke:#ef6c00,color:#e65100
+    classDef data fill:#f3e5f5,stroke:#6a1b9a,color:#4a148c
+    classDef py   fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+    classDef out  fill:#e8f5e9,stroke:#2e7d32,color:#1b5e20
+    classDef next fill:#ffffff,stroke:#78909c,stroke-dasharray: 6 4,color:#455a64
+```
+
+!!! tip "The rule"
+    **Every new dataset gets its own calibration**, sampled across several of
+    its files, and a person looks at the QC sheets before the vectors are used.
+
+## Where do you want to start?
+
+<div class="grid cards" markdown>
+
+-   :material-download:{ .lg .middle } **Install**
+
+    ---
+
+    pyHisto is installed and run with pixi.
+
+    [:octicons-arrow-right-24: Install](start/install.md)
+
+-   :material-play-circle-outline:{ .lg .middle } **Your first calibration**
+
+    ---
+
+    From a CZI file to a QC report in three commands.
+
+    [:octicons-arrow-right-24: Tutorial](start/first-calibration.md)
+
+-   :material-lightbulb-outline:{ .lg .middle } **Understand it**
+
+    ---
+
+    Slides, stain vectors, why many regions, and what "variance" means.
+
+    [:octicons-arrow-right-24: Concepts](concepts/index.md)
+
+-   :material-language-python:{ .lg .middle } **Use the API**
+
+    ---
+
+    `import pyHisto as histo`: every function, generated from the code.
+
+    [:octicons-arrow-right-24: Reference](reference/index.md)
+
+</div>
+
+## Good to know
+
+- **Status: alpha.** The stain calibration (`histo.open_slide`, `histo.stain`,
+  `histo calibrate`) is the stable core. The pipeline layer, vector export and
+  HPC execution are [planned](roadmap.md).
+- **Input is OME-Zarr only.** Convert CZI (and other formats) with tanoa
+  first. The older CZI readers in `pyHisto.io` are
+  [legacy](reference/legacy/index.md).
+- **No verdicts.** Calibration reports how much the stain colour varies; it
+  never says PASS or FAIL. See
+  [Stain variance is a measurement](concepts/variance.md).
