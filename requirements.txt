@@ -1,9 +1,0 @@
-bioio
-bioio-czi
-bioio-ome-tiff
-setuptools
-tqdm
-matplotlib
-matplotlib-scalebar
-# --find-links https://girder.github.io/large_image_wheels
-# histomicstk

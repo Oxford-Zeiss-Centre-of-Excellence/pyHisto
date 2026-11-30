@@ -1,5 +1,11 @@
 __pycache__
 *.egg-info
 
+# pixi environments
+.pixi/
+
+# mkdocs build output
+site/
+
 # coding agent
 .claude

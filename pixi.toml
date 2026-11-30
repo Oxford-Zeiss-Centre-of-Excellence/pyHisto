@@ -5,15 +5,18 @@ description = "Utilities for processing large whole-slide histology images."
 channels = ["conda-forge"]
 platforms = ["linux-64"]
 
+# histomicstk (a pyHisto dependency) needs GDAL/mapnik wheels from large_image_wheels.
+[pypi-options]
+index-url = "https://pypi.org/simple"
+find-links = [{ url = "https://girder.github.io/large_image_wheels" }]
+
 [dependencies]
 python = ">=3.9,<3.12"
-pip = "*"
 ome-types = "*"
 pyvips = "*"
 pytest = ">=7.0"
 setuptools = ">=70"
-wheel = "*"
-# Install geopandas and dependencies via conda to avoid dependency conflicts
+# geopandas and the GDAL stack from conda-forge to avoid wheel conflicts
 geopandas = ">=0.10"
 pyproj = "*"
 shapely = "*"
@@ -29,6 +32,8 @@ tqdm = "*"
 bioio = "*"
 bioio-czi = "*"
 bioio-ome-tiff = "*"
+bioio-ome-zarr = "*"   # legacy stream_czi_to_ome_zarr writer
+aicspylibczi = "*"     # legacy CZI reader (tests)
 matplotlib = "*"
 matplotlib-scalebar = "*"
 pytest-cov = "*"
@@ -36,11 +41,33 @@ affine = "*"
 numpy = "*"
 scikit-image = "*"
 scipy = "*"
+zarr = ">=3"
+pillow = "*"
+# pyHisto itself, editable (reads pyproject.toml; no setup.py needed)
+pyHisto = { path = ".", editable = true }
 
 [tasks]
-install-histomicstk = "pip install --find-links https://girder.github.io/large_image_wheels histomicstk"
-install = {depends-on = ["install-histomicstk"], cmd = "pip install -e ."}
 test = "pytest tests/"
 test-read = "pytest tests/test_read_czi.py -v"
 jupyter = "jupyter lab --ip=0.0.0.0 --port=8888 --no-browser --allow-root"
 notebook = "jupyter notebook --ip=0.0.0.0 --port=8888 --no-browser --allow-root"
+
+# The user guide website (guide/ -> GitHub Pages; see mkdocs.yml and
+# .github/workflows/docs.yml). Not needed for the tests or the library.
+# The API reference is rendered by mkdocstrings from the sources by static
+# analysis (griffe), so this environment does NOT install pyHisto or its
+# heavy dependencies.
+[feature.docs.dependencies]
+python = "3.12.*"
+mkdocs = ">=1.6,<2"
+mkdocs-material = ">=9.5"
+mkdocstrings = ">=0.26"
+mkdocstrings-python = ">=1.12"
+
+[feature.docs.tasks]
+docs-serve = "mkdocs serve"
+docs-build = "mkdocs build --strict"
+
+[environments]
+default = { solve-group = "default" }
+docs = { features = ["docs"], no-default-feature = true }
