@@ -22,7 +22,7 @@ import numpy as np
 from .matrix import StainMatrix, angle_deg
 from .regions import RegionSet, _as_slide_dict, _tissue, background_rgb
 
-__all__ = ["region_overlay", "channel_separation", "deconvolve", "region_sheets", "report"]
+__all__ = ["region_overlay", "channel_separation", "deconvolve", "white_correct", "region_sheets", "report"]
 
 THUMB_MAX_PX = 1024
 _MAX_PANEL_PX = 1024          # long-side cap of one separation panel
@@ -68,11 +68,25 @@ def _shrink(rgb, max_px):
     return rgb[::k, ::k] if k > 1 else rgb
 
 
-def channel_separation(rgb, stains: StainMatrix, background=(255, 255, 255)) -> np.ndarray:
+def white_correct(rgb, background) -> np.ndarray:
+    """Display-only white correction: scale each channel so ``background``
+    (the slide's measured glass colour) maps to 255.  No-data pixels (all 0)
+    stay black.  The same ``background`` is the I0 of the OD transform, so a
+    white-balanced view is what the deconvolution "sees"."""
+    rgb = np.asarray(rgb)
+    bg = np.maximum(np.asarray(background, dtype=np.float64), 1.0)
+    out = np.clip(np.rint(rgb.astype(np.float64) * (255.0 / bg)), 0, 255).astype(np.uint8)
+    out[(rgb == 0).all(axis=-1)] = 0
+    return out
+
+
+def channel_separation(rgb, stains: StainMatrix, background=(255, 255, 255), *,
+                       white_balance: bool = True) -> np.ndarray:
     """Four equal-width panels side by side: RGB | stain 1 | stain 2 | residual.
 
     Each stain panel is that stain's concentration re-rendered alone in its own
-    colour (white = none).  Returns (H, 4*W, 3) uint8.
+    colour (white = none).  The RGB panel is white-corrected against
+    ``background`` unless ``white_balance=False``.  Returns (H, 4*W, 3) uint8.
     """
     rgb = np.asarray(rgb)
     if rgb.ndim != 3 or rgb.shape[2] != 3:
@@ -80,7 +94,7 @@ def channel_separation(rgb, stains: StainMatrix, background=(255, 255, 255)) -> 
     rgb = _shrink(rgb.astype(np.uint8, copy=False), _MAX_PANEL_PX)
     conc = deconvolve(rgb, stains, background)
     nodata = (rgb == 0).all(axis=-1)
-    panels = [rgb]
+    panels = [white_correct(rgb, background) if white_balance else rgb]
     for k in range(3):
         p = _render_single(conc[..., k], stains.vectors[k])
         p[nodata] = 0
@@ -120,7 +134,8 @@ def _region_colours(regions, calibration):
     return out
 
 
-def region_overlay(slide, regions, calibration=None, *, max_px: int = THUMB_MAX_PX) -> np.ndarray:
+def region_overlay(slide, regions, calibration=None, *, max_px: int = THUMB_MAX_PX,
+                   white_balance: bool = True) -> np.ndarray:
     """Thumbnail of ``slide`` (long side <= ``max_px``) with the tissue outline
     (green), no-data outline (magenta) and the slide's region boxes, labelled with
     their index in ``regions.enabled()``.  Colours: cyan included, orange outlier,
@@ -135,10 +150,19 @@ def region_overlay(slide, regions, calibration=None, *, max_px: int = THUMB_MAX_
     sy, sx = th / H0, tw / W0
 
     nodata = (thumb == 0).all(axis=-1)
-    img = thumb.copy()
+    bg = None
+    if calibration is not None:
+        params = calibration.params if isinstance(getattr(calibration, "params", None), dict) else {}
+        bg = params.get("background") or params.get("background_per_slide", {}).get(slide.slide_id)
+    if bg is None and (~nodata).any():
+        try:
+            bg = background_rgb(thumb)
+        except ValueError:
+            bg = None
+    img = white_correct(thumb, bg) if (white_balance and bg is not None) else thumb.copy()
     if (~nodata).any():
         try:
-            tissue = _tissue(thumb, background_rgb(thumb))
+            tissue = _tissue(thumb, bg if bg is not None else background_rgb(thumb))
         except ValueError:
             tissue = np.zeros(nodata.shape, dtype=bool)
         img[_outline(tissue)] = _COL_TISSUE
