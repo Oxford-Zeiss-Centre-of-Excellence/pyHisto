@@ -154,10 +154,31 @@ flowchart LR
 ```
 
 1. **Sampling** (`propose_regions`): fixed-size boxes inside the tissue of
-   every slide, spread over the tissue (stratified), not overlapping, never
-   touching no-data, each at least `min_tissue_frac` tissue (default 80 %).
-   The same `seed` gives the same boxes; each slide's boxes do not depend on
-   which other slides are in the set.
+   every slide, not overlapping, never touching no-data, each at least
+   `min_tissue_frac` tissue (default 80 %). Each slide's boxes do not depend
+   on which other slides are in the set. Two strategies:
+    - **Stain-guided** (`strategy="stain"`, the `histo calibrate` default):
+      a coarse level of the slide is separated with the protocol's reference
+      vectors (plain OD inverse, the slide's own $I_0$) into a map of the
+      amount of stain 1 ($c_1$) and of stain 2 ($c_2$). Each candidate box
+      scores $\min(\bar c_1, \bar c_2) \times f_{12}$, with $\bar c$ the
+      box means and $f_{12}$ the fraction of its pixels that contain both
+      stains: boxes win where **both** stains are abundant and mixed. For
+      PSR + FG that means collagen-dense areas that also carry Fast Green. A
+      box with one stain cannot define two vectors (step 3), and a box half in
+      single-stain tissue pulls the estimate, so both score low. The rule is
+      symmetric, so the estimator sees the extremes of both stains. Amounts
+      below 0.05 (noise) and near-black pixels
+      ($\lVert \mathrm{OD} \rVert > 1$, e.g. folds; the estimator ignores them
+      too, while the plain inverse would give them the highest amounts) count
+      as no stain. The best boxes are taken, spread over the tissue: first
+      about half the side of a $1/n$ share of the tissue apart, then one box
+      width apart (both among boxes scoring at least half the best), then
+      merely not overlapping. Deterministic; the seed is not used. The QC report shows the stain-1 map with the boxes
+      (`stain_density_<slide>.png`).
+    - **Random** (`strategy="random"`, the Python default; CLI
+      `--sampling random`): stratified random boxes spread over the tissue;
+      the same `seed` gives the same boxes.
 2. **Per-region estimate**: QuPath's algorithm on each box separately.
 3. **Single-stain check**: if the OD pixels of a box (filtered as in step 2
    above) lie almost on a line, the box is **not used** (`"single-stain"`).
@@ -296,21 +317,45 @@ scans with different whites comparable.
   [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).</figcaption>
 </figure>
 
-### How pyHisto measures it
+### How pyHisto measures it { #how-pyhisto-measures-it }
 
 QuPath's GUI takes the per-channel **mode** of a smoothed image, which needs a
 big patch of empty glass in the crop. pyHisto instead measures $I_0$ **per
-slide**, from a coarse pyramid level (about 1024 px long), as the per-channel
-mode of all non-no-data pixels (ties go to the brighter value). On a
-mostly-glass slide this is the glass colour. In the tutorial slide it was
-`(212, 214, 212)`, noticeably darker than 255.
+slide** (`histo.stain.regions.slide_background`), from the slide's **glass
+pixels** only:
+
+- **Glass candidates** are pixels that are not no-data, not over-exposed
+  (255 in all three channels: their true value is unknown), near-neutral
+  (darkest channel ≥ 0.8 × brightest; stained tissue is coloured) and
+  **bright in all three channels** (darkest channel ≥ 0.9 × its 99th
+  percentile over the image, and ≥ 128).
+- $I_0$ is the per-channel **mode** of the candidates (ties go to the
+  brighter value, as in QuPath). In the tutorial slide it was
+  `(212, 214, 212)`, noticeably darker than 255.
+- An **absolute minimum** of glass pixels is required (`min_glass_px`,
+  default 50,000; CLI `--min-glass-px`). pyHisto starts on a coarse pyramid
+  level (about 1024 px long) and, if it holds fewer, reads progressively
+  **finer levels** (whole level, in strips; memory stays bounded). If even
+  level 0 has too few, calibration stops with an error naming the slide;
+  pass `background=` / `--background R G B` for it. There is **no fallback**
+  to other slides' glass.
+- **Sanity guard**: a measured $I_0$ with a channel below 100 or below
+  0.6 × the brightest channel is rejected with an error showing the values.
+
+Why bright pixels only: the mode of *all* pixels is the glass colour only
+when glass is the most common colour. On a slide that is almost all tissue,
+a few very dark Fast Green pixels with red = 0 were the most frequent red
+value, and the old rule returned $I_0$ = (0, 212, 210): every region of that
+slide failed. The bright-pixel rule gives (210, 212, 210) there.
 
 - Each region is estimated with **its own slide's** background, so slides
   scanned with slightly different illumination are handled.
 - `calibrate(..., background=(R, G, B))` (CLI: `--background R G B`) forces
   one white level for all slides.
 - The per-slide values are stored in `calibration.json`
-  (`params.background_per_slide`) and reused by the QC rendering.
+  (`params.background_per_slide`, with the level used in
+  `params.background_level` and the number of glass pixels in
+  `params.background_glass_px`) and reused by the QC rendering.
 
 !!! warning "Use the same I₀ downstream"
     Deconvolution later must use a background consistent with the

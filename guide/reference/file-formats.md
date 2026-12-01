@@ -8,6 +8,7 @@
 | `stain_map.json` | The calibrated vectors in the legacy stain-map format (below). |
 | `report.html` | Self-contained page with relative links to the PNGs. |
 | `overlay_<slide>.png` | Thumbnail (long side ≤ 1024 px) with tissue outline, no-data outline and numbered boxes. |
+| `stain_density_<slide>.png` | `qc.stain_density_image`: amount of stain 1 (reference vectors, OD inverse with the slide's background; black = none, bright = dense; pixels with ‖OD‖ > 1 shown as none) with the region boxes in cyan, long side ≤ 1024 px. This is the map stain-guided sampling scores. |
 | `separation_<NNN>_<slide>.png` | RGB / stain 1 / stain 2 / Residual strip for enabled region `NNN` (long side of each panel ≤ 1024 px), with scale bar. |
 | `stain_vectors.png` | `qc.vector_plots` of the used regions' pixels (≤ 10,000 points; each region's pixels against its own slide's background), 1800 × 600 px. |
 | `qc_sheet_<slide>_<KK>.png` | QC sheets: overview + 8 regions each ([layout](../howto/read-qc-sheet.md)). |
@@ -60,11 +61,14 @@ and seed give byte-identical files.
 | `background` | Fixed white level if given, else `null`. |
 | `background_per_slide` | `{slide_id: [R, G, B]}` white level used for each slide's regions. |
 | `background_pooled` | White level of the pooled diagnostic. |
+| `background_level` | `{slide_id: level}` pyramid level the background was measured on, or `null` when `background` was given. |
+| `background_glass_px` | `{slide_id: n}` number of glass pixels the background was measured from, or `null`. |
+| `min_glass_px` | Minimum number of glass pixels required (default 50,000). |
 | `smooth` | Whether QuPath's GUI smoothing was applied. |
 | `min_eigen_ratio` | Single-stain threshold on $\lambda_2/\lambda_1$ (default 0.02). |
 | `estimator` | Extra estimator parameters passed (e.g. `min_stain`). |
 | `aggregation` | `"per-region spherical median (Weiszfeld on S2)"`. |
-| `cli`, `seed` | Added by `histo calibrate`: stores, n_per_slide, size, level, min_tissue_frac, channel_order, reference_file, protocol; and the seed. |
+| `cli`, `seed`, `sampling` | Added by `histo calibrate`: stores, n_per_slide, size, level, min_tissue_frac, sampling, min_glass_px, channel_order, reference_file, protocol; the seed; and the sampling strategy (`"stain"` or `"random"`). |
 
 ## `regions.json` (`RegionSet.to_json()`)
 

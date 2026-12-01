@@ -36,8 +36,9 @@ gets `--n-per-slide` regions.
     import pyHisto as histo
 
     slides = [histo.open_slide(p) for p in sorted(Path("zarr").glob("*.ome.zarr"))]
-    regions = histo.stain.propose_regions(slides, n_per_slide=12, size_px=512, seed=0)
     reference = histo.stain.reference("psr-fg")   # your staining protocol
+    regions = histo.stain.propose_regions(slides, n_per_slide=12, size_px=512,
+                                          strategy="stain", reference=reference)
     cal = histo.stain.calibrate(slides, regions, reference=reference)
     histo.stain.qc.report(cal, slides, "qc/calibration_2026-11-30")
     ```
@@ -47,8 +48,12 @@ Replace `psr-fg` by your [staining protocol](../imaging/staining-protocols.md)
 for a stain that is not built in.
 
 Every slide is opened lazily; only the sampled boxes and a coarse level per
-slide (for the tissue mask and background) are read, so this works over a
-network share too.
+slide (for the tissue mask, the stain map and the background) are read, so
+this works over a network share too. A slide with very little glass makes pyHisto
+read finer levels for the background (slower); if even level 0 has fewer
+than `--min-glass-px` glass pixels, the run stops and names the slide: pass
+its glass colour with `--background R G B` (measured in QuPath or an image
+viewer on empty glass).
 
 ### Sampling parameters
 
@@ -58,7 +63,9 @@ network share too.
 | `size_px` | `--size` | 512 | Box side in pixels **of the sampling level**. |
 | `level` | `--level` | 0 | Pyramid level of the boxes. Level 1 with the same `size_px` covers 4× the area. |
 | `min_tissue_frac` | `--min-tissue-frac` | 0.8 | Minimum fraction of tissue in a box (tissue = any channel ≤ 0.9 × background). |
-| `seed` | `--seed` | 0 | Same seed, same boxes. |
+| `strategy` | `--sampling` | `"random"` (Python) / `stain` (CLI) | `stain`: the boxes where both stains are most abundant and mixed, on a coarse amount map, spread over the tissue (needs `reference`); `random`: stratified random. See [Sampling](../concepts/calibration.md). |
+| `seed` | `--seed` | 0 | Same seed, same boxes (`random` only; `stain` is deterministic). |
+| `min_glass_px` | `--min-glass-px` | 50,000 | Glass pixels needed to measure each slide's background. |
 
 !!! example "Lung and other sparse tissue"
     Lung is mostly air spaces. With 512 px boxes (88 µm at 0.17 µm/px) and 80 %

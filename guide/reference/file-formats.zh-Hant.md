@@ -8,6 +8,7 @@
 | `stain_map.json` | 校準後的向量，採用舊版染色對照格式（見下文）。 |
 | `report.html` | 獨立的網頁，以相對連結引用 PNG 圖檔。 |
 | `overlay_<slide>.png` | 縮圖（長邊 ≤ 1024 px），含組織輪廓、無資料區域輪廓和編號方框。 |
+| `stain_density_<slide>.png` | `qc.stain_density_image`：染劑 1 的含量（參考向量、以該切片背景做 OD 反矩陣；黑 = 無、亮 = 密集；‖OD‖ > 1 的像素顯示為無），區域方框以青色標出，長邊 ≤ 1024 px。這就是依染色引導取樣所評分的圖。 |
 | `separation_<NNN>_<slide>.png` | 啟用區域 `NNN` 的 RGB / 染劑 1 / 染劑 2 / Residual 條帶圖（每個面板長邊 ≤ 1024 px），附比例尺。 |
 | `stain_vectors.png` | 已使用區域像素的 `qc.vector_plots` 圖（最多 10,000 點；每個區域的像素以其所屬切片的背景計算），1800 × 600 px。 |
 | `qc_sheet_<slide>_<KK>.png` | QC 表：每張為總覽 + 8 個區域（[版面配置](../howto/read-qc-sheet.md)）。 |
@@ -59,11 +60,14 @@ RGB 光密度向量，依序排列。染劑名稱來自所用的[染色方法](.
 | `background` | 若有指定則為固定的白色基準，否則為 `null`。 |
 | `background_per_slide` | `{slide_id: [R, G, B]}`，每張切片的區域所用的白色基準。 |
 | `background_pooled` | 合併診斷所用的白色基準。 |
+| `background_level` | `{slide_id: level}`，量測背景所用的金字塔層級；若指定了 `background` 則為 `null`。 |
+| `background_glass_px` | `{slide_id: n}`，量測背景所用的玻片像素數，或 `null`。 |
+| `min_glass_px` | 所需的最少玻片像素數（預設 50,000）。 |
 | `smooth` | 是否套用了 QuPath GUI 的平滑處理。 |
 | `min_eigen_ratio` | $\lambda_2/\lambda_1$ 的單一染劑門檻（預設 0.02）。 |
 | `estimator` | 傳入的額外估計器參數（例如 `min_stain`）。 |
 | `aggregation` | `"per-region spherical median (Weiszfeld on S2)"`。 |
-| `cli`、`seed` | 由 `histo calibrate` 加入：stores、n_per_slide、size、level、min_tissue_frac、channel_order、reference_file、protocol；以及種子。 |
+| `cli`、`seed`、`sampling` | 由 `histo calibrate` 加入：stores、n_per_slide、size、level、min_tissue_frac、sampling、min_glass_px、channel_order、reference_file、protocol；種子；以及取樣策略（`"stain"` 或 `"random"`）。 |
 
 ## `regions.json`（`RegionSet.to_json()`）
 
