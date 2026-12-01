@@ -89,12 +89,18 @@ def calibrate_command(args):
             return 2
         slides[s.slide_id] = s
 
-    regions = propose_regions(slides, n_per_slide=args.n_per_slide, size_px=args.size,
-                              level=args.level, seed=args.seed,
-                              min_tissue_frac=args.min_tissue_frac)
     background = tuple(args.background) if args.background else None
-    cal = calibrate(slides, regions, method=args.method, reference=reference,
-                    background=background)
+    try:
+        regions = propose_regions(slides, n_per_slide=args.n_per_slide, size_px=args.size,
+                                  level=args.level, seed=args.seed,
+                                  min_tissue_frac=args.min_tissue_frac, strategy=args.sampling,
+                                  reference=reference, background=background,
+                                  min_glass_px=args.min_glass_px)
+        cal = calibrate(slides, regions, method=args.method, reference=reference,
+                        background=background, min_glass_px=args.min_glass_px)
+    except ValueError as e:
+        print(f"histo calibrate: {e}", file=sys.stderr)
+        return 1
     cal.params.update({
         "cli": {
             "stores": [str(p) for p in args.stores],
@@ -102,12 +108,15 @@ def calibrate_command(args):
             "size": int(args.size),
             "level": int(args.level),
             "min_tissue_frac": float(args.min_tissue_frac),
+            "sampling": args.sampling,
+            "min_glass_px": int(args.min_glass_px),
             "channel_order": args.channel_order,
             "reference_file": args.reference,
             "protocol": args.protocol,
         },
         "protocol": protocol,
         "seed": int(args.seed),
+        "sampling": args.sampling,
     })
     html = qc.report(cal, slides, args.out)
     print("stain vectors:")
@@ -154,7 +163,15 @@ def get_parser():
     cal.add_argument("--n-per-slide", type=int, default=10, help="regions per slide (default 10)")
     cal.add_argument("--size", type=int, default=512, help="region side in pixels (default 512)")
     cal.add_argument("--level", type=int, default=0, help="pyramid level of the regions (default 0)")
-    cal.add_argument("--seed", type=int, default=0, help="sampling seed (default 0)")
+    cal.add_argument("--seed", type=int, default=0,
+                     help="sampling seed for --sampling random (default 0)")
+    cal.add_argument("--sampling", choices=("stain", "random"), default="stain",
+                     help="region sampling: 'stain' = boxes where both stains are abundant and "
+                          "mixed (scored on a coarse amount map from the reference vectors); "
+                          "'random' = stratified random boxes in tissue (default stain)")
+    cal.add_argument("--min-glass-px", type=int, default=50_000,
+                     help="minimum number of glass pixels to measure a slide's background; "
+                          "finer pyramid levels are read until it is met (default 50000)")
     cal.add_argument("--method", default="numpy",
                      help="estimator backend: numpy (default) or qupath")
     cal.add_argument("--min-tissue-frac", type=float, default=0.8,
@@ -162,7 +179,8 @@ def get_parser():
     cal.add_argument("--reference", default=None,
                      help="stain-map JSON naming/ordering the stains; overrides --protocol")
     cal.add_argument("--background", type=float, nargs=3, metavar=("R", "G", "B"), default=None,
-                     help="white level; default: per-slide mode")
+                     help="glass colour (I0) for every slide; default: measured per slide from "
+                          "bright, near-neutral, non-saturated glass pixels")
     cal.add_argument("--channel-order", default=None,
                      help="stored channel order for unlabelled stores (RGB or BGR)")
     cal.set_defaults(func=calibrate_command)

@@ -26,7 +26,7 @@ import numpy as np
 
 from .estimate import estimate
 from .matrix import StainMatrix, angle_deg
-from .regions import RegionSet, _as_slide_dict, background_histogram, coarse_rgb
+from .regions import MIN_GLASS_PX, RegionSet, _as_slide_dict, _measure_background
 
 __all__ = ["calibrate", "Calibration", "spherical_median", "eigen_ratio", "variance_summary",
            "DEFAULT_MIN_EIGEN_RATIO"]
@@ -183,7 +183,7 @@ class Calibration:
 # calibrate
 # --------------------------------------------------------------------------- #
 def calibrate(slides, regions, *, method="numpy", reference=None, background=None,
-              min_eigen_ratio=DEFAULT_MIN_EIGEN_RATIO, **params) -> Calibration:
+              min_eigen_ratio=DEFAULT_MIN_EIGEN_RATIO, min_glass_px=MIN_GLASS_PX, **params) -> Calibration:
     """Calibrate stain vectors over the enabled ``regions`` of ``slides``.
 
     Parameters
@@ -193,9 +193,14 @@ def calibrate(slides, regions, *, method="numpy", reference=None, background=Non
         refer to positions in ``regions.enabled()``).
     method : estimator backend (see ``available_methods()``).
     reference : StainMatrix naming/ordering the stains and anchoring vector signs.
-    background : (R, G, B) white level for every slide; ``None`` -> per-slide
-        per-channel mode of the non-no-data pixels on a coarse level (the pooled
-        diagnostic uses the mode of all slides' pooled histograms).
+    background : (R, G, B) white level for every slide; ``None`` -> measured per
+        slide by :func:`pyHisto.stain.regions.slide_background`: per-channel mode
+        of the bright, near-neutral, non-saturated glass pixels, from the coarse
+        level or a finer one until ``min_glass_px`` glass pixels are found
+        (``ValueError`` naming the slide otherwise -- no fallback to other
+        slides).  The pooled diagnostic uses the mode of all slides' glass
+        histograms.
+    min_glass_px : absolute minimum number of glass pixels per slide (default 50,000).
     min_eigen_ratio : regions whose OD eigenvalue ratio is below this are not
         used ("single-stain"); 0 disables the check.
     **params : passed to :func:`estimate` (min_stain, max_stain, ignore_percentage, smooth).
@@ -221,17 +226,18 @@ def calibrate(slides, regions, *, method="numpy", reference=None, background=Non
     max_stain = float(params.get("max_stain", 1.0))
 
     # backgrounds ----------------------------------------------------------- #
+    bg_level = bg_glass = None
     if background is not None:
         bg_per_slide = {sid: tuple(float(b) for b in background) for sid in slide_map}
         pooled_bg = tuple(float(b) for b in background)
     else:
         bg_per_slide, hist = {}, np.zeros((3, 256), dtype=np.int64)
+        bg_level, bg_glass = {}, {}
         for sid in sorted({r.slide_id for r in enabled}):
-            s = slide_map[sid]
-            rgb_c, _ = coarse_rgb(s, _background_level(s))
-            h = background_histogram(rgb_c)
+            res, h = _measure_background(slide_map[sid], min_glass_px)
             hist += h
-            bg_per_slide[sid] = _pooled_mode(h)
+            bg_per_slide[sid] = res["background"]
+            bg_level[sid], bg_glass[sid] = res["level"], res["glass_px"]
         pooled_bg = _pooled_mode(hist)
 
     # per-region estimates -------------------------------------------------- #
@@ -293,6 +299,9 @@ def calibrate(slides, regions, *, method="numpy", reference=None, background=Non
         "background_per_slide": {sid: [float(b) for b in bg] for sid, bg in sorted(bg_per_slide.items())
                                  if any(r.slide_id == sid for r in enabled)},
         "background_pooled": [float(b) for b in pooled_bg],
+        "background_level": bg_level,
+        "background_glass_px": bg_glass,
+        "min_glass_px": int(min_glass_px),
         "smooth": smooth,
         "min_eigen_ratio": min_eigen_ratio,
         "estimator": {k: (v if isinstance(v, (int, float, str, bool)) or v is None else repr(v))
@@ -303,12 +312,3 @@ def calibrate(slides, regions, *, method="numpy", reference=None, background=Non
                        excluded=excluded, deviations=deviations, variance=variance,
                        params=run_params, regions=regions)
 
-
-def _background_level(slide, min_px=1024) -> int:
-    """Coarsest level whose long side is still >= min(min_px, level-0 long side)."""
-    target = min(min_px, max(slide.level_shape(0)))
-    lvl = 0
-    for l in range(slide.n_levels):
-        if max(slide.level_shape(l)) >= target:
-            lvl = l
-    return lvl

@@ -2,13 +2,16 @@
 Stain-guided region proposal: ``propose_regions(..., strategy="stain", reference=...)``.
 
 A coarse per-pixel amount map of stain 1 and stain 2 (OD inverse with the
-reference vectors and the slide's measured background) scores candidate boxes:
+reference vectors and the slide's measured background; amounts < 0.05 and
+pixels with ||OD|| > 1 count as 0) scores candidate boxes:
 
-    score = mean(stain 1) x min(1, mean(stain 2) / t)
+    score = min(mean c1, mean c2) x fraction of pixels with both stains
 
-so dense stain-1 boxes win, but only where stain 2 is present (a box with one
-stain cannot define two vectors).  The best non-overlapping boxes are taken,
-spread out (no two boxes closer than one box width while possible).
+so boxes win where both stains are abundant and mixed; single-stain boxes
+(which cannot define two vectors) and boxes half in single-stain tissue lose.
+The best non-overlapping boxes are taken, spread out (first ~half the side of
+a 1/n tissue share apart, then one box width -- both among boxes scoring at
+least half the best -- then merely not overlapping).
 """
 import json
 import subprocess
@@ -70,8 +73,11 @@ class TestStainStrategy:
         rs = propose_regions(guided_slide, n_per_slide=4, size_px=SIZE, strategy="stain",
                              reference=_ref())
         assert len(rs) == 4
+        # spread first: once the mixture holds no more well-separated box, the
+        # next box may sit on its edge -- it still overlaps it
+        assert sum(_inside(r, MIX) for r in rs) >= 2
         for r in rs:
-            assert _inside(r, MIX, 0.5), r
+            assert _inside(r, MIX, 0.25), r
             assert not _inside(r, PURE_PSR, 0.01)
 
     def test_random_strategy_would_hit_pure_psr(self, guided_slide):
@@ -94,6 +100,32 @@ class TestStainStrategy:
                 assert not _overlap(a, b)
                 # spread: at least one box width of gap while the tissue allows it
                 assert abs(a.x - b.x) >= 2 * SIZE or abs(a.y - b.y) >= 2 * SIZE
+
+    def test_near_black_fold_not_chosen(self, tmp_path):
+        # A near-black fold has huge OD in every channel, so the plain inverse
+        # gives it the largest amounts of BOTH stains; it must not be picked
+        # (pixels with ||OD|| > 1 are ignored by the estimator too).
+        rgb, _ = make_slide_rgb((512, 512), seed=33)
+        fold = (150, 150, 300, 300)
+        rng = np.random.default_rng(0)
+        rgb[fold[0]:fold[2], fold[1]:fold[3]] = rng.integers(2, 12, (150, 150, 3), dtype=np.uint8)
+        s = open_slide(write_tanoa_zarr(tmp_path / "fold.ome.zarr", rgb, n_levels=3))
+        rs = propose_regions(s, n_per_slide=3, size_px=SIZE, strategy="stain", reference=_ref())
+        assert len(rs) == 3
+        for r in rs:
+            assert not _inside(r, fold, 0.25), r      # at most an edge of it
+
+    def test_spread_over_tissue(self, mixed_slide):
+        # uniform mixture: boxes must spread, not pile up next to the best one
+        rs = propose_regions(mixed_slide, n_per_slide=4, size_px=32, strategy="stain",
+                             reference=_ref())
+        assert len(rs) == 4
+        quadrants = {(r.x + 16 >= 256, r.y + 16 >= 256) for r in rs}
+        assert len(quadrants) >= 3
+        rs = list(rs)
+        for i, a in enumerate(rs):
+            for b in rs[i + 1:]:
+                assert abs(a.x - b.x) >= 64 or abs(a.y - b.y) >= 64
 
     def test_respects_n_per_slide(self, guided_slide):
         for n in (0, 1, 3):
@@ -137,7 +169,7 @@ class TestStainStrategy:
 
     def test_calibrate_on_stain_sampled_regions_recovers_truth(self, guided_slide, mixed_slide):
         slides = {guided_slide.slide_id: guided_slide, mixed_slide.slide_id: mixed_slide}
-        rs = propose_regions(slides, n_per_slide=3, size_px=SIZE, strategy="stain", reference=_ref())
+        rs = propose_regions(slides, n_per_slide=3, size_px=128, strategy="stain", reference=_ref())
         assert len(rs) == 6
         cal = calibrate(slides, rs, reference=_ref(), background=None)
         assert cal.excluded == {}
