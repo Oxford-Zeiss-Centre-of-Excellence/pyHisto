@@ -8,6 +8,9 @@
 * :func:`vector_plots` -- QuPath-style stain-vector plots (pixel OD scatter in
   the R-G, R-B, G-B planes with the stain vectors); :func:`calibration_pixels`
   collects the pixels of the regions a calibration used.
+* :func:`stain_density_map` -- coarse per-pixel amount of stain 1 (the map
+  stain-guided sampling scores boxes on); :func:`stain_density_image` draws it
+  as a heat map with the slide's region boxes.
 * :func:`report` -- writes ``calibration.json``, ``stain_map.json``, the PNGs
   and one self-contained ``report.html`` (relative links) into ``out_dir``.
 
@@ -24,10 +27,12 @@ from pathlib import Path
 import numpy as np
 
 from .matrix import StainMatrix, angle_deg
-from .regions import RegionSet, _as_slide_dict, _tissue, background_rgb
+from .regions import (RegionSet, _as_slide_dict, _background_level, _tissue, background_rgb,
+                      coarse_rgb, stain_amounts)
 
 __all__ = ["region_overlay", "channel_separation", "deconvolve", "white_correct", "add_scale_bar",
-           "region_sheets", "vector_plots", "calibration_pixels", "report"]
+           "region_sheets", "vector_plots", "calibration_pixels", "stain_density_map",
+           "stain_density_image", "report"]
 
 THUMB_MAX_PX = 1024
 _MAX_PANEL_PX = 1024          # long-side cap of one separation panel
@@ -629,6 +634,61 @@ def region_sheets(slide, regions, calibration, *, cols: int = 2, rows: int = 4,
 
 
 # --------------------------------------------------------------------------- #
+# Stain density map (what stain-guided sampling scores)
+# --------------------------------------------------------------------------- #
+def _density_level(slide, level):
+    return _background_level(slide) if level is None else int(level)
+
+
+def stain_density_map(slide, reference: StainMatrix, background, level=None, *,
+                      max_od: float | None = 1.0) -> np.ndarray:
+    """(H, W) float amount of stain 1 (OD units along its unit vector) of
+    ``slide`` at ``level`` (default: coarsest level whose long side is >= 1024
+    px, else level 0; read in strips and stride-subsampled to <= 4096 px),
+    by plain OD inversion with ``reference`` and I0 = ``background``.  Negative
+    amounts, no-data pixels and pixels with ||OD|| > ``max_od`` (ignored by the
+    estimator at its default ``max_stain``) are 0.  Stain-guided sampling
+    (``propose_regions(strategy="stain")``) scores boxes on this map and the
+    matching stain-2 map."""
+    rgb, _ = coarse_rgb(slide, _density_level(slide, level))
+    return stain_amounts(rgb, reference, background, max_od)[..., 0]
+
+
+def stain_density_image(slide, reference: StainMatrix, background, regions=(), *, level=None,
+                        max_px: int = THUMB_MAX_PX) -> np.ndarray:
+    """Heat map of :func:`stain_density_map` (magma; 0 -> black, 99th percentile
+    of the non-zero amounts -> bright) with ``slide``'s enabled region boxes
+    outlined in cyan.  Returns (h, w, 3) uint8, long side <= ``max_px``."""
+    from matplotlib import colormaps
+    from PIL import Image, ImageDraw
+
+    lvl = _density_level(slide, level)
+    m = stain_density_map(slide, reference, background, lvl)
+    pos = m[m > 0]
+    hi = float(np.percentile(pos, 99)) if pos.size else 1.0
+    img = (colormaps["magma"](np.clip(m / max(hi, 1e-6), 0.0, 1.0))[..., :3] * 255).astype(np.uint8)
+    pil = Image.fromarray(img)
+    s = min(1.0, max_px / max(pil.size))
+    if s < 1.0:
+        pil = pil.resize((max(1, round(pil.width * s)), max(1, round(pil.height * s))), Image.LANCZOS)
+    H0, W0 = slide.level_shape(0)
+    sx, sy = pil.width / W0, pil.height / H0
+    draw = ImageDraw.Draw(pil)
+    lw = max(1, round(max(pil.size) / 400))
+    if not isinstance(regions, RegionSet):
+        regions = RegionSet(regions)
+    for r in regions.enabled():
+        if r.slide_id != slide.slide_id:
+            continue
+        d = slide.downsample(r.level)
+        draw.rectangle([int(r.x * d * sx), int(r.y * d * sy),
+                        max(int(r.x * d * sx) + 1, int(np.ceil((r.x + r.w) * d * sx)) - 1),
+                        max(int(r.y * d * sy) + 1, int(np.ceil((r.y + r.h) * d * sy)) - 1)],
+                       outline=_COL_USED, width=lw)
+    return np.asarray(pil, dtype=np.uint8)
+
+
+# --------------------------------------------------------------------------- #
 # Report
 # --------------------------------------------------------------------------- #
 def _safe(name) -> str:
@@ -651,7 +711,9 @@ def report(calibration, slides, out_dir) -> Path:
 
     Files: ``calibration.json`` (= ``calibration.to_json()``), ``stain_map.json``
     (legacy ``{"PSR":..,"FG":..,"Residual":..}`` of ``calibration.stains``),
-    ``overlay_<slide>.png`` per slide, ``separation_<NNN>_<slide>.png`` per enabled
+    ``overlay_<slide>.png`` and ``stain_density_<slide>.png``
+    (:func:`stain_density_image` with the reference vectors of the calibration,
+    or its stains when it has none) per slide, ``separation_<NNN>_<slide>.png`` per enabled
     region (NNN = index in ``regions.enabled()``), ``stain_vectors.png``
     (:func:`vector_plots` of the used regions' pixels, each region's pixels
     taken against its own slide's background) and ``report.html``.
@@ -704,6 +766,24 @@ def report(calibration, slides, out_dir) -> Path:
         except ValueError:      # no stained pixel passes the filter: no plot
             pass
 
+    # stain-1 density maps with the region boxes (one per slide) ------------ #
+    density_files = {}
+    params = cal.params if isinstance(cal.params, dict) else {}
+    ref = None
+    if params.get("reference"):
+        try:
+            ref = StainMatrix.from_dict(params["reference"])
+        except (ValueError, TypeError):
+            ref = None
+    ref = ref or cal.stains
+    for sid, s in slide_map.items():
+        bg = fixed_bg or bgs.get(sid)
+        if bg is None:
+            continue
+        name = overlay_files[sid].replace("overlay_", "stain_density_", 1)
+        _save_png(stain_density_image(s, ref, bg, regions), out / name)
+        density_files[sid] = name
+
     # QC sheets: overview on top + 2x4 region grid, per slide ------------- #
     sheet_files = {}
     for sid, s in slide_map.items():
@@ -715,7 +795,7 @@ def report(calibration, slides, out_dir) -> Path:
         sheet_files[sid] = files
 
     (out / "report.html").write_text(_html_page(cal, enabled, overlay_files, sep_files, sheet_files,
-                                                     vp_file))
+                                                     vp_file, density_files))
     return out / "report.html"
 
 
@@ -734,7 +814,8 @@ figure{margin:8px 0 18px}figcaption{font-size:90%;color:#555}
 """
 
 
-def _html_page(cal, enabled, overlay_files, sep_files, sheet_files=None, vp_file=None) -> str:
+def _html_page(cal, enabled, overlay_files, sep_files, sheet_files=None, vp_file=None,
+               density_files=None) -> str:
     e = _html.escape
     names = list(cal.stains.names)
     excluded = dict(cal.excluded)
@@ -799,6 +880,13 @@ def _html_page(cal, enabled, overlay_files, sep_files, sheet_files=None, vp_file
         previews.append(f"<section class='slide'><h2>{e(str(sid))}</h2>"
                         f"<figure><a href='{e(f)}'><img src='{e(f)}' alt='overlay {e(str(sid))}'></a>"
                         f"<figcaption>Slide overview &mdash; {e(f)}</figcaption></figure>")
+        df = (density_files or {}).get(sid)
+        if df:
+            previews.append(f"<figure><a href='{e(df)}'><img src='{e(df)}' alt='stain density "
+                            f"{e(str(sid))}'></a><figcaption>Amount of {e(names[0])} (reference "
+                            "vectors, OD inverse; dark = none, bright = dense) with the region boxes "
+                            f"&mdash; what stain-guided sampling scores &mdash; {e(df)}</figcaption>"
+                            "</figure>")
         cells = []
         for i, sf in enumerate(sep_files):
             r = enabled[i]

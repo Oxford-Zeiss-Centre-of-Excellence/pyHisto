@@ -35,8 +35,9 @@ store）。
     import pyHisto as histo
 
     slides = [histo.open_slide(p) for p in sorted(Path("zarr").glob("*.ome.zarr"))]
-    regions = histo.stain.propose_regions(slides, n_per_slide=12, size_px=512, seed=0)
     reference = histo.stain.reference("psr-fg")   # your staining protocol
+    regions = histo.stain.propose_regions(slides, n_per_slide=12, size_px=512,
+                                          strategy="stain", reference=reference)
     cal = histo.stain.calibrate(slides, regions, reference=reference)
     histo.stain.qc.report(cal, slides, "qc/calibration_2026-11-30")
     ```
@@ -46,7 +47,11 @@ store）。
 `--reference FILE`。
 
 每張切片都以惰性方式開啟；只會讀取取樣的方框，以及每張切片一個粗略層級
-（用於組織遮罩和背景），所以透過網路共用資料夾也能運作。
+（用於組織遮罩、染劑含量圖和背景），所以透過網路共用資料夾也能運作。玻片
+很少的切片會讓 pyHisto 讀取更精細的層級來量測背景（較慢）；若連 level 0 的
+玻片像素都少於 `--min-glass-px`，執行會停止並指出該切片：請用
+`--background R G B` 傳入它的玻片顏色（在 QuPath 或影像檢視器中於空白玻片上
+量測）。
 
 ### 取樣參數
 
@@ -56,7 +61,9 @@ store）。
 | `size_px` | `--size` | 512 | 方框邊長，以**取樣層級**的像素計。 |
 | `level` | `--level` | 0 | 方框所在的金字塔層級。level 1 搭配相同的 `size_px`，涵蓋的面積是 4 倍。 |
 | `min_tissue_frac` | `--min-tissue-frac` | 0.8 | 方框內組織的最低比例（組織 = 任一通道 ≤ 0.9 × 背景）。 |
-| `seed` | `--seed` | 0 | 相同的 seed，相同的方框。 |
+| `strategy` | `--sampling` | `"random"`（Python）／ `stain`（CLI） | `stain`：在粗略的含量圖上取兩種染劑最豐富且混合的方框，並分散於整個組織（需要 `reference`）；`random`：分層隨機。見[取樣](../concepts/calibration.md)。 |
+| `seed` | `--seed` | 0 | 相同的 seed，相同的方框（僅 `random`；`stain` 的結果是確定的）。 |
+| `min_glass_px` | `--min-glass-px` | 50,000 | 量測每張切片背景所需的玻片像素數。 |
 
 !!! example "肺臟及其他稀疏組織"
     肺臟大部分是氣腔。用 512 px 的方框（在 0.17 µm/px 下為 88 µm）並要求 80 %
