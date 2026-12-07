@@ -16,7 +16,7 @@ usage: histo calibrate [-h] --out OUT [--n-per-slide N_PER_SLIDE]
                        [--min-tissue-frac MIN_TISSUE_FRAC]
                        [--protocol PROTOCOL] [--list-protocols]
                        [--reference REFERENCE] [--background R G B]
-                       [--channel-order CHANNEL_ORDER]
+                       [--channel-order CHANNEL_ORDER] [--candidates]
                        [stores ...]
 ```
 
@@ -37,12 +37,36 @@ usage: histo calibrate [-h] --out OUT [--n-per-slide N_PER_SLIDE]
 | `--reference FILE` | | 染色對照 JSON，其前兩個染劑用來替結果命名和排序；會**覆蓋** `--protocol`。用於沒有內建的染色（例如從 QuPath 匯出的對照檔）。 |
 | `--background R G B` | 逐切片量測 | 所有切片共用的白色基準（$I_0$）；預設為每張切片明亮、未過曝的玻片像素的眾數（[原理](../concepts/calibration.md#how-pyhisto-measures-it)）。 |
 | `--channel-order ORDER` | 由標籤決定 | 沒有 omero 通道標籤的 store 所儲存的通道順序（`RGB` 或 `BGR`）。 |
+| `--candidates` | 關閉 | 另外寫出 `candidates/`：多組替代的染色矩陣及其分離數值、並排比較表與向量圖，並在 `report.html` 加上 *Candidates* 一節（[做法](../howto/compare-candidates.md)）。 |
 
 它會印出染色向量、變異表和 `report.html` 的路徑，並以結束代碼 0 返回。發生
 錯誤時（例如沒有可用的區域、切片 ID 重複、未知的通道順序）會以非零代碼結束。
 
 校準參數，包括 `params.cli` 下的 CLI 引數、`params.seed` 和 `params.sampling`，都會存進
 `calibration.json`。
+
+## `histo select-stains`
+
+把 `histo calibrate --candidates` 寫出的某個候選矩陣設為校準結果的染色矩陣，
+同時保留原本的估計值（[做法](../howto/compare-candidates.md)）。
+
+```text
+usage: histo select-stains [-h] [--note NOTE] [--candidates-dir CANDIDATES_DIR]
+                           [--out OUT]
+                           calibration name
+```
+
+| 選項 | 預設值 | 意義 |
+|---|---|---|
+| `calibration` | （必填） | `histo calibrate` 寫出的 `calibration.json`。 |
+| `name` | （必填） | 候選名稱，列於 `candidates/candidates.json`（例如 `reference`）。未知的名稱會以代碼 2 結束，並列出可用的名稱。 |
+| `--note TEXT` | 無 | 與選擇一起儲存的自由文字，例如選擇的理由。 |
+| `--candidates-dir DIR` | `calibration` 旁的 `candidates/` | 存放 `stain_map_<name>.json` 檔案的資料夾。 |
+| `--out FILE` | 原地覆寫 | 把更新後的校準寫到另一個檔案。 |
+
+該候選會成為 `stains`（校準旁的 `stain_map.json` 也會重寫），第一次的估計值保留在
+`estimated_stains`，`params.selection` 則記錄名稱、`"from": "candidates"`、
+備註與染色對照檔。
 
 !!! note "佔位用的子指令"
     `histo analyze`、`histo visualize` 和 `histo report` 是 pyHisto 1.0 就有的

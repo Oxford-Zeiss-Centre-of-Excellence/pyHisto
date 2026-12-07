@@ -11,6 +11,9 @@ arrays (or writes files, for `report`). Requires Pillow; imported lazily.
         - region_sheets
         - region_overlay
         - channel_separation
+        - compare_candidates
+        - candidate_vector_plots
+        - separation_boxplot
         - deconvolve
         - white_correct
         - add_scale_bar

@@ -15,6 +15,21 @@
 
 `<slide>` 是切片 ID，其中 `A-Za-z0-9._-` 以外的字元會替換成 `_`。
 
+### `candidates/`
+
+由 `histo calibrate --candidates` 或 `qc.report(..., candidates=True)` 寫出
+（[做法](../howto/compare-candidates.md)）。
+
+| 檔案 | 內容 |
+|---|---|
+| `stain_map_<name>.json` | 一個候選矩陣，格式同 `stain_map.json`。 |
+| `candidates.json` | `candidates`：依候選順序的 `{name: {stains, file, separation, leakage_by_region}}`，其中 `separation` 是 `histo.stain.separation` 在已使用區域像素上的結果（每個區域以所屬切片的背景計算），`leakage_by_region` 是每個已使用區域各一個 leakage；`bootstrap`：`histo.stain.bootstrap(calibration)`（`{stain: {median, p95, max, n_regions, n_boot}}`，單位為度）；`compare_regions`：比較表所用的啟用區域索引；`rules`：各項的計算方式。 |
+| `compare_<NNN>_<slide>.png` | 啟用區域 `NNN` 的 `qc.compare_candidates`：先是 RGB，再來是每個候選的染劑 1 與染劑 2。最多取 4 個 ‖OD‖ 第 95 百分位數最大的已使用區域。 |
+| `candidate_vectors.png` | `qc.candidate_vector_plots`：每個候選一列染色向量圖，像素相同。 |
+| `leakage_by_region.png` | `leakage_by_region` 的 `qc.separation_boxplot`：x 軸為候選，每個已使用區域一個點。 |
+
+候選名稱可以包含 `+`；檔名中 `A-Za-z0-9._+-` 以外的其他字元會替換成 `_`。
+
 ## `stain_map.json`
 
 膠原蛋白分析流程和由 QuPath 匯出的對照檔原本就使用的格式：染劑名稱 → 單位
@@ -49,6 +64,7 @@ RGB 光密度向量，依序排列。染劑名稱來自所用的[染色方法](.
 | `params` | 物件 | 見下文。 |
 | `regions` | 區域清單 | 所有區域（啟用和停用的），格式同 `regions.json`。 |
 | `pyhisto_version` | 字串 | 寫出此檔案的 pyHisto 版本。 |
+| `estimated_stains` | 染色對照 | 僅在 `histo select-stains` 之後出現：`stains` 被選定的候選取代時，保留下來的校準估計值。只寫入一次。 |
 
 `params`：
 
@@ -67,6 +83,7 @@ RGB 光密度向量，依序排列。染劑名稱來自所用的[染色方法](.
 | `min_eigen_ratio` | $\lambda_2/\lambda_1$ 的單一染劑門檻（預設 0.02）。 |
 | `estimator` | 傳入的額外估計器參數（例如 `min_stain`）。 |
 | `aggregation` | `"per-region spherical median (Weiszfeld on S2)"`。 |
+| `selection` | 僅在 `histo select-stains` 之後出現：`{"name", "from": "candidates", "note", "file"}`，即 `stains` 目前是哪個候選、所附的備註，以及它的染色對照檔（相對於校準所在的資料夾）。 |
 | `cli`、`seed`、`sampling` | 由 `histo calibrate` 加入：stores、n_per_slide、size、level、min_tissue_frac、sampling、min_glass_px、channel_order、reference_file、protocol；種子；以及取樣策略（`"stain"` 或 `"random"`）。 |
 
 ## `regions.json`（`RegionSet.to_json()`）

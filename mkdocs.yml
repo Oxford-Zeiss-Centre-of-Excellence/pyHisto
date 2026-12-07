@@ -173,8 +173,10 @@ nav:
       - howto/python-api.md
       - howto/qupath-reference.md
       - howto/read-qc-sheet.md
+      - howto/compare-candidates.md
   - Imaging:
       - imaging/staining-protocols.md
+      - imaging/psr-only.md
       - imaging/data-sources.md
   - Reference:
       - reference/index.md

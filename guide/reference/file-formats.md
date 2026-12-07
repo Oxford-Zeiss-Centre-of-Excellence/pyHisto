@@ -15,6 +15,22 @@
 
 `<slide>` is the slide id with characters outside `A-Za-z0-9._-` replaced by `_`.
 
+### `candidates/`
+
+Written with `histo calibrate --candidates` or `qc.report(..., candidates=True)`
+([how](../howto/compare-candidates.md)).
+
+| File | Content |
+|---|---|
+| `stain_map_<name>.json` | One candidate in the `stain_map.json` format. |
+| `candidates.json` | `candidates`: `{name: {stains, file, separation, leakage_by_region}}` in candidate order, where `separation` is `histo.stain.separation` on the used regions' pixels (each region against its own slide's background) and `leakage_by_region` one leakage per used region; `bootstrap`: `histo.stain.bootstrap(calibration)` (`{stain: {median, p95, max, n_regions, n_boot}}`, degrees); `compare_regions`: the enabled-region indices of the comparison sheets; `rules`: how each was computed. |
+| `compare_<NNN>_<slide>.png` | `qc.compare_candidates` on enabled region `NNN`: RGB, then stain 1 and stain 2 of each candidate. Up to four used regions with the largest 95th percentile of ‖OD‖. |
+| `candidate_vectors.png` | `qc.candidate_vector_plots`: one row of stain-vector plots per candidate, same pixels. |
+| `leakage_by_region.png` | `qc.separation_boxplot` of `leakage_by_region`: candidate on x, one point per used region. |
+
+Candidate names may contain `+`; other characters outside `A-Za-z0-9._+-`
+are replaced by `_` in file names.
+
 ## `stain_map.json`
 
 The format the collagen pipeline and QuPath-derived maps already use: stain
@@ -50,6 +66,7 @@ and seed give byte-identical files.
 | `params` | object | See below. |
 | `regions` | list of regions | All regions (enabled and disabled), as in `regions.json`. |
 | `pyhisto_version` | string | pyHisto version that wrote the file. |
+| `estimated_stains` | stain map | Only after `histo select-stains`: the calibrated estimate, kept when `stains` is replaced by a selected candidate. Set once. |
 
 `params`:
 
@@ -68,6 +85,7 @@ and seed give byte-identical files.
 | `min_eigen_ratio` | Single-stain threshold on $\lambda_2/\lambda_1$ (default 0.02). |
 | `estimator` | Extra estimator parameters passed (e.g. `min_stain`). |
 | `aggregation` | `"per-region spherical median (Weiszfeld on S2)"`. |
+| `selection` | Only after `histo select-stains`: `{"name", "from": "candidates", "note", "file"}` — which candidate `stains` holds, the note given, and its stain-map file (relative to the calibration's folder). |
 | `cli`, `seed`, `sampling` | Added by `histo calibrate`: stores, n_per_slide, size, level, min_tissue_frac, sampling, min_glass_px, channel_order, reference_file, protocol; the seed; and the sampling strategy (`"stain"` or `"random"`). |
 
 ## `regions.json` (`RegionSet.to_json()`)

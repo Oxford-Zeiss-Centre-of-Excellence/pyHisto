@@ -16,7 +16,7 @@ usage: histo calibrate [-h] --out OUT [--n-per-slide N_PER_SLIDE]
                        [--min-tissue-frac MIN_TISSUE_FRAC]
                        [--protocol PROTOCOL] [--list-protocols]
                        [--reference REFERENCE] [--background R G B]
-                       [--channel-order CHANNEL_ORDER]
+                       [--channel-order CHANNEL_ORDER] [--candidates]
                        [stores ...]
 ```
 
@@ -37,6 +37,7 @@ usage: histo calibrate [-h] --out OUT [--n-per-slide N_PER_SLIDE]
 | `--reference FILE` | | Stain-map JSON whose first two stains name and order the result; **overrides** `--protocol`. Use it for a stain that is not built in (e.g. a map exported from QuPath). |
 | `--background R G B` | measured per slide | One white level ($I_0$) for all slides; default: the mode of each slide's bright, non-saturated glass pixels ([how](../concepts/calibration.md#how-pyhisto-measures-it)). |
 | `--channel-order ORDER` | from labels | Stored channel order (`RGB` or `BGR`) for stores without omero channel labels. |
+| `--candidates` | off | Also write `candidates/`: alternative stain matrices with their separation numbers, comparison sheets and vector plots, and a *Candidates* section in `report.html` ([how](../howto/compare-candidates.md)). |
 
 It prints the stain vectors, the variance table and the path of
 `report.html`, and returns exit code 0. Errors (e.g. no usable region,
@@ -45,6 +46,31 @@ duplicate slide ids, unknown channel order) exit non-zero.
 The calibration parameters, including the CLI arguments under
 `params.cli`, `params.seed` and `params.sampling`, are saved in
 `calibration.json`.
+
+## `histo select-stains`
+
+Use one of the candidates written by `histo calibrate --candidates` as the
+stain matrix of a calibration, keeping the original estimate
+([how](../howto/compare-candidates.md#5-select-one-and-keep-provenance)).
+
+```text
+usage: histo select-stains [-h] [--note NOTE] [--candidates-dir CANDIDATES_DIR]
+                           [--out OUT]
+                           calibration name
+```
+
+| Option | Default | Meaning |
+|---|---|---|
+| `calibration` | (required) | `calibration.json` written by `histo calibrate`. |
+| `name` | (required) | Candidate name, as listed in `candidates/candidates.json` (e.g. `reference`). An unknown name exits with code 2 and lists the available ones. |
+| `--note TEXT` | none | Free text stored with the selection, e.g. why it was chosen. |
+| `--candidates-dir DIR` | `candidates/` next to `calibration` | Folder with the `stain_map_<name>.json` files. |
+| `--out FILE` | in place | Write the updated calibration to another file. |
+
+The candidate becomes `stains` (and `stain_map.json` next to the
+calibration is rewritten), the first estimate is kept under
+`estimated_stains`, and `params.selection` records the name, `"from":
+"candidates"`, the note and the stain-map file.
 
 !!! note "Placeholder subcommands"
     `histo analyze`, `histo visualize` and `histo report` exist in the parser
