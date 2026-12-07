@@ -154,8 +154,7 @@ darkest fibres would appear entirely in the stain-2 (picric-acid) channel.
 
 <figure markdown="span">
   ![Leakage per tile for every candidate, box and whisker with points](../assets/img/figures/candidates_leakage_boxplot.jpg){ width="400" loading=lazy }
-  <figcaption>Leakage per tile (points) for each candidate, synthetic data
-  (<code>leakage_by_region.png</code> in the report: one point per used region).</figcaption>
+  <figcaption>Leakage per tile (points) for each candidate, synthetic data.</figcaption>
 </figure>
 
 A narrow spread across regions shows the numbers are not driven by a single

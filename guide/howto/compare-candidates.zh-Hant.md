@@ -134,8 +134,7 @@ pyHisto 重現的 QuPath 估計器，會在光密度（OD）空間中觀察像�
 
 <figure markdown="span">
   ![每個候選在各影像塊的 leakage，盒鬚圖加上資料點](../assets/img/figures/candidates_leakage_boxplot.jpg){ width="400" loading=lazy }
-  <figcaption>每個候選在各影像塊的 leakage（點），合成資料
-  （報告中的 <code>leakage_by_region.png</code>：每個已使用區域一個點）。</figcaption>
+  <figcaption>每個候選在各影像塊的 leakage（點），合成資料。</figcaption>
 </figure>
 
 各區域之間的分布若很窄，表示這些數值並非由單一區域主導。至於估計向量本身的穩定性，
