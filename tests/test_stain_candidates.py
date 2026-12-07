@@ -40,7 +40,7 @@ def overstained_fan(n=120_000, *, seed=0, green_clip=False):
     rgb = np.asarray(FAN_BG) * 10.0 ** -od + rng.normal(0, 1.0, od.shape)
     rgb = np.clip(np.rint(rgb), 1, 255)
     if green_clip:
-        rgb[:, 1] = np.maximum(rgb[:, 1], 34)
+        rgb[:, 1] = np.maximum(rgb[:, 1], 60)     # 8-bit green floor: green OD <= ~0.6
     return rgb.astype(np.uint8), od
 
 
@@ -149,12 +149,14 @@ class TestCandidates:
         assert names.index("reference") < names.index("extreme_s1+reference_s2")
 
     def test_extreme_rules_on_two_clouds(self):
-        # Two well separated stains with pure pixels: the extreme directions
-        # land on the true stains (generic, e.g. psr-fg).
+        # Two well separated stains (generic, e.g. psr-fg): pure stain-1 pixels
+        # are the darkest, pure stain-2 pixels exist -> the extreme directions
+        # land on the true stains.
         rng = np.random.default_rng(1)
         n = 40000
-        c1 = rng.uniform(0, 1.0, n) * (rng.random(n) < 0.7)
-        c2 = rng.uniform(0, 0.8, n) * (rng.random(n) < 0.7)
+        kind = rng.integers(0, 3, n)                       # 0 pure s1, 1 pure s2, 2 mixture
+        c1 = np.where(kind == 0, rng.uniform(0.2, 1.0, n), rng.uniform(0.05, 0.3, n) * (kind == 2))
+        c2 = np.where(kind == 1, rng.uniform(0.2, 0.8, n), rng.uniform(0.05, 0.3, n) * (kind == 2))
         od = c1[:, None] * PSR_TRUTH + c2[:, None] * FG_TRUTH
         rgb = np.clip(np.rint(np.asarray(BG_TRUTH) * 10 ** -od), 1, 255).astype(np.uint8)
         est = StainMatrix(["PSR", "FG"], [unit(PSR_TRUTH + 0.15 * FG_TRUTH),
