@@ -89,27 +89,33 @@ class TestCandidates:
         for name in ("compare_candidates", "candidate_vector_plots", "separation_boxplot"):
             assert hasattr(qc, name), name
 
+    def test_full_name_list(self, fan):
+        rgb, est, ref = fan
+        c = histo.stain.candidates(est, reference=ref, pixels=rgb, background=FAN_BG)
+        assert list(c) == ["est-est", "ref-ref", "est-ref", "ref-est", "est-mid50", "mid50-est",
+                           "ext-ref", "ext-est", "est-ext", "ref-ext", "ext-ext"]
+
     def test_basic_names_and_order(self, fan):
         _, est, _ = fan
         c = histo.stain.candidates(est, protocol="psr")
-        assert list(c)[:6] == ["calibrated", "reference", "calibrated_s1+reference_s2",
-                               "reference_s1+calibrated_s2",
-                               "calibrated_s1+s2_toward_reference_50",
-                               "s1_toward_reference_50+calibrated_s2"]
+        assert list(c)[:6] == ["est-est", "ref-ref", "est-ref",
+                               "ref-est",
+                               "est-mid50",
+                               "mid50-est"]
         assert all(isinstance(m, StainMatrix) for m in c.values())
 
     def test_vectors_are_what_names_say(self, fan):
         _, est, ref = fan
         c = histo.stain.candidates(est, reference=ref, steps=(0.25, 0.5))
-        np.testing.assert_allclose(c["calibrated"].vectors, est.vectors)
-        np.testing.assert_allclose(c["reference"].vectors[:2], ref.vectors[:2])
-        np.testing.assert_allclose(c["calibrated_s1+reference_s2"].vectors[0], est.vectors[0])
-        np.testing.assert_allclose(c["calibrated_s1+reference_s2"].vectors[1], ref.vectors[1])
-        np.testing.assert_allclose(c["reference_s1+calibrated_s2"].vectors[0], ref.vectors[0])
-        s = c["calibrated_s1+s2_toward_reference_25"].vectors[1]
+        np.testing.assert_allclose(c["est-est"].vectors, est.vectors)
+        np.testing.assert_allclose(c["ref-ref"].vectors[:2], ref.vectors[:2])
+        np.testing.assert_allclose(c["est-ref"].vectors[0], est.vectors[0])
+        np.testing.assert_allclose(c["est-ref"].vectors[1], ref.vectors[1])
+        np.testing.assert_allclose(c["ref-est"].vectors[0], ref.vectors[0])
+        s = c["est-mid25"].vectors[1]
         total = angle_deg(est.vectors[1], ref.vectors[1])
         assert angle_deg(est.vectors[1], s) == pytest.approx(0.25 * total, abs=1e-6)
-        assert "calibrated_s1+s2_toward_reference_50" in c
+        assert "est-mid50" in c
 
     def test_residual_is_cross_product(self, fan):
         _, est, ref = fan
@@ -130,23 +136,23 @@ class TestCandidates:
         regs = RegionSet([Region(s.slide_id, 0, 60, 60, 128, 128, "user", True)])
         cal = calibrate([s], regs, reference=ref, background=BG_TRUTH)
         c = histo.stain.candidates(cal)
-        np.testing.assert_allclose(c["calibrated"].vectors, cal.stains.vectors)
-        np.testing.assert_allclose(c["reference"].vectors, ref.vectors)
+        np.testing.assert_allclose(c["est-est"].vectors, cal.stains.vectors)
+        np.testing.assert_allclose(c["ref-ref"].vectors, ref.vectors)
 
-    def test_without_reference_only_calibrated(self):
+    def test_without_reference_only_est_est(self):
         est = StainMatrix(["A", "B"], [PSR_TRUTH, FG_TRUTH])
         c = histo.stain.candidates(est)
-        assert list(c) == ["calibrated"]
+        assert list(c) == ["est-est"]
 
     def test_extreme_candidates_with_pixels(self, fan):
         rgb, est, ref = fan
         c = histo.stain.candidates(est, reference=ref, pixels=rgb, background=FAN_BG)
-        for name in ("extreme_s1+reference_s2", "extreme_s1+calibrated_s2",
-                     "calibrated_s1+extreme_s2", "reference_s1+extreme_s2", "extreme_s1+extreme_s2"):
+        for name in ("ext-ref", "ext-est",
+                     "est-ext", "ref-ext", "ext-ext"):
             assert name in c, name
         # names list: base candidates first, extremes after them
         names = list(c)
-        assert names.index("reference") < names.index("extreme_s1+reference_s2")
+        assert names.index("ref-ref") < names.index("ext-ref")
 
     def test_extreme_rules_on_two_clouds(self):
         # Two well separated stains (generic, e.g. psr-fg): pure stain-1 pixels
@@ -162,7 +168,7 @@ class TestCandidates:
         est = StainMatrix(["PSR", "FG"], [unit(PSR_TRUTH + 0.15 * FG_TRUTH),
                                           unit(FG_TRUTH + 0.15 * PSR_TRUTH)])
         c = histo.stain.candidates(est, protocol="psr-fg", pixels=rgb, background=BG_TRUTH)
-        e = c["extreme_s1+extreme_s2"]
+        e = c["ext-ext"]
         assert angle_deg(e.vectors[0], PSR_TRUTH) < 4.0
         assert angle_deg(e.vectors[1], FG_TRUTH) < 4.0
 
@@ -175,16 +181,16 @@ class TestCandidates:
         assert list(c)[-2:] == ["mine", "dict"]
         assert c["mine"] == mine
         with pytest.raises(ValueError):
-            histo.stain.candidates(est, reference=ref, extra={"reference": mine})
+            histo.stain.candidates(est, reference=ref, extra={"ref-ref": mine})
 
     def test_parallel_combinations_skipped(self):
         ref = histo.stain.reference("psr")
         # calibrated stain 1 ~ parallel to the reference stain 2:
-        # "calibrated_s1+reference_s2" cannot be a stain matrix and is skipped
+        # "est-ref" cannot be a stain matrix and is skipped
         bad = StainMatrix(["PSR", "Background (picric acid)"], [YELLOW + [0.001, 0, 0], ref.vectors[0]])
         c = histo.stain.candidates(bad, reference=ref)
-        assert "calibrated" in c and "reference" in c
-        assert "calibrated_s1+reference_s2" not in c
+        assert "est-est" in c and "ref-ref" in c
+        assert "est-ref" not in c
         for m in c.values():
             assert angle_deg(m.vectors[0], m.vectors[1]) > 0.5
 
@@ -236,9 +242,9 @@ class TestSeparation:
         assert angle_deg(*est.vectors[:2]) < 25.0          # fitted inside the fan
         assert angle_deg(PSR_TRUTH, YELLOW) > 55.0
         c = histo.stain.candidates(est, protocol="psr", pixels=rgb, background=FAN_BG)
-        assert "reference" in c
-        s_fit = histo.stain.separation(c["calibrated"], rgb, FAN_BG)
-        s_ref = histo.stain.separation(c["reference"], rgb, FAN_BG)
+        assert "ref-ref" in c
+        s_fit = histo.stain.separation(c["est-est"], rgb, FAN_BG)
+        s_ref = histo.stain.separation(c["ref-ref"], rgb, FAN_BG)
         s_true = histo.stain.separation(truth, rgb, FAN_BG)
         assert s_fit["leakage"] > s_ref["leakage"] + 0.05
         assert s_fit["leakage"] > s_true["leakage"] + 0.05
@@ -341,7 +347,7 @@ class TestCompareCandidates:
     def test_rows_differ_between_candidates(self, fan):
         _, est, ref = fan
         crop = make_slide_rgb((64, 64), seed=1, nodata_cols=0)[0]
-        img = qc.compare_candidates(crop, {"calibrated": est, "reference": ref}, BG_TRUTH, panel_px=48)
+        img = qc.compare_candidates(crop, {"est-est": est, "ref-ref": ref}, BG_TRUTH, panel_px=48)
         h = img.shape[0]
         top, bottom = img[: h // 2], img[h // 2:]
         assert not np.array_equal(top[:, -48:], bottom[:, -48:])
@@ -349,7 +355,7 @@ class TestCompareCandidates:
     def test_vector_plots_to_the_right_of_each_row(self, fan):
         _, est, ref = fan
         crop = make_slide_rgb((64, 64), seed=1, nodata_cols=0)[0]
-        cands = {"calibrated": est, "reference": ref}
+        cands = {"est-est": est, "ref-ref": ref}
         plain = qc.compare_candidates(crop, cands, BG_TRUTH, panel_px=48, show_vectors=False)
         with_v = qc.compare_candidates(crop, cands, BG_TRUTH, panel_px=48)
         # default: three OD-plane plots (each about one panel wide) added on the right
@@ -372,7 +378,7 @@ class TestCompareCandidates:
 class TestCandidateVectorPlots:
     def test_one_row_per_candidate(self, fan):
         rgb, est, ref = fan
-        c = {"calibrated": est, "reference": ref}
+        c = {"est-est": est, "ref-ref": ref}
         one = qc.vector_plots(rgb, est, FAN_BG, size_in=(6, 2), dpi=50)
         img = qc.candidate_vector_plots(rgb, c, FAN_BG, size_in=(6, 2), dpi=50)
         assert img.shape[1] == one.shape[1]
@@ -381,7 +387,7 @@ class TestCandidateVectorPlots:
 
 class TestSeparationBoxplot:
     def test_image_4x4(self):
-        img = qc.separation_boxplot({"calibrated": [0.4, 0.5, 0.45], "reference": [0.1, 0.2, 0.15]},
+        img = qc.separation_boxplot({"est-est": [0.4, 0.5, 0.45], "ref-ref": [0.1, 0.2, 0.15]},
                                     ylabel="leakage", dpi=50)
         assert img.shape == (200, 200, 3) and img.dtype == np.uint8
 
@@ -401,14 +407,20 @@ class TestReportCandidates:
         assert (d / "candidates.json").is_file()
         info = json.loads((d / "candidates.json").read_text())
         names = list(info["candidates"])
-        assert names[0] == "calibrated" and "reference" in names
+        assert names[0] == "est-est" and "ref-ref" in names
         for name in names:
             sm = StainMatrix.from_json(d / f"stain_map_{name}.json")
             assert sm.names[:2] == ("PSR", "FG")
             sep = info["candidates"][name]["separation"]
             assert {"angle_deg", "condition_number", "leakage"} <= set(sep)
         assert "bootstrap" in info
-        assert list(d.glob("compare_*.png"))
+        compares = sorted(f.name for f in d.glob("compare_*.png"))
+        assert compares
+        # region index only: slide ids (possibly specimen IDs) stay out of file names
+        import re
+        assert all(re.fullmatch(r"compare_\d{3}\.png", f) for f in compares), compares
+        assert all(sid not in " ".join(compares) for sid in two_slides)
+        assert set(info["compare_regions"]) == {int(f[8:11]) for f in compares}
         assert (d / "candidate_vectors.png").is_file()
         assert (d / "leakage_by_region.png").is_file()
         html = (tmp_path / "report.html").read_text()
@@ -444,15 +456,15 @@ class TestCli:
         assert "candidates" in res.stdout
         before = json.loads((out / "calibration.json").read_text())
 
-        res = _histo("select-stains", out / "calibration.json", "reference",
+        res = _histo("select-stains", out / "calibration.json", "ref-ref",
                      "--note", "encloses the cloud in the vector plots")
         assert res.returncode == 0, res.stderr
         after = json.loads((out / "calibration.json").read_text())
-        ref = StainMatrix.from_json(out / "candidates" / "stain_map_reference.json")
+        ref = StainMatrix.from_json(out / "candidates" / "stain_map_ref-ref.json")
         np.testing.assert_allclose(StainMatrix.from_dict(after["stains"]).vectors, ref.vectors)
         assert after["estimated_stains"] == before["stains"]
         sel = after["params"]["selection"]
-        assert sel["name"] == "reference" and sel["from"] == "candidates"
+        assert sel["name"] == "ref-ref" and sel["from"] == "candidates"
         assert sel["note"] == "encloses the cloud in the vector plots"
         # stain_map.json follows the selection
         np.testing.assert_allclose(StainMatrix.from_json(out / "stain_map.json").vectors, ref.vectors)
@@ -466,11 +478,11 @@ class TestCli:
                       "random", "--out", out, "--candidates").returncode == 0
         est = json.loads((out / "calibration.json").read_text())["stains"]
         from pyHisto.main import main
-        assert main(["select-stains", str(out / "calibration.json"), "reference"]) == 0
-        assert main(["select-stains", str(out / "calibration.json"), "calibrated"]) == 0
+        assert main(["select-stains", str(out / "calibration.json"), "ref-ref"]) == 0
+        assert main(["select-stains", str(out / "calibration.json"), "est-est"]) == 0
         after = json.loads((out / "calibration.json").read_text())
         assert after["estimated_stains"] == est
-        assert after["params"]["selection"]["name"] == "calibrated"
+        assert after["params"]["selection"]["name"] == "est-est"
         assert after["params"]["selection"]["note"] is None
 
     def test_unknown_name_lists_available(self, stores, tmp_path):
@@ -479,11 +491,11 @@ class TestCli:
                       "random", "--out", out, "--candidates").returncode == 0
         res = _histo("select-stains", out / "calibration.json", "nope")
         assert res.returncode != 0
-        assert "reference" in res.stderr
+        assert "ref-ref" in res.stderr
 
     def test_python_select_stains(self, cal2, two_slides, tmp_path):
         qc.report(cal2, two_slides, tmp_path, candidates=True)
-        d = histo.stain.select_stains(tmp_path / "calibration.json", "reference", note="n")
-        assert d["params"]["selection"]["name"] == "reference"
-        assert d["params"]["selection"]["file"] == "candidates/stain_map_reference.json"
+        d = histo.stain.select_stains(tmp_path / "calibration.json", "ref-ref", note="n")
+        assert d["params"]["selection"]["name"] == "ref-ref"
+        assert d["params"]["selection"]["file"] == "candidates/stain_map_ref-ref.json"
         assert json.loads((tmp_path / "calibration.json").read_text()) == d
