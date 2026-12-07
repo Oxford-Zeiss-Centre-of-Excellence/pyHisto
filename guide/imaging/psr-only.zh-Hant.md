@@ -57,10 +57,25 @@ $$
 綠色 OD 決定（主要是綠色），只有超出 PSR 所能解釋的藍色吸光度才歸給苦味酸，也就是
 肌肉與細胞質的黃色色調。兩個向量**包住**點雲，而不是穿過它，彼此相距約 61°。
 
-<figure markdown="span">
-  ![過度染色、僅 PSR 的小鼠肺臟兩個裁切影像，以三個候選分離](../assets/img/figures/candidates_real_compare.jpg){ width="560" loading=lazy }
-  <figcaption markdown>同一批切片的兩個裁切影像，三個候選。使用 `est-est` 時（每個裁切影像的第一列），最深的纖維出現在苦味酸欄；使用 `ref-ref` 時則留在 PSR，苦味酸只保留橘色的組織（肌肉、上皮）。影像：Nan Yang，Nanchahal 研究組，牛津大學 Kennedy 風濕病研究所。（Images: Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.）</figcaption>
-</figure>
+<div class="ph-side ph-side--wide" markdown>
+<div class="ph-side__img" markdown>
+
+![過度染色、僅 PSR 的小鼠肺臟切片，標出兩個裁切位置](../assets/img/figures/candidates_real_overview.jpg)
+
+</div>
+<div class="ph-side__body" markdown>
+
+=== "裁切影像 1"
+
+    ![以 est-est、est-mid50 與 ref-ref 分離的裁切影像 1：RGB、PSR、BG 與染色向量圖](../assets/img/figures/candidates_real_crop1.jpg)
+
+=== "裁切影像 2"
+
+    ![以 est-est、est-mid50 與 ref-ref 分離的裁切影像 2：RGB、PSR、BG 與染色向量圖](../assets/img/figures/candidates_real_crop2.jpg)
+
+</div>
+</div>
+<p class="ph-caption" markdown>左：切片與兩個裁切位置（1：呼吸道周圍的緻密膠原蛋白，2：肺泡組織）。右：每個裁切影像搭配三個候選；每一列依序為 RGB | PSR | BG（苦味酸）| 染色向量。使用 `est-est` 時，最深的纖維出現在 BG 欄；使用 `ref-ref` 時則留在 PSR，BG 只保留橘色的組織（肌肉、上皮）。 影像：Nan Yang，Nanchahal 研究組，牛津大學 Kennedy 風濕病研究所。（Images: Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.）</p>
 
 ## 如何檢查你的切片
 

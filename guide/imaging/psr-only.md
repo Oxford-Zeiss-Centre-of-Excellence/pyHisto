@@ -71,10 +71,25 @@ what PSR explains goes to picric acid: the yellow tint of muscle and
 cytoplasm. The two vectors **enclose** the cloud instead of cutting through
 it, and they are about 61° apart.
 
-<figure markdown="span">
-  ![Two crops of overstained PSR-only mouse lung separated with three candidates](../assets/img/figures/candidates_real_compare.jpg){ width="560" loading=lazy }
-  <figcaption markdown>Two crops of the same slides, three candidates. With `est-est` (top row of each crop) the darkest fibres appear in the picric-acid column; with `ref-ref` they stay in PSR, and picric acid keeps the orange tissue (muscle, epithelium). Images: Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.</figcaption>
-</figure>
+<div class="ph-side ph-side--wide" markdown>
+<div class="ph-side__img" markdown>
+
+![Overstained PSR-only mouse lung section with the two crop positions](../assets/img/figures/candidates_real_overview.jpg)
+
+</div>
+<div class="ph-side__body" markdown>
+
+=== "Crop 1"
+
+    ![Crop 1 separated with est-est, est-mid50 and ref-ref: RGB, PSR, BG and stain-vector plots](../assets/img/figures/candidates_real_crop1.jpg)
+
+=== "Crop 2"
+
+    ![Crop 2 separated with est-est, est-mid50 and ref-ref: RGB, PSR, BG and stain-vector plots](../assets/img/figures/candidates_real_crop2.jpg)
+
+</div>
+</div>
+<p class="ph-caption" markdown>Left: the section with the two crops (1: dense collagen around an airway, 2: alveolar tissue). Right: each crop with three candidates; each row is RGB | PSR | BG (picric acid) | stain vectors. With `est-est` the darkest fibres appear in the BG column; with `ref-ref` they stay in PSR, and BG keeps the orange tissue (muscle, epithelium). Images: Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.</p>
 
 ## How to check your slides
 

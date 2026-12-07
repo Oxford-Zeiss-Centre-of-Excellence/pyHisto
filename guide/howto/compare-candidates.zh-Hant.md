@@ -160,12 +160,25 @@ pyHisto 重現的 QuPath 估計器，會在光密度（OD）空間中觀察像�
 
 ## 4. 並排比較分離結果
 
-<figure markdown="span">
-  ![一個影像塊、三個候選：RGB、染劑 1、染劑 2 與向量圖](../assets/img/figures/candidates_compare.jpg){ width="640" loading=lazy }
-  <figcaption>一個合成影像塊搭配三個候選
-  （<code>compare_&lt;NNN&gt;.png</code>，<code>NNN</code> = 區域索引；切片名稱列在報告中）：
-  每個候選的 RGB、染劑 1、染劑 2 及其向量圖。</figcaption>
-</figure>
+<div class="ph-side ph-side--wide" markdown>
+<div class="ph-side__img" markdown>
+
+![過度染色、僅 PSR 的小鼠肺臟切片，標出兩個裁切位置](../assets/img/figures/candidates_real_overview.jpg)
+
+</div>
+<div class="ph-side__body" markdown>
+
+=== "裁切影像 1"
+
+    ![以 est-est、est-mid50 與 ref-ref 分離的裁切影像 1：RGB、PSR、BG 與染色向量圖](../assets/img/figures/candidates_real_crop1.jpg)
+
+=== "裁切影像 2"
+
+    ![以 est-est、est-mid50 與 ref-ref 分離的裁切影像 2：RGB、PSR、BG 與染色向量圖](../assets/img/figures/candidates_real_crop2.jpg)
+
+</div>
+</div>
+<p class="ph-caption" markdown>在真實切片上的 `qc.compare_candidates()`（報告中的 <code>compare_&lt;NNN&gt;.png</code>，<code>NNN</code> = 區域索引）：左為裁切位置；右為每個裁切影像一個分頁，每個候選一列（RGB | 染劑 1 | 染劑 2 | 染色向量）。 影像：Nan Yang，Nanchahal 研究組，牛津大學 Kennedy 風濕病研究所。（Images: Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.）</p>
 
 `qc.compare_candidates(crops, candidates, background)` 在同樣的裁切影像上，為每個
 候選畫一列。報告會取最多四個含有最深物質的已使用區域，因為差異在那裡最明顯。沿著
