@@ -40,12 +40,18 @@ bias. Comparing **different matrices on the same pixels** can.
 
 ## 1. Generate candidates
 
+The steps below work the same for every [staining
+protocol](../imaging/staining-protocols.md); set `protocol` to yours.
+[Deconvolving PSR without a counterstain](../imaging/psr-only.md) is a worked
+example.
+
 === "Command line"
 
     Add `--candidates` to the calibration:
 
     ```bash
-    pixi run histo calibrate zarr/*.ome.zarr --protocol psr \
+    PROTOCOL=psr-fg   # any name from: pixi run histo calibrate --list-protocols
+    pixi run histo calibrate zarr/*.ome.zarr --protocol "$PROTOCOL" \
         --n-per-slide 12 --out qc/calibration --candidates
     ```
 
@@ -58,7 +64,8 @@ bias. Comparing **different matrices on the same pixels** can.
     import pyHisto as histo
     from pyHisto.stain import qc
 
-    cal = histo.stain.calibrate(slides, regions, reference=histo.stain.reference("psr"))
+    protocol = "psr-fg"   # any name from histo.stain.protocols()
+    cal = histo.stain.calibrate(slides, regions, reference=histo.stain.reference(protocol))
     px = qc.calibration_pixels(slides, cal, max_per_region=200_000)
     bg = cal.params["background_pooled"]          # or one background per pixel
     cands = histo.stain.candidates(cal, pixels=px, background=bg)
@@ -69,37 +76,48 @@ bias. Comparing **different matrices on the same pixels** can.
     qc.report(cal, slides, "qc/calibration", candidates=True)
     ```
 
-`histo.stain.candidates` returns, in order (`s1`, `s2` = stain 1 and 2 of
-your [protocol](../imaging/staining-protocols.md)):
+### How candidates are named
+
+Every candidate name reads `<source of stain 1>-<source of stain 2>`, where
+stain 1 and stain 2 are the two stains of your protocol, in its order. The
+sources are:
+
+| Source | Vector |
+|---|---|
+| `est` | estimated by the calibration |
+| `ref` | the protocol reference (`histo.stain.reference(protocol)`) |
+| `mid50` | `est` turned 50 % of the way towards `ref` (`midNN` for other fractions) |
+| `ext` | measured from the extreme pixels of the cloud (below) |
+
+`histo.stain.candidates` returns, in order:
 
 | Candidate | Stain 1 | Stain 2 |
 |---|---|---|
-| `calibrated` | calibrated | calibrated |
-| `reference` | protocol reference | protocol reference |
-| `calibrated_s1+reference_s2` | calibrated | reference |
-| `reference_s1+calibrated_s2` | reference | calibrated |
-| `calibrated_s1+s2_toward_reference_50` | calibrated | calibrated, turned 50 % of the way to the reference |
-| `s1_toward_reference_50+calibrated_s2` | calibrated, turned 50 % of the way to the reference | calibrated |
-| `extreme_s1+…`, `…+extreme_s2` | measured from the pixels (below) | |
+| `est-est` | est | est |
+| `ref-ref` | ref | ref |
+| `est-ref` | est | ref |
+| `ref-est` | ref | est |
+| `est-mid50` | est | mid50 |
+| `mid50-est` | mid50 | est |
+| `ext-ref`, `ext-est`, `est-ext`, `ref-ext`, `ext-ext` | (only with pixels) | |
 
 "Turned towards" is spherical interpolation (`histo.stain.slerp`): the angle
-to the calibrated vector grows linearly with the fraction; `steps=(0.25, 0.5,
-0.75)` gives more intermediate candidates. With pixels, two directions are
-measured from the extremes of the cloud, with the calibrated vectors as basis:
+to the estimated vector grows linearly with the fraction; `steps=(0.25, 0.5,
+0.75)` gives `mid25`, `mid50` and `mid75`. With pixels, the two `ext`
+directions are measured from the extremes of the cloud, with the estimated
+vectors as basis:
 
-- **`extreme_s1`**: the darkest 5 % (largest $\lVert\mathrm{OD}\rVert$) of the
-  pixels where stain 1 dominates ($c_1 > c_2$); their median direction.
-- **`extreme_s2`**: the 2 % of pixels furthest from stain 1 towards (and
+- **`ext` for stain 1**: the darkest 5 % (largest $\lVert\mathrm{OD}\rVert$)
+  of the pixels where stain 1 dominates ($c_1 > c_2$); their median direction.
+- **`ext` for stain 2**: the 2 % of pixels furthest from stain 1 towards (and
   beyond) stain 2, measured as the angle in the plane of the two stains;
   their median direction.
 
-They are combined with the calibrated and reference vectors
-(`extreme_s1+reference_s2`, `extreme_s1+calibrated_s2`,
-`calibrated_s1+extreme_s2`, `reference_s1+extreme_s2`,
-`extreme_s1+extreme_s2`). Your own matrices can be added with
-`extra={"name": StainMatrix(...)}`. Every candidate's residual is the
-normalised cross product of its two stains; combinations whose two vectors
-are less than 1° apart are left out.
+Your own matrices can be added with `extra={"name": StainMatrix(...)}`.
+Every candidate's residual is the normalised cross product of its two stains;
+combinations whose two vectors are less than 1° apart are left out. The
+stain-map file of a candidate is `candidates/stain_map_<name>.json`, e.g.
+`stain_map_est-ref.json`.
 
 ## 2. Read the separation numbers
 
@@ -125,14 +143,14 @@ saturating on the darkest fibres), a few of the candidates give:
 
 | Candidate | angle (°) | condition number | leakage | residual fraction | negative fraction |
 |---|---|---|---|---|---|
-| `calibrated` | 11.5 | 9.93 | 1.00 | 0.021 | 0.088 |
-| `calibrated_s1+s2_toward_reference_50` | 29.4 | 3.81 | 0.45 | 0.021 | 0.008 |
-| `calibrated_s1+reference_s2` | 47.3 | 2.28 | 0.29 | 0.020 | 0.008 |
-| `reference` | 61.2 | 1.69 | 0.45 | 0.019 | 0.000 |
+| `est-est` | 11.5 | 9.93 | 1.00 | 0.021 | 0.088 |
+| `est-mid50` | 29.4 | 3.81 | 0.45 | 0.021 | 0.008 |
+| `est-ref` | 47.3 | 2.28 | 0.29 | 0.020 | 0.008 |
+| `ref-ref` | 61.2 | 1.69 | 0.45 | 0.019 | 0.000 |
 
-The calibrated vectors are 11.5° apart, and all of the darkest pixels lie
-beyond the fitted stain-2 vector (leakage 1.00): in this example the darkest
-fibres would appear entirely in the picric-acid channel.
+In `est-est` the two vectors are 11.5° apart, and all of the darkest pixels
+lie beyond the fitted stain-2 vector (leakage 1.00): in this example the
+darkest fibres would appear entirely in the stain-2 (picric-acid) channel.
 
 <figure markdown="span">
   ![Leakage per tile for every candidate, box and whisker with points](../assets/img/figures/candidates_leakage_boxplot.jpg){ width="400" loading=lazy }
@@ -141,7 +159,7 @@ fibres would appear entirely in the picric-acid channel.
 </figure>
 
 A narrow spread across regions shows the numbers are not driven by a single
-region. For the stability of the calibrated vectors themselves,
+region. For the stability of the estimated vectors themselves,
 `histo.stain.bootstrap(cal)` resamples the per-region estimates (no slide is
 read again) and reports how far the resampled robust median moves (median,
 p95 and max in degrees). It measures region-to-region stability only; it
@@ -150,10 +168,10 @@ cannot show a bias that every region shares.
 ## 3. Look at the vector plots
 
 <figure markdown="span">
-  ![Stain-vector plots of the same pixels with the calibrated and the reference vectors](../assets/img/figures/candidates_vector_plots.jpg){ loading=lazy }
+  ![Stain-vector plots of the same pixels with the est-est and the ref-ref vectors](../assets/img/figures/candidates_vector_plots.jpg){ loading=lazy }
   <figcaption>The same synthetic pixels with two candidates
-  (<code>candidate_vectors.png</code>). Top: calibrated, both vectors inside the
-  fan. Bottom: protocol reference, both vectors outside it.</figcaption>
+  (<code>candidate_vectors.png</code>). Top: <code>est-est</code>, both vectors
+  inside the fan. Bottom: <code>ref-ref</code>, both vectors outside it.</figcaption>
 </figure>
 
 In each plane, check where the vectors run relative to the cloud:
@@ -169,17 +187,18 @@ In each plane, check where the vectors run relative to the cloud:
 ## 4. Compare the separations side by side
 
 <figure markdown="span">
-  ![One tile, three candidates: RGB, PSR and picric-acid channels](../assets/img/figures/candidates_compare.jpg){ width="640" loading=lazy }
+  ![One tile, three candidates: RGB, stain 1, stain 2 and vector plots](../assets/img/figures/candidates_compare.jpg){ width="640" loading=lazy }
   <figcaption>One synthetic tile with three candidates
-  (<code>compare_&lt;NNN&gt;_&lt;slide&gt;.png</code>): RGB in the first row, then
-  stain 1 and stain 2 of each candidate.</figcaption>
+  (<code>compare_&lt;NNN&gt;.png</code>, <code>NNN</code> = region index; the
+  slide is named in the report): per candidate RGB, stain 1, stain 2 and its
+  vector plots.</figcaption>
 </figure>
 
 `qc.compare_candidates(crops, candidates, background)` draws one row per
 candidate on the same crops. The report uses up to four used regions with the
 darkest material, where differences show most. Follow one structure across
-the rows: fibres should stay in the stain-1 column and the tissue tint in the
-stain-2 column.
+the rows: structures stained by stain 1 should stay in the stain-1 column, and
+those stained by stain 2 in the stain-2 column.
 
 ## Example: an overstained PSR-only slide
 
@@ -189,36 +208,36 @@ edge tissue), with the candidates from `histo.stain.candidates(cal, protocol="ps
 
 | candidate | angle (°) | condition number | leakage | negative fraction |
 |---|---|---|---|---|
-| `calibrated` | 17.8 | 6.39 | 0.52 | 0.056 |
-| `reference` | 61.2 | 1.69 | 0.19 | 0.014 |
-| `calibrated_s1+reference_s2` | 59.9 | 1.74 | 0.17 | 0.052 |
-| `reference_s1+calibrated_s2` | 19.9 | 5.70 | 0.54 | 0.010 |
-| `calibrated_s1+s2_toward_reference_50` | 38.8 | 2.84 | 0.24 | 0.052 |
-| `s1_toward_reference_50+calibrated_s2` | 18.6 | 6.10 | 0.51 | 0.027 |
+| `est-est` | 17.8 | 6.39 | 0.52 | 0.056 |
+| `ref-ref` | 61.2 | 1.69 | 0.19 | 0.014 |
+| `est-ref` | 59.9 | 1.74 | 0.17 | 0.052 |
+| `ref-est` | 19.9 | 5.70 | 0.54 | 0.010 |
+| `est-mid50` | 38.8 | 2.84 | 0.24 | 0.052 |
+| `mid50-est` | 18.6 | 6.10 | 0.51 | 0.027 |
 
 <figure markdown="span">
   ![Leakage per crop for each candidate on overstained PSR-only mouse lung](../assets/img/figures/candidates_real_leakage_boxplot.jpg){ width="400" loading=lazy }
   <figcaption markdown>Leakage per crop (points) for each candidate. Images: Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.</figcaption>
 </figure>
 
-Candidates whose stain-2 vector is the calibrated one keep about half of the
-darkest pixels in stain 2; moving stain 2 to the reference lowers that to
-below 0.2 in every crop. On these slides the reference was selected after
+Candidates whose stain-2 vector is `est` (`est-est`, `ref-est`, `mid50-est`)
+keep about half of the darkest pixels in stain 2; moving stain 2 to `ref`
+lowers that to below 0.2 in every crop. On these slides `ref-ref` was selected after
 looking at the comparison sheets (see [Deconvolving PSR without a
 counterstain](../imaging/psr-only.md) for the vector plots and crops).
 
 ## 5. Select one and keep provenance
 
 ```bash
-pixi run histo select-stains qc/calibration/calibration.json reference \
-    --note "vectors enclose the OD cloud; darkest fibres stay in PSR"
+pixi run histo select-stains qc/calibration/calibration.json ref-ref \
+    --note "vectors enclose the OD cloud; darkest pixels stay in stain 1"
 ```
 
 or in Python
-`histo.stain.select_stains("qc/calibration/calibration.json", "reference", note="...")`.
+`histo.stain.select_stains("qc/calibration/calibration.json", "ref-ref", note="...")`.
 This
 
-- writes `candidates/stain_map_reference.json` into `stains` of
+- writes `candidates/stain_map_ref-ref.json` into `stains` of
   `calibration.json` (and into `stain_map.json` next to it), so downstream
   steps use it unchanged;
 - keeps the first estimate under `estimated_stains` (selecting again never
@@ -227,10 +246,10 @@ This
 
 ```json
 "selection": {
-  "name": "reference",
+  "name": "ref-ref",
   "from": "candidates",
-  "note": "vectors enclose the OD cloud; darkest fibres stay in PSR",
-  "file": "candidates/stain_map_reference.json"
+  "note": "vectors enclose the OD cloud; darkest pixels stay in stain 1",
+  "file": "candidates/stain_map_ref-ref.json"
 }
 ```
 

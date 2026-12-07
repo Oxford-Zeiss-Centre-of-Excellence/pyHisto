@@ -30,12 +30,17 @@ pyHisto 重現的 QuPath 估計器，會在光密度（OD）空間中觀察像�
 
 ## 1. 產生候選矩陣
 
+以下步驟對每一種[染色方法](../imaging/staining-protocols.md)都相同；把 `protocol`
+設為你的染色方法即可。[沒有對比染色的 PSR 去卷積](../imaging/psr-only.md)是一個完整的
+實例。
+
 === "命令列"
 
     在校準時加上 `--candidates`：
 
     ```bash
-    pixi run histo calibrate zarr/*.ome.zarr --protocol psr \
+    PROTOCOL=psr-fg   # 任一名稱，見：pixi run histo calibrate --list-protocols
+    pixi run histo calibrate zarr/*.ome.zarr --protocol "$PROTOCOL" \
         --n-per-slide 12 --out qc/calibration --candidates
     ```
 
@@ -48,7 +53,8 @@ pyHisto 重現的 QuPath 估計器，會在光密度（OD）空間中觀察像�
     import pyHisto as histo
     from pyHisto.stain import qc
 
-    cal = histo.stain.calibrate(slides, regions, reference=histo.stain.reference("psr"))
+    protocol = "psr-fg"   # histo.stain.protocols() 中的任一名稱
+    cal = histo.stain.calibrate(slides, regions, reference=histo.stain.reference(protocol))
     px = qc.calibration_pixels(slides, cal, max_per_region=200_000)
     bg = cal.params["background_pooled"]          # 或每個像素一個背景
     cands = histo.stain.candidates(cal, pixels=px, background=bg)
@@ -59,33 +65,42 @@ pyHisto 重現的 QuPath 估計器，會在光密度（OD）空間中觀察像�
     qc.report(cal, slides, "qc/calibration", candidates=True)
     ```
 
-`histo.stain.candidates` 依序回傳（`s1`、`s2` = 你的
-[染色方法](../imaging/staining-protocols.md)中的染劑 1 與染劑 2）：
+### 候選的命名方式
+
+每個候選名稱的格式為 `<染劑 1 的來源>-<染劑 2 的來源>`，染劑 1 與染劑 2 是你的染色
+方法中的兩種染劑，依其順序。來源有：
+
+| 來源 | 向量 |
+|---|---|
+| `est` | 由校準估計出的向量 |
+| `ref` | 染色方法的參考向量（`histo.stain.reference(protocol)`） |
+| `mid50` | `est` 朝 `ref` 轉動 50 %（其他比例為 `midNN`） |
+| `ext` | 由點雲的極端像素量測（見下文） |
+
+`histo.stain.candidates` 依序回傳：
 
 | 候選 | 染劑 1 | 染劑 2 |
 |---|---|---|
-| `calibrated` | 校準值 | 校準值 |
-| `reference` | 染色方法的參考向量 | 染色方法的參考向量 |
-| `calibrated_s1+reference_s2` | 校準值 | 參考向量 |
-| `reference_s1+calibrated_s2` | 參考向量 | 校準值 |
-| `calibrated_s1+s2_toward_reference_50` | 校準值 | 校準值，朝參考向量轉動 50 % |
-| `s1_toward_reference_50+calibrated_s2` | 校準值，朝參考向量轉動 50 % | 校準值 |
-| `extreme_s1+…`、`…+extreme_s2` | 由像素量測（見下文） | |
+| `est-est` | est | est |
+| `ref-ref` | ref | ref |
+| `est-ref` | est | ref |
+| `ref-est` | ref | est |
+| `est-mid50` | est | mid50 |
+| `mid50-est` | mid50 | est |
+| `ext-ref`、`ext-est`、`est-ext`、`ref-ext`、`ext-ext` | （僅在提供像素時） | |
 
-「朝……轉動」是球面插值（`histo.stain.slerp`）：與校準向量的夾角隨比例線性增加；
-`steps=(0.25, 0.5, 0.75)` 會產生更多中間的候選。若提供像素，會以校準向量為基底，
-從點雲的極端處量測兩個方向：
+「朝……轉動」是球面插值（`histo.stain.slerp`）：與估計向量的夾角隨比例線性增加；
+`steps=(0.25, 0.5, 0.75)` 會產生 `mid25`、`mid50` 與 `mid75`。若提供像素，會以估計向量
+為基底，從點雲的極端處量測兩個 `ext` 方向：
 
-- **`extreme_s1`**：在染劑 1 占優勢（$c_1 > c_2$）的像素中，取最深的 5 %
+- **染劑 1 的 `ext`**：在染劑 1 占優勢（$c_1 > c_2$）的像素中，取最深的 5 %
   （$\lVert\mathrm{OD}\rVert$ 最大），以其方向的中位數為結果。
-- **`extreme_s2`**：在兩種染劑所在的平面上量角度，取離染劑 1 最遠、朝向（並越過）
+- **染劑 2 的 `ext`**：在兩種染劑所在的平面上量角度，取離染劑 1 最遠、朝向（並越過）
   染劑 2 的 2 % 像素，以其方向的中位數為結果。
 
-它們再與校準向量和參考向量組合（`extreme_s1+reference_s2`、
-`extreme_s1+calibrated_s2`、`calibrated_s1+extreme_s2`、
-`reference_s1+extreme_s2`、`extreme_s1+extreme_s2`）。你也可以用
-`extra={"name": StainMatrix(...)}` 加入自己的矩陣。每個候選的 Residual 都是其兩種
-染劑的正規化外積；兩個向量相距不到 1° 的組合不會列出。
+你也可以用 `extra={"name": StainMatrix(...)}` 加入自己的矩陣。每個候選的 Residual
+都是其兩種染劑的正規化外積；兩個向量相距不到 1° 的組合不會列出。候選的染色對照檔為
+`candidates/stain_map_<name>.json`，例如 `stain_map_est-ref.json`。
 
 ## 2. 解讀分離數值
 
@@ -109,13 +124,13 @@ pyHisto 重現的 QuPath 估計器，會在光密度（OD）空間中觀察像�
 
 | 候選 | 角度（°） | 條件數 | leakage | residual fraction | negative fraction |
 |---|---|---|---|---|---|
-| `calibrated` | 11.5 | 9.93 | 1.00 | 0.021 | 0.088 |
-| `calibrated_s1+s2_toward_reference_50` | 29.4 | 3.81 | 0.45 | 0.021 | 0.008 |
-| `calibrated_s1+reference_s2` | 47.3 | 2.28 | 0.29 | 0.020 | 0.008 |
-| `reference` | 61.2 | 1.69 | 0.45 | 0.019 | 0.000 |
+| `est-est` | 11.5 | 9.93 | 1.00 | 0.021 | 0.088 |
+| `est-mid50` | 29.4 | 3.81 | 0.45 | 0.021 | 0.008 |
+| `est-ref` | 47.3 | 2.28 | 0.29 | 0.020 | 0.008 |
+| `ref-ref` | 61.2 | 1.69 | 0.45 | 0.019 | 0.000 |
 
-校準向量相距 11.5°，而最深的像素全都位於擬合出的染劑 2 向量之外（leakage 1.00）：
-在這個例子中，最深的纖維會完全出現在苦味酸通道。
+在 `est-est` 中兩個向量相距 11.5°，而最深的像素全都位於擬合出的染劑 2 向量之外
+（leakage 1.00）：在這個例子中，最深的纖維會完全出現在染劑 2（苦味酸）通道。
 
 <figure markdown="span">
   ![每個候選在各影像塊的 leakage，盒鬚圖加上資料點](../assets/img/figures/candidates_leakage_boxplot.jpg){ width="400" loading=lazy }
@@ -123,7 +138,7 @@ pyHisto 重現的 QuPath 估計器，會在光密度（OD）空間中觀察像�
   （報告中的 <code>leakage_by_region.png</code>：每個已使用區域一個點）。</figcaption>
 </figure>
 
-各區域之間的分布若很窄，表示這些數值並非由單一區域主導。至於校準向量本身的穩定性，
+各區域之間的分布若很窄，表示這些數值並非由單一區域主導。至於估計向量本身的穩定性，
 `histo.stain.bootstrap(cal)` 會重新抽樣各區域的估計值（不再讀取切片），並回報重新
 抽樣後的穩健球面中位數移動了多少（中位數、p95 與最大值，單位為度）。它只量測區域之間
 的穩定性，無法顯示所有區域共有的偏差。
@@ -131,9 +146,9 @@ pyHisto 重現的 QuPath 估計器，會在光密度（OD）空間中觀察像�
 ## 3. 查看向量圖
 
 <figure markdown="span">
-  ![同一批像素搭配校準向量與參考向量的染色向量圖](../assets/img/figures/candidates_vector_plots.jpg){ loading=lazy }
+  ![同一批像素搭配 est-est 與 ref-ref 向量的染色向量圖](../assets/img/figures/candidates_vector_plots.jpg){ loading=lazy }
   <figcaption>同一批合成像素搭配兩個候選（<code>candidate_vectors.png</code>）。
-  上：校準值，兩個向量都在扇形內。下：染色方法的參考向量，兩個向量都在扇形外。</figcaption>
+  上：<code>est-est</code>，兩個向量都在扇形內。下：<code>ref-ref</code>，兩個向量都在扇形外。</figcaption>
 </figure>
 
 在每個平面上，觀察向量相對於點雲的位置：
@@ -146,15 +161,15 @@ pyHisto 重現的 QuPath 估計器，會在光密度（OD）空間中觀察像�
 ## 4. 並排比較分離結果
 
 <figure markdown="span">
-  ![一個影像塊、三個候選：RGB、PSR 與苦味酸通道](../assets/img/figures/candidates_compare.jpg){ width="640" loading=lazy }
+  ![一個影像塊、三個候選：RGB、染劑 1、染劑 2 與向量圖](../assets/img/figures/candidates_compare.jpg){ width="640" loading=lazy }
   <figcaption>一個合成影像塊搭配三個候選
-  （<code>compare_&lt;NNN&gt;_&lt;slide&gt;.png</code>）：第一列為 RGB，接著是
-  每個候選的染劑 1 與染劑 2。</figcaption>
+  （<code>compare_&lt;NNN&gt;.png</code>，<code>NNN</code> = 區域索引；切片名稱列在報告中）：
+  每個候選的 RGB、染劑 1、染劑 2 及其向量圖。</figcaption>
 </figure>
 
 `qc.compare_candidates(crops, candidates, background)` 在同樣的裁切影像上，為每個
 候選畫一列。報告會取最多四個含有最深物質的已使用區域，因為差異在那裡最明顯。沿著
-各列追蹤同一個結構：纖維應留在染劑 1 欄，組織的底色應留在染劑 2 欄。
+各列追蹤同一個結構：由染劑 1 染色的結構應留在染劑 1 欄，由染劑 2 染色的則留在染劑 2 欄。
 
 ## 範例：過度染色、僅 PSR 的切片
 
@@ -163,44 +178,45 @@ pyHisto 重現的 QuPath 估計器，會在光密度（OD）空間中觀察像�
 
 | 候選 | 夾角（°） | 條件數 | leakage | 負值比例 |
 |---|---|---|---|---|
-| `calibrated` | 17.8 | 6.39 | 0.52 | 0.056 |
-| `reference` | 61.2 | 1.69 | 0.19 | 0.014 |
-| `calibrated_s1+reference_s2` | 59.9 | 1.74 | 0.17 | 0.052 |
-| `reference_s1+calibrated_s2` | 19.9 | 5.70 | 0.54 | 0.010 |
-| `calibrated_s1+s2_toward_reference_50` | 38.8 | 2.84 | 0.24 | 0.052 |
-| `s1_toward_reference_50+calibrated_s2` | 18.6 | 6.10 | 0.51 | 0.027 |
+| `est-est` | 17.8 | 6.39 | 0.52 | 0.056 |
+| `ref-ref` | 61.2 | 1.69 | 0.19 | 0.014 |
+| `est-ref` | 59.9 | 1.74 | 0.17 | 0.052 |
+| `ref-est` | 19.9 | 5.70 | 0.54 | 0.010 |
+| `est-mid50` | 38.8 | 2.84 | 0.24 | 0.052 |
+| `mid50-est` | 18.6 | 6.10 | 0.51 | 0.027 |
 
 <figure markdown="span">
   ![過度染色、僅 PSR 的小鼠肺臟上每個候選在各裁切影像的 leakage](../assets/img/figures/candidates_real_leakage_boxplot.jpg){ width="400" loading=lazy }
   <figcaption markdown>每個候選在各裁切影像的 leakage（點）。影像：Nan Yang，Nanchahal 研究組，牛津大學 Kennedy 風濕病研究所。（Images: Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.）</figcaption>
 </figure>
 
-染劑 2 使用校準向量的候選，會把大約一半的最深像素留在染劑 2；把染劑 2 換成參考向量後，
-每個裁切影像都降到 0.2 以下。在這批切片上，參考向量是在檢視比較圖之後選定的（向量圖與
+染劑 2 為 `est` 的候選（`est-est`、`ref-est`、`mid50-est`），會把大約一半的最深像素留在
+染劑 2；把染劑 2 換成 `ref` 後，每個裁切影像都降到 0.2 以下。在這批切片上，`ref-ref` 是
+在檢視比較圖之後選定的（向量圖與
 裁切影像見[沒有對比染色的 PSR 去卷積](../imaging/psr-only.md)）。
 
 ## 5. 選定一組並保留來源紀錄
 
 ```bash
-pixi run histo select-stains qc/calibration/calibration.json reference \
-    --note "vectors enclose the OD cloud; darkest fibres stay in PSR"
+pixi run histo select-stains qc/calibration/calibration.json ref-ref \
+    --note "vectors enclose the OD cloud; darkest pixels stay in stain 1"
 ```
 
 或在 Python 中使用
-`histo.stain.select_stains("qc/calibration/calibration.json", "reference", note="...")`。
+`histo.stain.select_stains("qc/calibration/calibration.json", "ref-ref", note="...")`。
 這會：
 
-- 把 `candidates/stain_map_reference.json` 寫入 `calibration.json` 的 `stains`
+- 把 `candidates/stain_map_ref-ref.json` 寫入 `calibration.json` 的 `stains`
   （以及旁邊的 `stain_map.json`），下游步驟不需修改即可使用；
 - 把第一次的估計值保留在 `estimated_stains`（再次選擇也不會覆寫它）；
 - 記錄 `params.selection`：
 
 ```json
 "selection": {
-  "name": "reference",
+  "name": "ref-ref",
   "from": "candidates",
-  "note": "vectors enclose the OD cloud; darkest fibres stay in PSR",
-  "file": "candidates/stain_map_reference.json"
+  "note": "vectors enclose the OD cloud; darkest pixels stay in stain 1",
+  "file": "candidates/stain_map_ref-ref.json"
 }
 ```
 

@@ -49,8 +49,8 @@ fibres in the picric-acid channel.
 <figure markdown="span">
   ![Synthetic PSR-only pixels with fitted and reference stain vectors](../assets/img/figures/candidates_vector_plots.jpg){ loading=lazy }
   <figcaption>Synthetic overstained PSR-only pixels (green saturating at OD ≈
-  0.6). Top: vectors fitted inside the fan. Bottom: the protocol reference,
-  enclosing the cloud.</figcaption>
+  0.6). Top: <code>est-est</code>, vectors fitted inside the fan. Bottom:
+  <code>ref-ref</code>, the protocol reference, enclosing the cloud.</figcaption>
 </figure>
 
 On a real overstained slide the same pattern appears: one fan, a flat top in
@@ -58,7 +58,7 @@ green OD near 0.85, and fitted vectors only 17.8° apart.
 
 <figure markdown="span">
   ![Overstained PSR-only mouse lung: OD scatter with the calibrated and the reference vectors](../assets/img/figures/candidates_real_vector_plots.jpg){ loading=lazy }
-  <figcaption markdown>Overstained PSR-only mouse lung, pixels from 27 crops of 9 sections. Top: calibrated vectors, inside the fan. Bottom: protocol reference, enclosing it. Images: Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.</figcaption>
+  <figcaption markdown>Overstained PSR-only mouse lung, pixels from 27 crops of 9 sections. Top: `est-est` (calibrated vectors), inside the fan. Bottom: `ref-ref` (protocol reference), enclosing it. Images: Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.</figcaption>
 </figure>
 
 ## What the protocol reference does
@@ -73,7 +73,7 @@ it, and they are about 61° apart.
 
 <figure markdown="span">
   ![Two crops of overstained PSR-only mouse lung separated with three candidates](../assets/img/figures/candidates_real_compare.jpg){ width="560" loading=lazy }
-  <figcaption markdown>Two crops of the same slides, three candidates. With the calibrated vectors (top row of each crop) the darkest fibres appear in the picric-acid column; with the reference they stay in PSR, and picric acid keeps the orange tissue (muscle, epithelium). Images: Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.</figcaption>
+  <figcaption markdown>Two crops of the same slides, three candidates. With `est-est` (top row of each crop) the darkest fibres appear in the picric-acid column; with `ref-ref` they stay in PSR, and picric acid keeps the orange tissue (muscle, epithelium). Images: Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.</figcaption>
 </figure>
 
 ## How to check your slides
@@ -86,5 +86,5 @@ it, and they are about 61° apart.
    report: angle, condition number, and the leakage of the darkest pixels.
 4. Look at the `compare_*.png` sheets: dark fibres should stay in the PSR
    column.
-5. Record your choice with `histo select-stains`; the first estimate and the
+5. Record your choice, e.g. `histo select-stains calibration.json ref-ref`; the first estimate and the
    choice are both kept in `calibration.json`.

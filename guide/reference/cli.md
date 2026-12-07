@@ -62,7 +62,7 @@ usage: histo select-stains [-h] [--note NOTE] [--candidates-dir CANDIDATES_DIR]
 | Option | Default | Meaning |
 |---|---|---|
 | `calibration` | (required) | `calibration.json` written by `histo calibrate`. |
-| `name` | (required) | Candidate name, as listed in `candidates/candidates.json` (e.g. `reference`). An unknown name exits with code 2 and lists the available ones. |
+| `name` | (required) | Candidate name `<source of stain 1>-<source of stain 2>` with sources `est` (estimated), `ref` (protocol reference), `midNN`, `ext` (extreme pixels), e.g. `ref-ref` or `est-mid50`; listed in `candidates/candidates.json`. An unknown name exits with code 2 and lists the available ones. |
 | `--note TEXT` | none | Free text stored with the selection, e.g. why it was chosen. |
 | `--candidates-dir DIR` | `candidates/` next to `calibration` | Folder with the `stain_map_<name>.json` files. |
 | `--out FILE` | in place | Write the updated calibration to another file. |

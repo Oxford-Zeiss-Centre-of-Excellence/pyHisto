@@ -24,12 +24,15 @@ Written with `histo calibrate --candidates` or `qc.report(..., candidates=True)`
 |---|---|
 | `stain_map_<name>.json` | One candidate in the `stain_map.json` format. |
 | `candidates.json` | `candidates`: `{name: {stains, file, separation, leakage_by_region}}` in candidate order, where `separation` is `histo.stain.separation` on the used regions' pixels (each region against its own slide's background) and `leakage_by_region` one leakage per used region; `bootstrap`: `histo.stain.bootstrap(calibration)` (`{stain: {median, p95, max, n_regions, n_boot}}`, degrees); `compare_regions`: the enabled-region indices of the comparison sheets; `rules`: how each was computed. |
-| `compare_<NNN>_<slide>.png` | `qc.compare_candidates` on enabled region `NNN`: RGB, then stain 1 and stain 2 of each candidate. Up to four used regions with the largest 95th percentile of ‖OD‖. |
+| `compare_<NNN>.png` | `qc.compare_candidates` on enabled region `NNN` (region index only; the slide is named in `report.html`): per candidate RGB, stain 1, stain 2 and its vector plots. Up to four used regions with the largest 95th percentile of ‖OD‖. |
 | `candidate_vectors.png` | `qc.candidate_vector_plots`: one row of stain-vector plots per candidate, same pixels. |
 | `leakage_by_region.png` | `qc.separation_boxplot` of `leakage_by_region`: candidate on x, one point per used region. |
 
-Candidate names may contain `+`; other characters outside `A-Za-z0-9._+-`
-are replaced by `_` in file names.
+Candidate names read `<source of stain 1>-<source of stain 2>` (`est`, `ref`,
+`midNN`, `ext`; e.g. `stain_map_est-ref.json`, see
+[Compare candidates](../howto/compare-candidates.md#how-candidates-are-named)).
+In names passed with `extra`, characters outside `A-Za-z0-9._+-` are replaced
+by `_` in file names.
 
 ## `stain_map.json`
 

@@ -39,7 +39,7 @@ $$
 <figure markdown="span">
   ![合成的僅 PSR 像素，搭配擬合向量與參考向量](../assets/img/figures/candidates_vector_plots.jpg){ loading=lazy }
   <figcaption>合成的過度染色、僅 PSR 像素（綠色在 OD ≈ 0.6 飽和）。
-  上：擬合在扇形內的向量。下：染色方法的參考向量，包住點雲。</figcaption>
+  上：<code>est-est</code>，擬合在扇形內的向量。下：<code>ref-ref</code>，染色方法的參考向量，包住點雲。</figcaption>
 </figure>
 
 在真實的過度染色切片上也能看到相同的模式：只有一個扇形、綠色 OD 在約 0.85 處出現平頂，
@@ -47,7 +47,7 @@ $$
 
 <figure markdown="span">
   ![過度染色、僅 PSR 的小鼠肺臟：OD 散佈圖搭配校準向量與參考向量](../assets/img/figures/candidates_real_vector_plots.jpg){ loading=lazy }
-  <figcaption markdown>過度染色、僅 PSR 的小鼠肺臟，像素取自 9 張切片的 27 個裁切影像。上：校準向量，位於扇形內。下：染色方法的參考向量，包住扇形。影像：Nan Yang，Nanchahal 研究組，牛津大學 Kennedy 風濕病研究所。（Images: Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.）</figcaption>
+  <figcaption markdown>過度染色、僅 PSR 的小鼠肺臟，像素取自 9 張切片的 27 個裁切影像。上：`est-est`（校準向量），位於扇形內。下：`ref-ref`（染色方法的參考向量），包住扇形。影像：Nan Yang，Nanchahal 研究組，牛津大學 Kennedy 風濕病研究所。（Images: Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.）</figcaption>
 </figure>
 
 ## 染色方法的參考向量的作用
@@ -59,7 +59,7 @@ $$
 
 <figure markdown="span">
   ![過度染色、僅 PSR 的小鼠肺臟兩個裁切影像，以三個候選分離](../assets/img/figures/candidates_real_compare.jpg){ width="560" loading=lazy }
-  <figcaption markdown>同一批切片的兩個裁切影像，三個候選。使用校準向量時（每個裁切影像的第一列），最深的纖維出現在苦味酸欄；使用參考向量時則留在 PSR，苦味酸只保留橘色的組織（肌肉、上皮）。影像：Nan Yang，Nanchahal 研究組，牛津大學 Kennedy 風濕病研究所。（Images: Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.）</figcaption>
+  <figcaption markdown>同一批切片的兩個裁切影像，三個候選。使用 `est-est` 時（每個裁切影像的第一列），最深的纖維出現在苦味酸欄；使用 `ref-ref` 時則留在 PSR，苦味酸只保留橘色的組織（肌肉、上皮）。影像：Nan Yang，Nanchahal 研究組，牛津大學 Kennedy 風濕病研究所。（Images: Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.）</figcaption>
 </figure>
 
 ## 如何檢查你的切片
@@ -70,5 +70,5 @@ $$
 3. 比較 `candidates/candidates.json` 與報告中的分離數值：角度、條件數，以及最深像素的
    leakage。
 4. 查看 `compare_*.png` 比較表：深色纖維應留在 PSR 欄。
-5. 以 `histo select-stains` 記錄你的選擇；第一次的估計值與選擇都會保存在
+5. 記錄你的選擇，例如 `histo select-stains calibration.json ref-ref`；第一次的估計值與選擇都會保存在
    `calibration.json`。

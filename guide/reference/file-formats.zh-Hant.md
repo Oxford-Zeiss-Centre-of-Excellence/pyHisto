@@ -24,11 +24,13 @@
 |---|---|
 | `stain_map_<name>.json` | 一個候選矩陣，格式同 `stain_map.json`。 |
 | `candidates.json` | `candidates`：依候選順序的 `{name: {stains, file, separation, leakage_by_region}}`，其中 `separation` 是 `histo.stain.separation` 在已使用區域像素上的結果（每個區域以所屬切片的背景計算），`leakage_by_region` 是每個已使用區域各一個 leakage；`bootstrap`：`histo.stain.bootstrap(calibration)`（`{stain: {median, p95, max, n_regions, n_boot}}`，單位為度）；`compare_regions`：比較表所用的啟用區域索引；`rules`：各項的計算方式。 |
-| `compare_<NNN>_<slide>.png` | 啟用區域 `NNN` 的 `qc.compare_candidates`：先是 RGB，再來是每個候選的染劑 1 與染劑 2。最多取 4 個 ‖OD‖ 第 95 百分位數最大的已使用區域。 |
+| `compare_<NNN>.png` | 啟用區域 `NNN` 的 `qc.compare_candidates`（檔名只含區域索引；切片名稱列在 `report.html`）：每個候選的 RGB、染劑 1、染劑 2 及其向量圖。最多取 4 個 ‖OD‖ 第 95 百分位數最大的已使用區域。 |
 | `candidate_vectors.png` | `qc.candidate_vector_plots`：每個候選一列染色向量圖，像素相同。 |
 | `leakage_by_region.png` | `leakage_by_region` 的 `qc.separation_boxplot`：x 軸為候選，每個已使用區域一個點。 |
 
-候選名稱可以包含 `+`；檔名中 `A-Za-z0-9._+-` 以外的其他字元會替換成 `_`。
+候選名稱的格式為 `<染劑 1 的來源>-<染劑 2 的來源>`（`est`、`ref`、`midNN`、`ext`；例如
+`stain_map_est-ref.json`，見[比較候選矩陣](../howto/compare-candidates.md)）。以 `extra`
+傳入的名稱中，`A-Za-z0-9._+-` 以外的字元在檔名中會替換成 `_`。
 
 ## `stain_map.json`
 

@@ -59,7 +59,7 @@ usage: histo select-stains [-h] [--note NOTE] [--candidates-dir CANDIDATES_DIR]
 | 選項 | 預設值 | 意義 |
 |---|---|---|
 | `calibration` | （必填） | `histo calibrate` 寫出的 `calibration.json`。 |
-| `name` | （必填） | 候選名稱，列於 `candidates/candidates.json`（例如 `reference`）。未知的名稱會以代碼 2 結束，並列出可用的名稱。 |
+| `name` | （必填） | 候選名稱 `<染劑 1 的來源>-<染劑 2 的來源>`，來源為 `est`（估計值）、`ref`（染色方法的參考向量）、`midNN`、`ext`（極端像素），例如 `ref-ref` 或 `est-mid50`；列於 `candidates/candidates.json`。未知的名稱會以代碼 2 結束，並列出可用的名稱。 |
 | `--note TEXT` | 無 | 與選擇一起儲存的自由文字，例如選擇的理由。 |
 | `--candidates-dir DIR` | `calibration` 旁的 `candidates/` | 存放 `stain_map_<name>.json` 檔案的資料夾。 |
 | `--out FILE` | 原地覆寫 | 把更新後的校準寫到另一個檔案。 |
