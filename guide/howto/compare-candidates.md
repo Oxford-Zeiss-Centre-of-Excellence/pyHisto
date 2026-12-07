@@ -181,6 +181,32 @@ darkest material, where differences show most. Follow one structure across
 the rows: fibres should stay in the stain-1 column and the tissue tint in the
 stain-2 column.
 
+## Example: an overstained PSR-only slide
+
+Nine sections of overstained PSR-only mouse lung, 27 crops (dense, typical and
+edge tissue), with the candidates from `histo.stain.candidates(cal, protocol="psr")`
+(pooled pixels of all crops):
+
+| candidate | angle (°) | condition number | leakage | negative fraction |
+|---|---|---|---|---|
+| `calibrated` | 17.8 | 6.39 | 0.52 | 0.056 |
+| `reference` | 61.2 | 1.69 | 0.19 | 0.014 |
+| `calibrated_s1+reference_s2` | 59.9 | 1.74 | 0.17 | 0.052 |
+| `reference_s1+calibrated_s2` | 19.9 | 5.70 | 0.54 | 0.010 |
+| `calibrated_s1+s2_toward_reference_50` | 38.8 | 2.84 | 0.24 | 0.052 |
+| `s1_toward_reference_50+calibrated_s2` | 18.6 | 6.10 | 0.51 | 0.027 |
+
+<figure markdown="span">
+  ![Leakage per crop for each candidate on overstained PSR-only mouse lung](../assets/img/figures/candidates_real_leakage_boxplot.jpg){ width="400" loading=lazy }
+  <figcaption markdown>Leakage per crop (points) for each candidate. Images: Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.</figcaption>
+</figure>
+
+Candidates whose stain-2 vector is the calibrated one keep about half of the
+darkest pixels in stain 2; moving stain 2 to the reference lowers that to
+below 0.2 in every crop. On these slides the reference was selected after
+looking at the comparison sheets (see [Deconvolving PSR without a
+counterstain](../imaging/psr-only.md) for the vector plots and crops).
+
 ## 5. Select one and keep provenance
 
 ```bash

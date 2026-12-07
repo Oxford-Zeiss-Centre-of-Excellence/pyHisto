@@ -20,6 +20,21 @@ that fits it.
 | Credit | Images: Dafni Gyftaki-Venieri and Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford. |
 | Licence | Shown with permission; not covered by the pyHisto code licence. |
 
+## Mouse lung, PSR only (overstained)
+
+<figure markdown="span">
+  ![Overstained PSR-only mouse lung crop](../assets/img/figures/ds_mouse_lung_psr_only.jpg){ width="420" }
+  <figcaption markdown>Mouse lung section, Picrosirius Red without counterstain (crop)</figcaption>
+</figure>
+
+| | |
+|---|---|
+| Stain | Picrosirius Red without a counterstain, overstained: protocol `psr` |
+| Species, tissue | Mouse, lung |
+| Used in | [Deconvolving PSR without a counterstain](psr-only.md), [Compare stain-vector candidates](../howto/compare-candidates.md#example-an-overstained-psr-only-slide) |
+| Credit | Images: Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford. |
+| Licence | Shown with permission; not covered by the pyHisto code licence. |
+
 ## OpenSlide test data: Zeiss-5 (Masson's trichrome)
 
 <figure markdown="span">

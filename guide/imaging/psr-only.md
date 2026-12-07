@@ -53,6 +53,14 @@ fibres in the picric-acid channel.
   enclosing the cloud.</figcaption>
 </figure>
 
+On a real overstained slide the same pattern appears: one fan, a flat top in
+green OD near 0.85, and fitted vectors only 17.8° apart.
+
+<figure markdown="span">
+  ![Overstained PSR-only mouse lung: OD scatter with the calibrated and the reference vectors](../assets/img/figures/candidates_real_vector_plots.jpg){ loading=lazy }
+  <figcaption markdown>Overstained PSR-only mouse lung, pixels from 27 crops of 9 sections. Top: calibrated vectors, inside the fan. Bottom: protocol reference, enclosing it. Images: Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.</figcaption>
+</figure>
+
 ## What the protocol reference does
 
 `histo.stain.reference("psr")` uses PSR (0.201, 0.853, 0.482) and picric acid
@@ -62,6 +70,11 @@ green OD alone (mostly green), and only the blue absorbance **in excess** of
 what PSR explains goes to picric acid — the yellow tint of muscle and
 cytoplasm. The two vectors **enclose** the cloud instead of cutting through
 it, and they are about 61° apart.
+
+<figure markdown="span">
+  ![Two crops of overstained PSR-only mouse lung separated with three candidates](../assets/img/figures/candidates_real_compare.jpg){ width="560" loading=lazy }
+  <figcaption markdown>Two crops of the same slides, three candidates. With the calibrated vectors (top row of each crop) the darkest fibres appear in the picric-acid column; with the reference they stay in PSR, and picric acid keeps the orange tissue (muscle, epithelium). Images: Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.</figcaption>
+</figure>
 
 ## How to check your slides
 

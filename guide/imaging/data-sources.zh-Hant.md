@@ -19,6 +19,21 @@
 | 來源 | 影像：Dafni Gyftaki-Venieri 與 Nan Yang，Nanchahal 研究組，牛津大學 Kennedy 風濕病研究所。（Images: Dafni Gyftaki-Venieri and Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.） |
 | 授權 | 經許可展示；不屬於 pyHisto 程式碼授權的範圍。 |
 
+## 小鼠肺臟，僅 PSR（過度染色）
+
+<figure markdown="span">
+  ![過度染色、僅 PSR 的小鼠肺臟裁切影像](../assets/img/figures/ds_mouse_lung_psr_only.jpg){ width="420" }
+  <figcaption markdown>小鼠肺臟切片，沒有對比染色的天狼星紅（裁切影像）</figcaption>
+</figure>
+
+| | |
+|---|---|
+| 染色 | 沒有對比染色的天狼星紅，過度染色：染色方法 `psr` |
+| 物種、組織 | 小鼠，肺臟 |
+| 出現位置 | [沒有對比染色的 PSR 去卷積](psr-only.md)、[比較染色向量候選](../howto/compare-candidates.md) |
+| 來源 | 影像：Nan Yang，Nanchahal 研究組，牛津大學 Kennedy 風濕病研究所。（Images: Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.） |
+| 授權 | 經許可展示；不屬於 pyHisto 程式碼授權的範圍。 |
+
 ## OpenSlide 測試資料：Zeiss-5（Masson 三色染色）
 
 <figure markdown="span">

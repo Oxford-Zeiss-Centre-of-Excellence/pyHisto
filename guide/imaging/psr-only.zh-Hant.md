@@ -42,12 +42,25 @@ $$
   上：擬合在扇形內的向量。下：染色方法的參考向量，包住點雲。</figcaption>
 </figure>
 
+在真實的過度染色切片上也能看到相同的模式：只有一個扇形、綠色 OD 在約 0.85 處出現平頂，
+而擬合出的兩個向量只相距 17.8°。
+
+<figure markdown="span">
+  ![過度染色、僅 PSR 的小鼠肺臟：OD 散佈圖搭配校準向量與參考向量](../assets/img/figures/candidates_real_vector_plots.jpg){ loading=lazy }
+  <figcaption markdown>過度染色、僅 PSR 的小鼠肺臟，像素取自 9 張切片的 27 個裁切影像。上：校準向量，位於扇形內。下：染色方法的參考向量，包住扇形。影像：Nan Yang，Nanchahal 研究組，牛津大學 Kennedy 風濕病研究所。（Images: Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.）</figcaption>
+</figure>
+
 ## 染色方法的參考向量的作用
 
 `histo.stain.reference("psr")` 使用 PSR (0.201, 0.853, 0.482)，並把苦味酸設為理想黃色
 (0, 0, 1)，也就是只吸收藍光。由於苦味酸向量沒有紅色或綠色分量，PSR 的量只由紅色與
 綠色 OD 決定（主要是綠色），只有超出 PSR 所能解釋的藍色吸光度才歸給苦味酸——也就是
 肌肉與細胞質的黃色色調。兩個向量**包住**點雲，而不是穿過它，彼此相距約 61°。
+
+<figure markdown="span">
+  ![過度染色、僅 PSR 的小鼠肺臟兩個裁切影像，以三個候選分離](../assets/img/figures/candidates_real_compare.jpg){ width="560" loading=lazy }
+  <figcaption markdown>同一批切片的兩個裁切影像，三個候選。使用校準向量時（每個裁切影像的第一列），最深的纖維出現在苦味酸欄；使用參考向量時則留在 PSR，苦味酸只保留橘色的組織（肌肉、上皮）。影像：Nan Yang，Nanchahal 研究組，牛津大學 Kennedy 風濕病研究所。（Images: Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.）</figcaption>
+</figure>
 
 ## 如何檢查你的切片
 

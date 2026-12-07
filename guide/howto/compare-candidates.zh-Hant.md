@@ -156,6 +156,29 @@ pyHisto 重現的 QuPath 估計器，會在光密度（OD）空間中觀察像�
 候選畫一列。報告會取最多四個含有最深物質的已使用區域，因為差異在那裡最明顯。沿著
 各列追蹤同一個結構：纖維應留在染劑 1 欄，組織的底色應留在染劑 2 欄。
 
+## 範例：過度染色、僅 PSR 的切片
+
+九張過度染色、僅 PSR 的小鼠肺臟切片，27 個裁切影像（緻密、典型與邊緣組織），候選來自
+`histo.stain.candidates(cal, protocol="psr")`（所有裁切影像的像素合併計算）：
+
+| 候選 | 夾角（°） | 條件數 | leakage | 負值比例 |
+|---|---|---|---|---|
+| `calibrated` | 17.8 | 6.39 | 0.52 | 0.056 |
+| `reference` | 61.2 | 1.69 | 0.19 | 0.014 |
+| `calibrated_s1+reference_s2` | 59.9 | 1.74 | 0.17 | 0.052 |
+| `reference_s1+calibrated_s2` | 19.9 | 5.70 | 0.54 | 0.010 |
+| `calibrated_s1+s2_toward_reference_50` | 38.8 | 2.84 | 0.24 | 0.052 |
+| `s1_toward_reference_50+calibrated_s2` | 18.6 | 6.10 | 0.51 | 0.027 |
+
+<figure markdown="span">
+  ![過度染色、僅 PSR 的小鼠肺臟上每個候選在各裁切影像的 leakage](../assets/img/figures/candidates_real_leakage_boxplot.jpg){ width="400" loading=lazy }
+  <figcaption markdown>每個候選在各裁切影像的 leakage（點）。影像：Nan Yang，Nanchahal 研究組，牛津大學 Kennedy 風濕病研究所。（Images: Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.）</figcaption>
+</figure>
+
+染劑 2 使用校準向量的候選，會把大約一半的最深像素留在染劑 2；把染劑 2 換成參考向量後，
+每個裁切影像都降到 0.2 以下。在這批切片上，參考向量是在檢視比較圖之後選定的（向量圖與
+裁切影像見[沒有對比染色的 PSR 去卷積](../imaging/psr-only.md)）。
+
 ## 5. 選定一組並保留來源紀錄
 
 ```bash
