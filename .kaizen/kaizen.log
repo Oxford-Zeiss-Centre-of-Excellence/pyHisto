@@ -13,3 +13,6 @@
 2026-11-30T15:16:17Z INFO [kaizen] phase=docs status=done
 2026-11-30T15:34:47Z INFO [kaizen] phase=acceptance status=done tests=230 note="full suite incl. live QuPath green; docs strict build green"
 2026-12-07T16:34:06Z INFO [kaizen] phase=spec status=done feature=stain-candidates
+2026-12-07T16:35:54Z INFO [kaizen] phase=test count=38 framework=pytest status=red feature=stain-candidates
+2026-12-07T16:52:43Z INFO [kaizen] phase=impl status=done feature=stain-candidates tests=398 skipped=13
+2026-12-07T16:52:43Z INFO [kaizen] phase=docs status=done feature=stain-candidates note="mkdocs --strict green"
