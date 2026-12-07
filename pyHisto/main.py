@@ -118,7 +118,7 @@ def calibrate_command(args):
         "seed": int(args.seed),
         "sampling": args.sampling,
     })
-    html = qc.report(cal, slides, args.out)
+    html = qc.report(cal, slides, args.out, candidates=True if args.candidates else None)
     print("stain vectors:")
     for name, vec in cal.stains.to_dict().items():
         print(f"  {name}: [{', '.join(f'{v:.4f}' for v in vec)}]")
@@ -129,7 +129,28 @@ def calibrate_command(args):
         print(f"  {name:<10}" + "".join(f"{v[k]:8.2f}" for k in keys) + f"{v['n_used']:8d}")
     if cal.excluded:
         print(f"  regions not used: {dict(sorted(cal.excluded.items()))}")
+    if args.candidates:
+        print(f"candidates: {html.parent / 'candidates'} (select one with: "
+              f"histo select-stains {html.parent / 'calibration.json'} NAME)")
     print(f"report: {html}")
+    return 0
+
+
+def select_stains_command(args):
+    """Write a candidate stain matrix into calibration.json, keeping provenance."""
+    from pyHisto.stain import select_stains
+
+    try:
+        cal = select_stains(args.calibration, args.name, candidates_dir=args.candidates_dir,
+                            note=args.note, out=args.out)
+    except (KeyError, FileNotFoundError) as e:
+        msg = e.args[0] if isinstance(e, KeyError) else str(e)
+        print(f"histo select-stains: {msg}", file=sys.stderr)
+        return 2
+    print(f"selected {args.name!r} -> {args.out or args.calibration}")
+    for name, vec in cal["stains"].items():
+        print(f"  {name}: [{', '.join(f'{v:.4f}' for v in vec)}]")
+    print("first estimate kept under 'estimated_stains'; choice recorded in params.selection")
     return 0
 
 
@@ -183,7 +204,27 @@ def get_parser():
                           "bright, near-neutral, non-saturated glass pixels")
     cal.add_argument("--channel-order", default=None,
                      help="stored channel order for unlabelled stores (RGB or BGR)")
+    cal.add_argument("--candidates", action="store_true",
+                     help="also write candidates/: alternative stain matrices (calibrated, "
+                          "protocol reference, mixtures, measured extremes) with separation "
+                          "numbers, comparison sheets and vector plots; pick one with "
+                          "'histo select-stains'")
     cal.set_defaults(func=calibrate_command)
+
+    sel = subparsers.add_parser(
+        "select-stains", help="Use a candidate stain matrix in calibration.json (keeps provenance)",
+        description="Write candidates/stain_map_NAME.json as 'stains' of CALIBRATION "
+                    "(and stain_map.json next to it). The first estimate is kept under "
+                    "'estimated_stains' and the choice is recorded in params.selection.")
+    sel.add_argument("calibration", help="calibration.json written by 'histo calibrate'")
+    sel.add_argument("name", help="candidate name (see candidates/candidates.json)")
+    sel.add_argument("--note", default=None, help="free text stored with the selection")
+    sel.add_argument("--candidates-dir", default=None,
+                     help="folder of the candidate stain maps (default: candidates/ next to "
+                          "CALIBRATION)")
+    sel.add_argument("--out", default=None,
+                     help="write the updated calibration here instead of in place")
+    sel.set_defaults(func=select_stains_command)
     return parser
 
 
