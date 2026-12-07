@@ -11,6 +11,9 @@
 * :func:`stain_density_map` -- coarse per-pixel amount of stain 1 (the map
   stain-guided sampling scores boxes on); :func:`stain_density_image` draws it
   as a heat map with the slide's region boxes.
+* :func:`compare_candidates`, :func:`candidate_vector_plots` and
+  :func:`separation_boxplot` -- candidate stain matrices side by side (see
+  :func:`pyHisto.stain.candidates`).
 * :func:`report` -- writes ``calibration.json``, ``stain_map.json``, the PNGs
   and one self-contained ``report.html`` (relative links) into ``out_dir``.
 
@@ -32,7 +35,8 @@ from .regions import (RegionSet, _as_slide_dict, _background_level, _tissue, bac
 
 __all__ = ["region_overlay", "channel_separation", "deconvolve", "white_correct", "add_scale_bar",
            "region_sheets", "vector_plots", "calibration_pixels", "stain_density_map",
-           "stain_density_image", "report"]
+           "stain_density_image", "compare_candidates", "candidate_vector_plots",
+           "separation_boxplot", "report"]
 
 THUMB_MAX_PX = 1024
 _MAX_PANEL_PX = 1024          # long-side cap of one separation panel
@@ -688,6 +692,249 @@ def stain_density_image(slide, reference: StainMatrix, background, regions=(), *
     return np.asarray(pil, dtype=np.uint8)
 
 
+
+# --------------------------------------------------------------------------- #
+# Candidate stain matrices side by side
+# --------------------------------------------------------------------------- #
+def _caption(width, height, text, fill=(235, 235, 235), size=18):
+    from PIL import Image, ImageDraw
+
+    img = Image.new("RGB", (int(width), int(height)), fill)
+    ImageDraw.Draw(img).text((6, max(0, (height - size) // 2 - 1)), text, fill=(0, 0, 0),
+                             font=_font(size))
+    return np.asarray(img, dtype=np.uint8)
+
+
+def _per_item(value, n, what, vector=False):
+    """``value`` for each of n items: one shared value (a number, or a (3,)
+    vector when ``vector``) or a sequence of n."""
+    if value is None:
+        return [None] * n
+    if np.ndim(value) == (1 if vector else 0):
+        return [value] * n
+    vals = list(value)
+    if len(vals) != n:
+        raise ValueError(f"{what}: expected one value or {n}, got {len(vals)}")
+    return vals
+
+
+def _cand_title(name, sm):
+    return f"{name} ({angle_deg(sm.vectors[0], sm.vectors[1]):.1f}°)"
+
+
+def compare_candidates(rgb_crops, candidates, background, *, labels=None, um_per_px=None,
+                       panel_px: int = 256) -> np.ndarray:
+    """Candidate stain matrices side by side on the same crops (one sheet).
+
+    For each crop: a header bar (the crop's label and the column names), then
+    one row per candidate under a caption ``name (angle between the two stain
+    vectors)``.  Columns: RGB (white-corrected, first row only) | stain 1 |
+    stain 2, each stain re-rendered alone in its own colour as in
+    :func:`channel_separation`.  Rows of the same crop differ only in the
+    stain matrix, so the same structure can be followed across candidates.
+
+    Args:
+        rgb_crops: one (H, W, 3) true-RGB crop or a list of them.
+        candidates: ``{name: StainMatrix}`` (e.g. :func:`pyHisto.stain.candidates`).
+        background: glass RGB (I0): one (3,) for all crops or one per crop.
+        labels: one text per crop (default ``crop 1``, ``crop 2``, ...).
+        um_per_px: pixel size of the crops (one number or one per crop); adds
+            a scale bar on the RGB panel.
+        panel_px: width of one panel.
+
+    Returns:
+        (h, w, 3) uint8 sheet, w = 3 panels + gaps.
+    """
+    from PIL import Image
+
+    crops = [rgb_crops] if isinstance(rgb_crops, np.ndarray) and rgb_crops.ndim == 3 else list(rgb_crops)
+    if not crops:
+        raise ValueError("no crop given")
+    cands = {str(k): _as_stain_matrix(v) for k, v in dict(candidates).items()}
+    if not cands:
+        raise ValueError("no candidate given")
+    n = len(crops)
+    bgs = _per_item(background, n, "background", vector=True)
+    upps = _per_item(um_per_px, n, "um_per_px")
+    if labels is None:
+        labels = [f"crop {k + 1}" for k in range(n)]
+    labels = list(labels)
+    if len(labels) != n:
+        raise ValueError(f"labels: expected {n}, got {len(labels)}")
+
+    g, c, p = _GAP, _CAPTION_PX, int(panel_px)
+    width = 3 * p + 4 * g
+    names = list(next(iter(cands.values())).names)
+    blocks = []
+    for crop, bg, upp, label in zip(crops, bgs, upps, labels):
+        crop = np.asarray(crop, dtype=np.uint8)
+        if crop.ndim != 3 or crop.shape[2] != 3:
+            raise ValueError(f"crop must be (H, W, 3), got {crop.shape}")
+        ph = max(1, int(round(p * crop.shape[0] / crop.shape[1])))
+        parts = [_caption(width, c, f"{label}:  RGB | {names[0]} | {names[1]}", fill=(210, 225, 240))]
+        for k, (name, sm) in enumerate(cands.items()):
+            sep = channel_separation(crop, sm, bg)
+            w = sep.shape[1] // 4
+            row = np.full((ph + c + g, width, 3), 255, np.uint8)
+            row[:c] = _caption(width, c, _cand_title(name, sm))
+            for j in range(3):
+                if j == 0 and k > 0:
+                    continue
+                panel = _resize(sep[:, j * w:(j + 1) * w], p, ph)
+                if j == 0 and upp:
+                    panel, _ = add_scale_bar(panel, float(upp) * crop.shape[1] / p)
+                x = g + j * (p + g)
+                row[c:c + ph, x:x + p] = panel
+            parts.append(row)
+        blocks.append(np.concatenate(parts, axis=0))
+    out = np.concatenate(blocks, axis=0)
+    return np.asarray(Image.fromarray(out), dtype=np.uint8)
+
+
+def candidate_vector_plots(pixels, candidates, background=None, *, max_points: int = 10000,
+                           seed: int = 0, size_in=(12, 4), dpi: int = 100) -> np.ndarray:
+    """:func:`vector_plots` of the same pixels, one row per candidate.
+
+    Each row is titled ``name (angle between the two stain vectors)``; all rows
+    draw the same pixel subsample (``seed``), so only the vectors change.
+    Vectors that run along the edges of the point cloud enclose it; vectors
+    inside the cloud split one population into two.
+
+    Returns:
+        (h, w, 3) uint8, w = the width of one :func:`vector_plots` image.
+    """
+    rows = []
+    for name, sm in dict(candidates).items():
+        sm = _as_stain_matrix(sm)
+        img = vector_plots(pixels, sm, background, max_points=max_points, seed=seed,
+                           size_in=size_in, dpi=dpi)
+        rows.append(_caption(img.shape[1], _CAPTION_PX, _cand_title(name, sm)))
+        rows.append(img)
+    if not rows:
+        raise ValueError("no candidate given")
+    return np.concatenate(rows, axis=0)
+
+
+def separation_boxplot(values: dict, *, ylabel: str = "", size_in=(4, 4), dpi: int = 150,
+                       seed: int = 0) -> np.ndarray:
+    """Box-and-whisker plot with the individual points: one box per candidate
+    (on x, in the given order), e.g. ``{name: [leakage per region, ...]}``.
+
+    Points are jittered horizontally (fixed ``seed``).  Returns (h, w, 3) uint8.
+    """
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+    from matplotlib.figure import Figure
+
+    names = list(values)
+    data = [np.asarray(values[k], dtype=float) for k in names]
+    data = [d[np.isfinite(d)] for d in data]
+    fig = Figure(figsize=tuple(size_in), dpi=dpi)
+    canvas = FigureCanvasAgg(fig)
+    ax = fig.subplots()
+    pos = np.arange(1, len(names) + 1)
+    ax.boxplot([d if d.size else [np.nan] for d in data], positions=pos, widths=0.6,
+               showfliers=False, medianprops={"color": "black"})
+    rng = np.random.default_rng(seed)
+    for x, d in zip(pos, data):
+        ax.scatter(x + rng.uniform(-0.15, 0.15, d.size), d, s=8, color="#3b75af", alpha=0.8,
+                   linewidths=0, zorder=3)
+    ax.set_xticks(pos)
+    ax.set_xticklabels(names, rotation=90, fontsize=6)
+    ax.set_ylabel(ylabel)
+    for sp in ("top", "right"):
+        ax.spines[sp].set_visible(False)
+    fig.tight_layout()
+    canvas.draw()
+    return np.asarray(canvas.buffer_rgba())[..., :3].copy()
+
+
+def _region_pixels(slide_map, calibration, max_per_region):
+    """[(enabled index, region, pixels (n, 3), background (3,))] of the used regions."""
+    regions = calibration.regions if isinstance(calibration.regions, RegionSet) \
+        else RegionSet(calibration.regions)
+    excluded = dict(calibration.excluded)
+    rng = np.random.default_rng(0)
+    out = []
+    for i, r in enumerate(regions.enabled()):
+        if i in excluded:
+            continue
+        px = np.asarray(slide_map[r.slide_id].read_region(r.level, r.x, r.y, r.w, r.h),
+                        dtype=np.uint8).reshape(-1, 3)
+        if max_per_region is not None and len(px) > max_per_region:
+            px = px[np.sort(rng.choice(len(px), size=int(max_per_region), replace=False))]
+        out.append((i, r, px, tuple(float(b) for b in _region_bg(calibration, r))))
+    return out
+
+
+_N_COMPARE_REGIONS = 4
+
+
+def _candidates_bundle(cal, slide_map, out, cands=True, *, n_regions=_N_COMPARE_REGIONS) -> dict:
+    """Write ``out`` = candidates/ (see :func:`report`); returns the summary
+    (candidates.json content + file names) for the HTML section."""
+    import json as _json
+
+    from .candidates import bootstrap, candidate_file_name, candidates, separation
+
+    out.mkdir(parents=True, exist_ok=True)
+    per = _region_pixels(slide_map, cal, _REPORT_VP_PX_PER_REGION)
+    if per:
+        px = np.concatenate([p for _, _, p, _ in per])
+        bg = np.concatenate([np.broadcast_to(np.asarray(b), p.shape) for _, _, p, b in per])
+    else:
+        px, bg = None, None
+    if cands is True:
+        cands = candidates(cal, pixels=px, background=bg)
+    cands = {str(k): _as_stain_matrix(v) for k, v in dict(cands).items()}
+
+    info = {"candidates": {}, "bootstrap": None, "compare_regions": [],
+            "rules": {
+                "separation": "pyHisto.stain.separation on the used regions' pixels, each "
+                              "region against its own slide's background",
+                "leakage_by_region": "separation(...)['leakage'] per used region",
+                "compare_regions": f"up to {n_regions} used regions with the largest 95th "
+                                   "percentile of ||OD|| (the darkest material)"}}
+    leak = {}
+    for name, sm in cands.items():
+        f = candidate_file_name(name)
+        (out / f).write_text(sm.to_json() + "\n")
+        sep = separation(sm, px, bg) if px is not None else separation(sm)
+        lr = [separation(sm, p, b)["leakage"] for _, _, p, b in per]
+        leak[name] = lr
+        info["candidates"][name] = {"stains": sm.to_dict(), "file": f, "separation": sep,
+                                    "leakage_by_region": [None if not np.isfinite(x) else float(x)
+                                                          for x in lr]}
+    try:
+        info["bootstrap"] = bootstrap(cal)
+    except ValueError:
+        info["bootstrap"] = None
+
+    files = {"compare": [], "vectors": None, "leakage": None}
+    if per:
+        def dark95(p, b):
+            od = np.maximum(-np.log10(np.maximum(p.astype(float), 1.0) / np.maximum(b, 1.0)), 0)
+            return float(np.percentile(np.linalg.norm(od, axis=1), 95))
+        order = sorted(per, key=lambda t: -dark95(t[2], np.asarray(t[3])))[:n_regions]
+        for i, r, _, b in sorted(order, key=lambda t: t[0]):
+            s = slide_map[r.slide_id]
+            rgb = s.read_region(r.level, r.x, r.y, r.w, r.h)
+            upp = s.mpp * s.downsample(r.level) if getattr(s, "mpp", None) else None
+            name = f"compare_{i:03d}_{_safe(r.slide_id)}.png"
+            _save_png(compare_candidates(rgb, cands, b, labels=[f"#{i} {r.slide_id}"],
+                                         um_per_px=upp), out / name)
+            files["compare"].append(name)
+            info["compare_regions"].append(i)
+        try:
+            _save_png(candidate_vector_plots(px, cands, bg), out / "candidate_vectors.png")
+            files["vectors"] = "candidate_vectors.png"
+        except ValueError:
+            pass
+        _save_png(separation_boxplot(leak, ylabel="leakage (stain-2 share, darkest pixels)"),
+                  out / "leakage_by_region.png")
+        files["leakage"] = "leakage_by_region.png"
+    (out / "candidates.json").write_text(_json.dumps(info, indent=2) + "\n")
+    return {**info, "files": files, "dir": out.name}
+
 # --------------------------------------------------------------------------- #
 # Report
 # --------------------------------------------------------------------------- #
@@ -705,7 +952,7 @@ def _fmt_vec(v):
     return "[" + ", ".join(f"{x:.4f}" for x in v) + "]"
 
 
-def report(calibration, slides, out_dir) -> Path:
+def report(calibration, slides, out_dir, *, candidates=None) -> Path:
     """Write the QC bundle for ``calibration`` into ``out_dir``; returns the
     path of ``report.html``.
 
@@ -717,6 +964,17 @@ def report(calibration, slides, out_dir) -> Path:
     region (NNN = index in ``regions.enabled()``), ``stain_vectors.png``
     (:func:`vector_plots` of the used regions' pixels, each region's pixels
     taken against its own slide's background) and ``report.html``.
+
+    ``candidates``: ``True`` (from :func:`pyHisto.stain.candidates` on the used
+    regions' pixels) or a ``{name: StainMatrix}`` dict also writes
+    ``candidates/``: ``stain_map_<name>.json`` per candidate,
+    ``candidates.json`` (stain vectors, :func:`pyHisto.stain.separation`
+    numbers on all used pixels and leakage per region,
+    :func:`pyHisto.stain.bootstrap` of the calibration),
+    ``compare_<NNN>_<slide>.png`` (:func:`compare_candidates` on up to four
+    used regions with the darkest material), ``candidate_vectors.png``
+    (:func:`candidate_vector_plots`) and ``leakage_by_region.png``
+    (:func:`separation_boxplot`); report.html gains a "Candidates" section.
     """
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
@@ -794,8 +1052,12 @@ def report(calibration, slides, out_dir) -> Path:
             files.append(name)
         sheet_files[sid] = files
 
+    cand_info = None
+    if candidates is not None and candidates is not False:
+        cand_info = _candidates_bundle(cal, slide_map, out / "candidates", candidates)
+
     (out / "report.html").write_text(_html_page(cal, enabled, overlay_files, sep_files, sheet_files,
-                                                     vp_file, density_files))
+                                                     vp_file, density_files, cand_info))
     return out / "report.html"
 
 
@@ -814,8 +1076,55 @@ figure{margin:8px 0 18px}figcaption{font-size:90%;color:#555}
 """
 
 
+def _candidates_html(info) -> str:
+    e = _html.escape
+    d = info["dir"]
+    keys = ("angle_deg", "condition_number", "leakage", "residual_fraction", "negative_fraction")
+    t = ["<table><tr><th class=l>candidate</th><th>angle (deg)</th><th>condition number</th>"
+         "<th>leakage</th><th>residual fraction</th><th>negative fraction</th>"
+         "<th class=l>stain map</th></tr>"]
+    for name, c in info["candidates"].items():
+        sep = c["separation"]
+        cells = "".join(f"<td>{sep[k]:.3f}</td>" if k in sep and sep[k] is not None
+                        and np.isfinite(sep[k]) else "<td>-</td>" for k in keys)
+        f = f"{d}/{c['file']}"
+        t.append(f"<tr><td class=l>{e(name)}</td>{cells}<td class=l><a href='{e(f)}'>{e(c['file'])}"
+                 "</a></td></tr>")
+    t.append("</table>")
+    boot = info.get("bootstrap") or {}
+    b = ""
+    if boot:
+        b = ("<p>Bootstrap of the per-region estimates (angle of the resampled robust median to "
+             "the calibrated vector, deg): " + "; ".join(
+                 f"{e(n)} median {v['median']:.2f}, p95 {v['p95']:.2f}, max {v['max']:.2f} "
+                 f"({v['n_boot']} resamples of {v['n_regions']} regions)" for n, v in boot.items())
+             + ". It measures region-to-region stability, not a bias shared by all regions.</p>")
+    figs = []
+    files = info["files"]
+    for f in files.get("compare", []):
+        figs.append(f"<figure><a href='{e(d)}/{e(f)}'><img src='{e(d)}/{e(f)}' alt='{e(f)}'></a>"
+                    f"<figcaption>{e(f)}: RGB | stain 1 | stain 2 per candidate</figcaption></figure>")
+    if files.get("vectors"):
+        f = files["vectors"]
+        figs.append(f"<figure><a href='{e(d)}/{e(f)}'><img src='{e(d)}/{e(f)}' alt='candidate "
+                    "vectors'></a><figcaption>Stain-vector plots, one row per candidate (same "
+                    "pixels)</figcaption></figure>")
+    if files.get("leakage"):
+        f = files["leakage"]
+        figs.append(f"<figure><a href='{e(d)}/{e(f)}'><img src='{e(d)}/{e(f)}' alt='leakage' "
+                    "style='max-width:480px'></a><figcaption>Leakage per used region, per "
+                    "candidate</figcaption></figure>")
+    return (f"<h2>Candidates</h2><p>Alternative stain matrices and their separation numbers on "
+            f"the used regions' pixels (<a href='{e(d)}/candidates.json'>{e(d)}/candidates.json"
+            "</a>). leakage = median stain-2 share among the 5% darkest pixels; residual fraction "
+            "= mean |residual| / mean total concentration; negative fraction = share of pixels "
+            "with a negative stain-1 or stain-2 concentration.</p>" + "".join(t) + b + "".join(figs)
+            + "<p>Record a choice with <code>histo select-stains calibration.json NAME "
+            "--note TEXT</code>.</p>")
+
+
 def _html_page(cal, enabled, overlay_files, sep_files, sheet_files=None, vp_file=None,
-               density_files=None) -> str:
+               density_files=None, cand_info=None) -> str:
     e = _html.escape
     names = list(cal.stains.names)
     excluded = dict(cal.excluded)
@@ -940,6 +1249,7 @@ median / mean / sd / p95 / max, {n_used} regions used.</p>
 <h2>Stain vectors (RGB optical density)</h2>
 {vec_table}
 {vp_html}
+{_candidates_html(cand_info) if cand_info else ""}
 <p>Regions not used: {ex_list}</p>
 <h2>Regions</h2>
 {"".join(rg)}
