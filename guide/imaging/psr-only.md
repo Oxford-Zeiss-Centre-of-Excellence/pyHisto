@@ -95,11 +95,10 @@ it, and they are about 61° apart.
 
 1. Run the calibration with `--protocol psr --candidates`
    ([how](../howto/compare-candidates.md)).
-2. In `candidates/candidate_vectors.png`, look for a flat top in green OD
+2. In the stain-vector plots of each candidate, look for a flat top in green OD
    (saturation) and for vectors inside versus enclosing the cloud.
-3. Compare the separation numbers in `candidates/candidates.json` and the
-   report: angle, condition number, and the leakage of the darkest pixels.
-4. Look at the `compare_*.png` sheets: dark fibres should stay in the PSR
+3. Compare the separation numbers in the report: angle, condition number, and the leakage of the darkest pixels.
+4. Look at the comparison sheets: dark fibres should stay in the PSR
    column.
-5. Record your choice, e.g. `histo select-stains calibration.json ref-ref`; the first estimate and the
-   choice are both kept in `calibration.json`.
+5. Record your choice with `histo select-stains`; the first estimate and the
+   choice are both kept in the calibration.

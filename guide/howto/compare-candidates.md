@@ -115,9 +115,7 @@ vectors as basis:
 
 Your own matrices can be added with `extra={"name": StainMatrix(...)}`.
 Every candidate's residual is the normalised cross product of its two stains;
-combinations whose two vectors are less than 1° apart are left out. The
-stain-map file of a candidate is `candidates/stain_map_<name>.json`, e.g.
-`stain_map_est-ref.json`.
+combinations whose two vectors are less than 1° apart are left out.
 
 ## 2. Read the separation numbers
 
@@ -168,8 +166,7 @@ cannot show a bias that every region shares.
 
 <figure markdown="span">
   ![Stain-vector plots of the same pixels with the est-est and the ref-ref vectors](../assets/img/figures/candidates_vector_plots.jpg){ loading=lazy }
-  <figcaption>The same synthetic pixels with two candidates
-  (<code>candidate_vectors.png</code>). Top: <code>est-est</code>, both vectors
+  <figcaption>The same synthetic pixels with two candidates. Top: <code>est-est</code>, both vectors
   inside the fan. Bottom: <code>ref-ref</code>, both vectors outside it.</figcaption>
 </figure>
 
@@ -203,7 +200,7 @@ In each plane, check where the vectors run relative to the cloud:
 
 </div>
 </div>
-<p class="ph-caption" markdown>`qc.compare_candidates()` on a real slide (<code>compare_&lt;NNN&gt;.png</code> in the report, <code>NNN</code> = region index): left, where the crops are; right, one tab per crop, one row per candidate (RGB | stain 1 | stain 2 | stain vectors). Images: Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.</p>
+<p class="ph-caption" markdown>`qc.compare_candidates()` on a real slide: left, where the crops are; right, one tab per crop, one row per candidate (RGB | stain 1 | stain 2 | stain vectors). Images: Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.</p>
 
 `qc.compare_candidates(crops, candidates, background)` draws one row per
 candidate on the same crops. The report uses up to four used regions with the
@@ -248,9 +245,8 @@ or in Python
 `histo.stain.select_stains("qc/calibration/calibration.json", "ref-ref", note="...")`.
 This
 
-- writes `candidates/stain_map_ref-ref.json` into `stains` of
-  `calibration.json` (and into `stain_map.json` next to it), so downstream
-  steps use it unchanged;
+- writes the chosen candidate into `stains` of the calibration (and its stain
+  map), so downstream steps use it unchanged;
 - keeps the first estimate under `estimated_stains` (selecting again never
   overwrites it);
 - records `params.selection`:
@@ -259,12 +255,9 @@ This
 "selection": {
   "name": "ref-ref",
   "from": "candidates",
-  "note": "vectors enclose the OD cloud; darkest pixels stay in stain 1",
-  "file": "candidates/stain_map_ref-ref.json"
+  "note": "vectors enclose the OD cloud; darkest pixels stay in stain 1"
 }
 ```
 
 Everything else (per-region estimates, variance, regions) stays as it was, so
-the calibration and the choice can both be traced later. See
-[File formats](../reference/file-formats.md#candidates) for the files in
-`candidates/`.
+the calibration and the choice can both be traced later.

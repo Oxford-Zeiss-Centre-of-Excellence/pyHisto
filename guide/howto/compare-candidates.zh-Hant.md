@@ -99,8 +99,7 @@ pyHisto 重現的 QuPath 估計器，會在光密度（OD）空間中觀察像�
   染劑 2 的 2 % 像素，以其方向的中位數為結果。
 
 你也可以用 `extra={"name": StainMatrix(...)}` 加入自己的矩陣。每個候選的 Residual
-都是其兩種染劑的正規化外積；兩個向量相距不到 1° 的組合不會列出。候選的染色對照檔為
-`candidates/stain_map_<name>.json`，例如 `stain_map_est-ref.json`。
+都是其兩種染劑的正規化外積；兩個向量相距不到 1° 的組合不會列出。
 
 ## 2. 解讀分離數值
 
@@ -146,7 +145,7 @@ pyHisto 重現的 QuPath 估計器，會在光密度（OD）空間中觀察像�
 
 <figure markdown="span">
   ![同一批像素搭配 est-est 與 ref-ref 向量的染色向量圖](../assets/img/figures/candidates_vector_plots.jpg){ loading=lazy }
-  <figcaption>同一批合成像素搭配兩個候選（<code>candidate_vectors.png</code>）。
+  <figcaption>同一批合成像素搭配兩個候選。
   上：<code>est-est</code>，兩個向量都在扇形內。下：<code>ref-ref</code>，兩個向量都在扇形外。</figcaption>
 </figure>
 
@@ -177,7 +176,7 @@ pyHisto 重現的 QuPath 估計器，會在光密度（OD）空間中觀察像�
 
 </div>
 </div>
-<p class="ph-caption" markdown>在真實切片上的 `qc.compare_candidates()`（報告中的 <code>compare_&lt;NNN&gt;.png</code>，<code>NNN</code> = 區域索引）：左為裁切位置；右為每個裁切影像一個分頁，每個候選一列（RGB | 染劑 1 | 染劑 2 | 染色向量）。 影像：Nan Yang，Nanchahal 研究組，牛津大學 Kennedy 風濕病研究所。（Images: Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.）</p>
+<p class="ph-caption" markdown>在真實切片上的 `qc.compare_candidates()`：左為裁切位置；右為每個裁切影像一個分頁，每個候選一列（RGB | 染劑 1 | 染劑 2 | 染色向量）。 影像：Nan Yang，Nanchahal 研究組，牛津大學 Kennedy 風濕病研究所。（Images: Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.）</p>
 
 `qc.compare_candidates(crops, candidates, background)` 在同樣的裁切影像上，為每個
 候選畫一列。報告會取最多四個含有最深物質的已使用區域，因為差異在那裡最明顯。沿著
@@ -218,8 +217,7 @@ pixi run histo select-stains qc/calibration/calibration.json ref-ref \
 `histo.stain.select_stains("qc/calibration/calibration.json", "ref-ref", note="...")`。
 這會：
 
-- 把 `candidates/stain_map_ref-ref.json` 寫入 `calibration.json` 的 `stains`
-  （以及旁邊的 `stain_map.json`），下游步驟不需修改即可使用；
+- 把選定的候選寫入校準結果的 `stains`（以及其染色對照），下游步驟不需修改即可使用；
 - 把第一次的估計值保留在 `estimated_stains`（再次選擇也不會覆寫它）；
 - 記錄 `params.selection`：
 
@@ -227,10 +225,8 @@ pixi run histo select-stains qc/calibration/calibration.json ref-ref \
 "selection": {
   "name": "ref-ref",
   "from": "candidates",
-  "note": "vectors enclose the OD cloud; darkest pixels stay in stain 1",
-  "file": "candidates/stain_map_ref-ref.json"
+  "note": "vectors enclose the OD cloud; darkest pixels stay in stain 1"
 }
 ```
 
 其他內容（各區域估計值、變異、區域）都維持原樣，因此日後校準與選擇都能追溯。
-`candidates/` 中的檔案請見[檔案格式](../reference/file-formats.md#candidates)。

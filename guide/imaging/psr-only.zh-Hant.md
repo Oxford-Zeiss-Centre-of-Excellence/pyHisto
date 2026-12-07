@@ -80,10 +80,9 @@ $$
 ## 如何檢查你的切片
 
 1. 以 `--protocol psr --candidates` 執行校準（[做法](../howto/compare-candidates.md)）。
-2. 在 `candidates/candidate_vectors.png` 中，找綠色 OD 的平頂（飽和），並看向量是在
+2. 在每個候選的染色向量圖中，找綠色 OD 的平頂（飽和），並看向量是在
    點雲內部還是包住點雲。
-3. 比較 `candidates/candidates.json` 與報告中的分離數值：角度、條件數，以及最深像素的
+3. 比較報告中的分離數值：角度、條件數，以及最深像素的
    leakage。
-4. 查看 `compare_*.png` 比較表：深色纖維應留在 PSR 欄。
-5. 記錄你的選擇，例如 `histo select-stains calibration.json ref-ref`；第一次的估計值與選擇都會保存在
-   `calibration.json`。
+4. 查看比較表：深色纖維應留在 PSR 欄。
+5. 以 `histo select-stains` 記錄你的選擇；第一次的估計值與選擇都會保存在校準結果中。
