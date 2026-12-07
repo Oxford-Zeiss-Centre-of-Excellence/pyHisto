@@ -150,3 +150,68 @@ All tests in `.kaizen/test-strategy.md` pass. No manual exceptions.
    report), then the 24 mouse CZIs (note: mouse slide s1 is mostly Fast Green).
 6. GitHub Actions CI; 7. review web app for the Review step; 8. PyPI release;
 9. Rust/PyO3 backend after one full successful run.
+
+---
+
+# Spec: stain-vector candidates, separation numbers and selection (`histo.stain.candidates`)
+
+**Date:** 2026-12-07
+**Status:** Agreed (coordinator brief, 2026-12-07)
+
+## Intent
+`calibrate()` measures how consistent the per-region estimates are, but a stable estimate
+can still be biased. On an overstained Picrosirius-Red-only set (protocol `psr`) every pixel
+lies in ONE narrow red fan in OD space (no separate yellow cloud); QuPath's estimator fits
+both vectors inside the fan (~18 deg apart, region spread ~1.5 deg) and the darkest collagen
+is partly attributed to the picric channel. Region bootstrapping cannot see this (the bias
+is consistent). A human picked the protocol reference by visual QC: vectors that ENCLOSE the
+cloud separated better than vectors fitted inside it. So: generate candidate matrices,
+report objective separation NUMBERS for each, show them side by side, let a person select
+one, and record the selection without losing the estimate.
+
+## In Scope
+1. `histo.stain.slerp(u, v, t)` -- spherical interpolation of unit vectors.
+2. `histo.stain.candidates(calibration_or_stains, *, protocol=None, reference=None,
+   pixels=None, background=None, steps=(0.5,), extra=None) -> dict[str, StainMatrix]`
+   (ordered): `calibrated`, `reference`, `calibrated_s1+reference_s2`,
+   `reference_s1+calibrated_s2`, per step t (percent p): `calibrated_s1+s2_toward_reference_p`,
+   `s1_toward_reference_p+calibrated_s2`; with `pixels`: measured extreme directions
+   `extreme_s1` (median unit OD of the darkest stain-1-dominant pixels) and `extreme_s2`
+   (median unit OD of the pixels furthest from stain 1 towards stain 2 in the stain plane),
+   combined as `extreme_s1+reference_s2`, `extreme_s1+calibrated_s2`,
+   `calibrated_s1+extreme_s2`, `reference_s1+extreme_s2`, `extreme_s1+extreme_s2`; then
+   `extra`. Names of the stains follow the reference/protocol; residual = cross product.
+   Combinations with (near-)parallel vectors are skipped. Generic for any 2-stain protocol.
+3. `histo.stain.separation(stains, pixels=None, background=None) -> dict` of numbers only:
+   `angle_deg`, `condition_number`; with pixels: `leakage` (median stain-2 share among the
+   darkest pixels), `residual_fraction`, `negative_fraction`, `n_pixels`, `n_dark`.
+   No verdicts, no thresholds that label anything.
+4. `histo.stain.bootstrap(calibration, *, n=200, seed=0)` -- resamples the used per-region
+   estimates with replacement and re-runs the robust spherical median; per stain angular
+   spread (median, p95, max deg) from the full-data vector. No slide re-reading.
+5. QC: `qc.compare_candidates(rgb_crops, candidates, background, *, labels, um_per_px)`
+   (rows = candidates; RGB (first row) | stain 1 | stain 2), `qc.candidate_vector_plots(
+   pixels, candidates, background)` (one `vector_plots` row per candidate titled
+   "name (angle deg)"), `qc.separation_boxplot` (candidate on x, per-region values,
+   box-and-whisker + points, 4x4 in).
+6. `qc.report(..., candidates=...)` and `histo calibrate --candidates`: writes
+   `candidates/` (stain_map_<name>.json, candidates.json with separation numbers +
+   bootstrap, compare sheets on a few regions, candidate vector plots, leakage box plot)
+   and a "Candidates" section in report.html.
+7. `histo select-stains CAL_JSON NAME [--note]` / `histo.stain.select_stains`: writes
+   the chosen matrix into calibration.json `stains` (and stain_map.json next to it),
+   keeps the first estimate under `estimated_stains`, records
+   `params.selection = {"name", "from": "candidates", "note", "file"}`.
+8. Docs (en + zh-Hant): how-to "When stain estimation is not enough: compare candidates";
+   PSR-only deconvolution hint linked from the staining-protocols page and the how-to;
+   API reference. Figures from synthetic / open CoCoMASLD data only.
+
+## Out of Scope
+- Automatic selection of a candidate (a person decides; numbers inform).
+- Bootstrapping by re-reading slides.
+- Pipeline-specific tissue/collagen masks in the compare sheets.
+
+## Acceptance Criterion
+Tests in tests/test_stain_candidates.py (incl. a synthetic overstained single-fan case:
+the fitted candidate shows higher leakage than the reference, and `candidates` contains
+the reference) pass with the full suite; `pixi run -e docs docs-build` (strict) passes.
