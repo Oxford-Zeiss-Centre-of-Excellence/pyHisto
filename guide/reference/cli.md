@@ -51,7 +51,7 @@ The calibration parameters, including the CLI arguments under
 
 Use one of the candidates written by `histo calibrate --candidates` as the
 stain matrix of a calibration, keeping the original estimate
-([how](../howto/compare-candidates.md#5-select-one-and-keep-provenance)).
+([how](../howto/compare-candidates.md)).
 
 ```text
 usage: histo select-stains [-h] [--note NOTE] [--candidates-dir CANDIDATES_DIR]

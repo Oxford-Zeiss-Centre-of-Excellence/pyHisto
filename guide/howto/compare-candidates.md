@@ -233,31 +233,3 @@ keep about half of the darkest pixels in stain 2; moving stain 2 to `ref`
 lowers that to below 0.2 in every crop. On these slides `ref-ref` was selected after
 looking at the comparison sheets (see [Deconvolving PSR without a
 counterstain](../imaging/psr-only.md) for the vector plots and crops).
-
-## 5. Select one and keep provenance
-
-```bash
-pixi run histo select-stains qc/calibration/calibration.json ref-ref \
-    --note "vectors enclose the OD cloud; darkest pixels stay in stain 1"
-```
-
-or in Python
-`histo.stain.select_stains("qc/calibration/calibration.json", "ref-ref", note="...")`.
-This
-
-- writes the chosen candidate into `stains` of the calibration (and its stain
-  map), so downstream steps use it unchanged;
-- keeps the first estimate under `estimated_stains` (selecting again never
-  overwrites it);
-- records `params.selection`:
-
-```json
-"selection": {
-  "name": "ref-ref",
-  "from": "candidates",
-  "note": "vectors enclose the OD cloud; darkest pixels stay in stain 1"
-}
-```
-
-Everything else (per-region estimates, variance, regions) stays as it was, so
-the calibration and the choice can both be traced later.

@@ -205,28 +205,3 @@ pyHisto 重現的 QuPath 估計器，會在光密度（OD）空間中觀察像�
 染劑 2；把染劑 2 換成 `ref` 後，每個裁切影像都降到 0.2 以下。在這批切片上，`ref-ref` 是
 在檢視比較圖之後選定的（向量圖與
 裁切影像見[沒有對比染色的 PSR 去卷積](../imaging/psr-only.md)）。
-
-## 5. 選定一組並保留來源紀錄
-
-```bash
-pixi run histo select-stains qc/calibration/calibration.json ref-ref \
-    --note "vectors enclose the OD cloud; darkest pixels stay in stain 1"
-```
-
-或在 Python 中使用
-`histo.stain.select_stains("qc/calibration/calibration.json", "ref-ref", note="...")`。
-這會：
-
-- 把選定的候選寫入校準結果的 `stains`（以及其染色對照），下游步驟不需修改即可使用；
-- 把第一次的估計值保留在 `estimated_stains`（再次選擇也不會覆寫它）；
-- 記錄 `params.selection`：
-
-```json
-"selection": {
-  "name": "ref-ref",
-  "from": "candidates",
-  "note": "vectors enclose the OD cloud; darkest pixels stay in stain 1"
-}
-```
-
-其他內容（各區域估計值、變異、區域）都維持原樣，因此日後校準與選擇都能追溯。
