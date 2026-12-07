@@ -722,16 +722,48 @@ def _cand_title(name, sm):
     return f"{name} ({angle_deg(sm.vectors[0], sm.vectors[1]):.1f}°)"
 
 
+def _short_name(name):
+    """Panel label: the stain name, or "BG" for a background stain ("Background (picric acid)")."""
+    return "BG" if str(name).lower().startswith("background") else str(name)
+
+
+def _corner_label(panel, text, size=None):
+    """``text`` on a white box in the top-left corner of ``panel``."""
+    from PIL import Image, ImageDraw
+
+    size = size or max(10, min(22, panel.shape[0] // 10))
+    img = Image.fromarray(np.asarray(panel, dtype=np.uint8))
+    d = ImageDraw.Draw(img)
+    f = _font(size)
+    tw = d.textlength(text, font=f)
+    d.rectangle([0, 0, int(tw) + 8, size + 6], fill=(255, 255, 255))
+    d.text((4, 2), text, fill=(0, 0, 0), font=f)
+    return np.asarray(img, dtype=np.uint8)
+
+
+def _vec_text(sm):
+    return "   ".join(f"{n} ({v[0]:.3f}, {v[1]:.3f}, {v[2]:.3f})"
+                      for n, v in zip(sm.names[:2], sm.vectors[:2]))
+
+
 def compare_candidates(rgb_crops, candidates, background, *, labels=None, um_per_px=None,
-                       panel_px: int = 256) -> np.ndarray:
+                       panel_px: int = 256, show_vectors: bool = True,
+                       max_points: int = 4000) -> np.ndarray:
     """Candidate stain matrices side by side on the same crops (one sheet).
 
     For each crop: a header bar (the crop's label and the column names), then
     one row per candidate under a caption ``name (angle between the two stain
-    vectors)``.  Columns: RGB (white-corrected, first row only) | stain 1 |
-    stain 2, each stain re-rendered alone in its own colour as in
+    vectors)``.  Columns: RGB (white-corrected) | stain 1 | stain 2, each
+    labelled in its top-left corner ("BG" for a background stain such as
+    picric acid), each stain re-rendered alone in its own colour as in
     :func:`channel_separation`.  Rows of the same crop differ only in the
     stain matrix, so the same structure can be followed across candidates.
+
+    With ``show_vectors`` (default), each candidate row also gets, to the
+    right, the :func:`vector_plots` of that crop's pixels with the candidate's
+    vectors (Red-Green, Red-Blue and Green-Blue OD planes; the same pixel
+    subsample and axes in every row), and the caption lists the two stain
+    vectors.
 
     Args:
         rgb_crops: one (H, W, 3) true-RGB crop or a list of them.
@@ -741,9 +773,11 @@ def compare_candidates(rgb_crops, candidates, background, *, labels=None, um_per
         um_per_px: pixel size of the crops (one number or one per crop); adds
             a scale bar on the RGB panel.
         panel_px: width of one panel.
+        show_vectors: add the vector plots and the vector values per row.
+        max_points: pixels drawn in each vector plot.
 
     Returns:
-        (h, w, 3) uint8 sheet, w = 3 panels + gaps.
+        (h, w, 3) uint8 sheet, w = 3 panels + gaps (+ 3 OD-plane plots).
     """
     from PIL import Image
 
@@ -763,7 +797,6 @@ def compare_candidates(rgb_crops, candidates, background, *, labels=None, um_per
         raise ValueError(f"labels: expected {n}, got {len(labels)}")
 
     g, c, p = _GAP, _CAPTION_PX, int(panel_px)
-    width = 3 * p + 4 * g
     names = list(next(iter(cands.values())).names)
     blocks = []
     for crop, bg, upp, label in zip(crops, bgs, upps, labels):
@@ -771,18 +804,27 @@ def compare_candidates(rgb_crops, candidates, background, *, labels=None, um_per
         if crop.ndim != 3 or crop.shape[2] != 3:
             raise ValueError(f"crop must be (H, W, 3), got {crop.shape}")
         ph = max(1, int(round(p * crop.shape[0] / crop.shape[1])))
-        parts = [_caption(width, c, f"{label}:  RGB | {names[0]} | {names[1]}", fill=(210, 225, 240))]
+        vw = 3 * ph if show_vectors else 0            # three square OD planes, row height
+        width = 3 * p + 4 * g + (vw + g if show_vectors else 0)
+        head = f"{label}:  RGB | {names[0]} | {names[1]}" + ("  |  stain vectors (OD planes R-G, R-B, G-B)" if show_vectors else "")
+        short = ["RGB", _short_name(names[0]), _short_name(names[1])]
+        parts = [_caption(width, c, head, fill=(210, 225, 240))]
         for k, (name, sm) in enumerate(cands.items()):
             sep = channel_separation(crop, sm, bg)
             w = sep.shape[1] // 4
             row = np.full((ph + c + g, width, 3), 255, np.uint8)
-            row[:c] = _caption(width, c, _cand_title(name, sm))
+            title = _cand_title(name, sm) + (f"   {_vec_text(sm)}" if show_vectors else "")
+            row[:c] = _caption(width, c, title)
+            if show_vectors:
+                vp = vector_plots(crop, sm, bg, max_points=max_points, seed=0,
+                                  size_in=(9, 3), dpi=100)
+                x0 = 3 * p + 4 * g
+                row[c:c + ph, x0:x0 + vw] = _resize(vp, vw, ph)
             for j in range(3):
-                if j == 0 and k > 0:
-                    continue
                 panel = _resize(sep[:, j * w:(j + 1) * w], p, ph)
                 if j == 0 and upp:
                     panel, _ = add_scale_bar(panel, float(upp) * crop.shape[1] / p)
+                panel = _corner_label(panel, short[j])
                 x = g + j * (p + g)
                 row[c:c + ph, x:x + p] = panel
             parts.append(row)
