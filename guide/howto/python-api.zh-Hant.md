@@ -93,7 +93,7 @@ cal.stains, cal.variance, cal.excluded, cal.deviations, cal.pooled
 
 </div>
 </div>
-<p class="ph-caption" markdown>左：`propose_regions()` 在切片上選出的區域。右：`cal.variance`——每個區域的向量與校準結果相差多少。Images: Dafni Gyftaki-Venieri and Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.</p>
+<p class="ph-caption" markdown>左：`propose_regions()` 在切片上選出的區域。右：`cal.variance`，每個區域的向量與校準結果相差多少。Images: Dafni Gyftaki-Venieri and Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.</p>
 
 
 ## QC 影像

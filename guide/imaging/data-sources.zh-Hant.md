@@ -79,7 +79,7 @@
 | 物種、組織 | 人類，肝臟（MASLD）；512 × 512 px 的 RGB 影像塊，附二值專家膠原蛋白遮罩（未註明像素尺寸） |
 | 封存檔 | `collagen_segmentation_tiles_cocomasld_v1.zip` |
 | 出現位置 | [染色向量與校準](../concepts/calibration.md)（專家遮罩圖；白平衡圖：同一影像塊在模擬白平衡下的樣子、12 個影像塊上對膠原蛋白百分比的影響、玻片顏色）、[染色方法](staining-protocols.md)（`psr` 範例），以及測試 |
-| 來源 | Image: Decoding Fibrosis / CoCoMASLD tiles — Wojciechowska M., Zenodo, [doi:10.5281/zenodo.20929332](https://doi.org/10.5281/zenodo.20929332), CC BY 4.0 (tiles unmodified; panels derived). |
+| 來源 | Image: Decoding Fibrosis / CoCoMASLD tiles, Wojciechowska M., Zenodo, [doi:10.5281/zenodo.20929332](https://doi.org/10.5281/zenodo.20929332), CC BY 4.0 (tiles unmodified; panels derived). |
 | 授權 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)：附上上述出處即可再利用。 |
 
 > Wojciechowska M. *Decoding Fibrosis: Histology Test Data, Collagen

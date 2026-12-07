@@ -95,7 +95,7 @@ result (`excluded`, `deviations`, `per_region`) refer to positions in
 
 </div>
 </div>
-<p class="ph-caption" markdown>Left: the regions from `propose_regions()` on the slide. Right: `cal.variance` — how far each region's vectors are from the calibrated ones. Images: Dafni Gyftaki-Venieri and Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.</p>
+<p class="ph-caption" markdown>Left: the regions from `propose_regions()` on the slide. Right: `cal.variance`, how far each region's vectors are from the calibrated ones. Images: Dafni Gyftaki-Venieri and Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.</p>
 
 
 ## QC images

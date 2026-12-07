@@ -15,8 +15,8 @@ how to record the one you choose.
 QuPath's estimator, which pyHisto reproduces, looks at the pixels in optical
 density (OD) space and picks the two directions at the edges of the point
 cloud (the 1st and 99th percentile of the angle in the cloud's main plane).
-That works when the slide has pixels of **each stain on its own** — e.g. pure
-collagen and pure counterstain — so that the cloud is a wide wedge with one
+That works when the slide has pixels of **each stain on its own** (e.g. pure
+collagen and pure counterstain), so that the cloud is a wide wedge with one
 edge per stain.
 
 When there are no such pixels, both edges are mixtures. A typical case is an

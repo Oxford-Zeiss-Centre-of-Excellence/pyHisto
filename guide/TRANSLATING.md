@@ -12,7 +12,7 @@ translation sits **next to** the English page with the language code before
 
 | Language | Code | Example file |
 |---|---|---|
-| English (default) | — | `start/install.md` |
+| English (default) | none | `start/install.md` |
 | 繁體中文 | `zh-Hant` | `start/install.zh-Hant.md` |
 
 Untranslated pages fall back to English automatically. The API reference

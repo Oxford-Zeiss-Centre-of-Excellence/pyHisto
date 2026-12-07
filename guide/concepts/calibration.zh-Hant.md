@@ -65,7 +65,7 @@ $$
 
 <figure markdown="span">
   ![以這些向量分離的一個取樣區域：RGB、PSR、FG 與 Residual 面板](../assets/img/figures/calibration_result_strip.jpg)
-  <figcaption markdown>結果：以校準後的向量對一個取樣區域做去卷積——RGB | PSR | FG | Residual
+  <figcaption markdown>結果：以校準後的向量對一個取樣區域做去卷積：RGB | PSR | FG | Residual
   （Residual 幾乎是空白，代表兩個向量足以解釋影像的顏色）。色塊採用 QuPath 的染劑顏色。
   Images: Dafni Gyftaki-Venieri and Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.</figcaption>
 </figure>
@@ -118,7 +118,7 @@ pyHisto 使用 QuPath 本身的演算法（「Estimate stain vectors」，QuPath
   由於影像塊中的玻片太少、無法量測它自己的白色，$I_0$ 採用資料集的玻片顏色
   （由 12 個影像塊量測）。對 (c) 套用簡單的 Otsu 閾值，與 (b) 的 Dice 為 0.75
   （12 個影像塊：平均 0.69，範圍 0.15–0.89）。
-  Decoding Fibrosis / CoCoMASLD tiles — Wojciechowska M., Zenodo, [doi:10.5281/zenodo.20929332](https://doi.org/10.5281/zenodo.20929332), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).</figcaption>
+  Decoding Fibrosis / CoCoMASLD tiles, Wojciechowska M., Zenodo, [doi:10.5281/zenodo.20929332](https://doi.org/10.5281/zenodo.20929332), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).</figcaption>
 </figure>
 
 ## 為什麼一個區域不夠
@@ -225,7 +225,7 @@ flowchart LR
   ![七個實際量測的空白玻片顏色色塊，每個旁邊有一條純白色條：四個肝臟 PSR 影像塊是偏粉紅的灰色（約 230, 220, 220）；三色染色腎臟掃描與小鼠肺臟教學切片是約 210 的中性灰；一張 H&E 掃描為 246, 243, 243](../assets/img/figures/wb_different_whites.jpg)
   <figcaption markdown>不同的白色：真實掃描中量測到的空白玻片顏色（各通道眾數，
   與 pyHisto 量測 $I_0$ 的方式相同），每個旁邊都有一條純 `(255, 255, 255)` 色條。
-  肝臟 PSR 影像塊：Decoding Fibrosis / CoCoMASLD tiles — Wojciechowska M., Zenodo,
+  肝臟 PSR 影像塊：Decoding Fibrosis / CoCoMASLD tiles, Wojciechowska M., Zenodo,
   [doi:10.5281/zenodo.20929332](https://doi.org/10.5281/zenodo.20929332),
   [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。腎臟三色染色：
   OpenSlide test data, Zeiss-5, Venklab, Pathology, UTHSCSA（CC0）。H&E：OpenSlide
@@ -265,7 +265,7 @@ $I_0$，可以讓白色不同的掃描彼此可比。
   PSR 通道：色調在玻片上變成了 PSR，或是抹去了真實的 PSR，膠原蛋白百分比隨之
   改變。第 4 列：以 $I_0$ = 量測玻片時，六張 PSR 圖都與中性的那張一致。全程使用
   相同的染色向量與相同的多層 Otsu 閾值（4 類、第 1 類，逐影像計算）；百分比
-  以組織面積計。影像：Decoding Fibrosis / CoCoMASLD tiles — Wojciechowska M.,
+  以組織面積計。影像：Decoding Fibrosis / CoCoMASLD tiles, Wojciechowska M.,
   Zenodo, [doi:10.5281/zenodo.20929332](https://doi.org/10.5281/zenodo.20929332),
   [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)（面板為衍生）。</figcaption>
 </figure>
@@ -279,7 +279,7 @@ $I_0$，可以讓白色不同的掃描彼此可比。
   使用量測玻片時，每種條件都在 1 個百分點以內。使用 255 時，逐影像的 Otsu
   閾值吸收了部分平移（warm、dim、strong），儘管 PSR 圖明顯錯誤；其他的
   （cool、green）則沒有被吸收。全程使用相同的染劑與流程。影像：Decoding
-  Fibrosis / CoCoMASLD tiles — Wojciechowska M., Zenodo,
+  Fibrosis / CoCoMASLD tiles, Wojciechowska M., Zenodo,
   [doi:10.5281/zenodo.20929332](https://doi.org/10.5281/zenodo.20929332),
   [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。</figcaption>
 </figure>

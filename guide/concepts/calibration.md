@@ -72,7 +72,7 @@ edge of its own cloud of pixels.
 
 <figure markdown="span">
   ![One sampled region separated with these vectors: RGB, PSR, FG and Residual panels](../assets/img/figures/calibration_result_strip.jpg)
-  <figcaption markdown>Result: one sampled region deconvolved with the calibrated vectors —
+  <figcaption markdown>Result: one sampled region deconvolved with the calibrated vectors:
   RGB | PSR | FG | Residual (a near-empty residual means the two vectors explain the colours).
   Swatches use QuPath's stain colours. Images: Dafni Gyftaki-Venieri and Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.</figcaption>
 </figure>
@@ -129,7 +129,7 @@ PSR channel must agree with what an expert annotated as collagen.
   to measure its own white, $I_0$ is the dataset's glass colour (measured over
   12 tiles). A plain Otsu threshold on (c) reaches Dice 0.75 against (b)
   (12 tiles: mean 0.69, range 0.15–0.89).
-  Decoding Fibrosis / CoCoMASLD tiles — Wojciechowska M., Zenodo, [doi:10.5281/zenodo.20929332](https://doi.org/10.5281/zenodo.20929332), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).</figcaption>
+  Decoding Fibrosis / CoCoMASLD tiles, Wojciechowska M., Zenodo, [doi:10.5281/zenodo.20929332](https://doi.org/10.5281/zenodo.20929332), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).</figcaption>
 </figure>
 
 ## Why one region is not enough
@@ -251,7 +251,7 @@ there are many **different whites**.
   <figcaption markdown>Different whites: the measured colour of empty glass
   (per-channel mode, as pyHisto measures $I_0$) in real scans, each next to a
   pure `(255, 255, 255)` strip. Liver PSR tiles: Decoding Fibrosis / CoCoMASLD
-  tiles — Wojciechowska M., Zenodo,
+  tiles, Wojciechowska M., Zenodo,
   [doi:10.5281/zenodo.20929332](https://doi.org/10.5281/zenodo.20929332),
   [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Kidney trichrome:
   OpenSlide test data, Zeiss-5, Venklab, Pathology, UTHSCSA (CC0). H&E: OpenSlide
@@ -292,11 +292,11 @@ scans with different whites comparable.
   (the tile normalised by its glass, then per-channel gains such as
   $\times(1.0,\,0.75,\,0.55)$ for "strongly off"). Row 2: the measured glass
   colour next to a pure white strip. Row 3: the PSR channel with
-  $I_0 = 255$ — the tint becomes PSR in the glass, or removes real PSR, and
+  $I_0 = 255$: the tint becomes PSR in the glass, or removes real PSR, and
   the collagen % moves. Row 4: with $I_0$ = measured glass, all six PSR maps
   match the neutral one. Same stain vectors and the same multi-Otsu
   threshold (4 classes, class 1, computed per image) throughout; collagen %
-  of tissue. Image: Decoding Fibrosis / CoCoMASLD tiles — Wojciechowska M.,
+  of tissue. Image: Decoding Fibrosis / CoCoMASLD tiles, Wojciechowska M.,
   Zenodo, [doi:10.5281/zenodo.20929332](https://doi.org/10.5281/zenodo.20929332),
   [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (panels derived).</figcaption>
 </figure>
@@ -311,7 +311,7 @@ scans with different whites comparable.
   glass every condition stays within 1 point. With 255 the per-image Otsu
   threshold absorbs some shifts (warm, dim, strong) even though the PSR maps
   are visibly wrong, but not others (cool, green). Same stains and
-  pipeline throughout. Images: Decoding Fibrosis / CoCoMASLD tiles —
+  pipeline throughout. Images: Decoding Fibrosis / CoCoMASLD tiles,
   Wojciechowska M., Zenodo,
   [doi:10.5281/zenodo.20929332](https://doi.org/10.5281/zenodo.20929332),
   [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).</figcaption>

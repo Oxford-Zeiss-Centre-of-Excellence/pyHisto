@@ -67,7 +67,7 @@ green OD near 0.85, and fitted vectors only 17.8° apart.
 as ideal yellow (0, 0, 1), a pure blue absorber. Because the picric-acid
 vector has no red or green component, the PSR amount is set by the red and
 green OD alone (mostly green), and only the blue absorbance **in excess** of
-what PSR explains goes to picric acid — the yellow tint of muscle and
+what PSR explains goes to picric acid: the yellow tint of muscle and
 cytoplasm. The two vectors **enclose** the cloud instead of cutting through
 it, and they are about 61° apart.
 

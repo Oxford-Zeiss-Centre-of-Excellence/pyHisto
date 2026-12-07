@@ -20,7 +20,7 @@ H-DAB 等都是內建的[染色方法](imaging/staining-protocols.md)。
   細胞核 = 苯胺藍含量做 4 類多層 Otsu 後最深的一類，再膨脹 2 px；膠原蛋白 = 苯胺藍
   含量高於第一個多層 Otsu 閾值、大於猩紅含量，且不是細胞核的像素（這塊裁切影像中
   佔組織的 20.0%；僅為示意，不是經過驗證的膠原蛋白量測）。
-  Image: OpenSlide test data, Zeiss-5 (Masson's trichrome, mouse kidney), Venklab, Pathology, UTHSCSA — CC0 1.0.</figcaption>
+  Image: OpenSlide test data, Zeiss-5 (Masson's trichrome, mouse kidney), Venklab, Pathology, UTHSCSA, CC0 1.0.</figcaption>
 </figure>
 
 ```python
@@ -62,7 +62,7 @@ Centre of Excellence 的另一個工具）轉換成 OME-Zarr：
   OME-Zarr 金字塔（四層；黃色為每層 1024 px 的分塊網格）、12 個校準區域（各區域間
   向量的離散程度：苯胺藍中位數 2.7°、Biebrich 猩紅 3.1°）、QC 表的局部、一塊裁切
   影像的染色分離，以及它的膠原蛋白遮罩（苯胺藍，排除細胞核，同上）。
-  Image: OpenSlide test data, Zeiss-5 (Masson's trichrome, mouse kidney), Venklab, Pathology, UTHSCSA — CC0 1.0.</figcaption>
+  Image: OpenSlide test data, Zeiss-5 (Masson's trichrome, mouse kidney), Venklab, Pathology, UTHSCSA, CC0 1.0.</figcaption>
 </figure>
 
 每個步驟寫出的檔案（`calibration.json`、`stain_map.json`、`report.html`、QC 表）

@@ -85,7 +85,7 @@ and seed give byte-identical files.
 | `min_eigen_ratio` | Single-stain threshold on $\lambda_2/\lambda_1$ (default 0.02). |
 | `estimator` | Extra estimator parameters passed (e.g. `min_stain`). |
 | `aggregation` | `"per-region spherical median (Weiszfeld on S2)"`. |
-| `selection` | Only after `histo select-stains`: `{"name", "from": "candidates", "note", "file"}` — which candidate `stains` holds, the note given, and its stain-map file (relative to the calibration's folder). |
+| `selection` | Only after `histo select-stains`: `{"name", "from": "candidates", "note", "file"}`. It records which candidate `stains` holds, the note given, and its stain-map file (relative to the calibration's folder). |
 | `cli`, `seed`, `sampling` | Added by `histo calibrate`: stores, n_per_slide, size, level, min_tissue_frac, sampling, min_glass_px, channel_order, reference_file, protocol; the seed; and the sampling strategy (`"stain"` or `"random"`). |
 
 ## `regions.json` (`RegionSet.to_json()`)

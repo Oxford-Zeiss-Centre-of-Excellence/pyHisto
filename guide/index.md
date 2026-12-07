@@ -23,7 +23,7 @@ H-DAB and others are built-in [staining protocols](imaging/staining-protocols.md
   aniline-blue amount above the first multi-Otsu threshold, larger than the scarlet
   amount, and not a nucleus (20.0 % of the tissue in this crop; an illustration, not a
   validated collagen measurement).
-  Image: OpenSlide test data, Zeiss-5 (Masson's trichrome, mouse kidney), Venklab, Pathology, UTHSCSA — CC0 1.0.</figcaption>
+  Image: OpenSlide test data, Zeiss-5 (Masson's trichrome, mouse kidney), Venklab, Pathology, UTHSCSA, CC0 1.0.</figcaption>
 </figure>
 
 ```python
@@ -69,7 +69,7 @@ is used. The CZI files are first converted to OME-Zarr by
   12 calibration regions (vector spread between regions: median 2.7° aniline blue,
   3.1° Biebrich scarlet), a crop of the QC sheet, the stain separation of one crop and its
   collagen mask (aniline blue, nuclei excluded, as above).
-  Image: OpenSlide test data, Zeiss-5 (Masson's trichrome, mouse kidney), Venklab, Pathology, UTHSCSA — CC0 1.0.</figcaption>
+  Image: OpenSlide test data, Zeiss-5 (Masson's trichrome, mouse kidney), Venklab, Pathology, UTHSCSA, CC0 1.0.</figcaption>
 </figure>
 
 The files each step writes (`calibration.json`, `stain_map.json`, `report.html`,
