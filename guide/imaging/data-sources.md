@@ -31,7 +31,7 @@ that fits it.
 |---|---|
 | Stain | Picrosirius Red without a counterstain, overstained: protocol `psr` |
 | Species, tissue | Mouse, lung |
-| Used in | [Deconvolving PSR without a counterstain](psr-only.md), [Compare stain-vector candidates](../howto/compare-candidates.md#example-an-overstained-psr-only-slide) |
+| Used in | [Deconvolving PSR without a counterstain](psr-only.md), [Compare stain-vector candidates](../howto/compare-candidates.md) |
 | Credit | Images: Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford. |
 | Licence | Shown with permission; not covered by the pyHisto code licence. |
 
