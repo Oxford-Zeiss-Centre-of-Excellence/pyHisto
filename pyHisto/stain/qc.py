@@ -951,7 +951,7 @@ def _candidates_bundle(cal, slide_map, out, cands=True, *, n_regions=_N_COMPARE_
     except ValueError:
         info["bootstrap"] = None
 
-    files = {"compare": [], "vectors": None, "leakage": None}
+    files = {"compare": [], "compare_caption": {}, "vectors": None, "leakage": None}
     if per:
         def dark95(p, b):
             od = np.maximum(-np.log10(np.maximum(p.astype(float), 1.0) / np.maximum(b, 1.0)), 0)
@@ -961,10 +961,12 @@ def _candidates_bundle(cal, slide_map, out, cands=True, *, n_regions=_N_COMPARE_
             s = slide_map[r.slide_id]
             rgb = s.read_region(r.level, r.x, r.y, r.w, r.h)
             upp = s.mpp * s.downsample(r.level) if getattr(s, "mpp", None) else None
-            name = f"compare_{i:03d}_{_safe(r.slide_id)}.png"
+            name = f"compare_{i:03d}.png"        # region index only (slide ids may be specimen IDs)
             _save_png(compare_candidates(rgb, cands, b, labels=[f"#{i} {r.slide_id}"],
                                          um_per_px=upp), out / name)
             files["compare"].append(name)
+            files.setdefault("compare_caption", {})[name] = (
+                f"region #{i}, slide {r.slide_id}, level {r.level}, x={r.x} y={r.y}")
             info["compare_regions"].append(i)
         try:
             _save_png(candidate_vector_plots(px, cands, bg), out / "candidate_vectors.png")
@@ -1013,7 +1015,7 @@ def report(calibration, slides, out_dir, *, candidates=None) -> Path:
     ``candidates.json`` (stain vectors, :func:`pyHisto.stain.separation`
     numbers on all used pixels and leakage per region,
     :func:`pyHisto.stain.bootstrap` of the calibration),
-    ``compare_<NNN>_<slide>.png`` (:func:`compare_candidates` on up to four
+    ``compare_<NNN>.png`` (:func:`compare_candidates` on up to four
     used regions with the darkest material), ``candidate_vectors.png``
     (:func:`candidate_vector_plots`) and ``leakage_by_region.png``
     (:func:`separation_boxplot`); report.html gains a "Candidates" section.
@@ -1145,7 +1147,8 @@ def _candidates_html(info) -> str:
     files = info["files"]
     for f in files.get("compare", []):
         figs.append(f"<figure><a href='{e(d)}/{e(f)}'><img src='{e(d)}/{e(f)}' alt='{e(f)}'></a>"
-                    f"<figcaption>{e(f)}: RGB | stain 1 | stain 2 per candidate</figcaption></figure>")
+                    f"<figcaption>{e(f)}: {e(files.get('compare_caption', {}).get(f, ''))}; "
+                    "per candidate RGB | stain 1 | stain 2 | vector plots</figcaption></figure>")
     if files.get("vectors"):
         f = files["vectors"]
         figs.append(f"<figure><a href='{e(d)}/{e(f)}'><img src='{e(d)}/{e(f)}' alt='candidate "
@@ -1160,7 +1163,10 @@ def _candidates_html(info) -> str:
             f"the used regions' pixels (<a href='{e(d)}/candidates.json'>{e(d)}/candidates.json"
             "</a>). leakage = median stain-2 share among the 5% darkest pixels; residual fraction "
             "= mean |residual| / mean total concentration; negative fraction = share of pixels "
-            "with a negative stain-1 or stain-2 concentration.</p>" + "".join(t) + b + "".join(figs)
+            "with a negative stain-1 or stain-2 concentration. Names read "
+            "<code>&lt;source of stain 1&gt;-&lt;source of stain 2&gt;</code>: est = estimated "
+            "by this calibration, ref = protocol reference, midNN = est turned NN% towards ref, "
+            "ext = measured from the extreme pixels.</p>" + "".join(t) + b + "".join(figs)
             + "<p>Record a choice with <code>histo select-stains calibration.json NAME "
             "--note TEXT</code>.</p>")
 
