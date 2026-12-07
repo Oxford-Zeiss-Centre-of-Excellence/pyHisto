@@ -346,6 +346,20 @@ class TestCompareCandidates:
         top, bottom = img[: h // 2], img[h // 2:]
         assert not np.array_equal(top[:, -48:], bottom[:, -48:])
 
+    def test_vector_plots_to_the_right_of_each_row(self, fan):
+        _, est, ref = fan
+        crop = make_slide_rgb((64, 64), seed=1, nodata_cols=0)[0]
+        cands = {"calibrated": est, "reference": ref}
+        plain = qc.compare_candidates(crop, cands, BG_TRUTH, panel_px=48, show_vectors=False)
+        with_v = qc.compare_candidates(crop, cands, BG_TRUTH, panel_px=48)
+        # default: three OD-plane plots (each about one panel wide) added on the right
+        assert with_v.shape[1] >= plain.shape[1] + 3 * 48
+        assert with_v.shape[0] == plain.shape[0]
+        # the vector column differs between the two candidates (different vectors)
+        h = with_v.shape[0]
+        right = with_v[:, plain.shape[1]:]
+        assert not np.array_equal(right[: h // 2], right[h // 2: h // 2 * 2])
+
     def test_bad_inputs(self):
         sm = StainMatrix(["PSR", "FG"], [PSR_TRUTH, FG_TRUTH])
         crop = np.zeros((8, 8, 3), np.uint8) + 200
