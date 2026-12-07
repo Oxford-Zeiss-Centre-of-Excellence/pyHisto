@@ -168,7 +168,7 @@ def candidates(calibration_or_stains, *, protocol=None, reference=None, pixels=N
     Args:
         calibration_or_stains: a :class:`~pyHisto.stain.Calibration`, a loaded
             ``calibration.json`` dict, a :class:`~pyHisto.stain.StainMatrix` or a
-            ``{name: [r, g, b]}`` mapping -- the "calibrated" matrix.
+            ``{name: [r, g, b]}`` mapping -- the estimate (``est``).
         protocol: built-in protocol name (see :func:`pyHisto.stain.protocols`)
             whose reference is used.
         reference: reference :class:`~pyHisto.stain.StainMatrix`; overrides
@@ -176,44 +176,45 @@ def candidates(calibration_or_stains, *, protocol=None, reference=None, pixels=N
             ``params`` (if any).
         pixels: true-RGB uint8 pixels, (N, 3) or (H, W, 3), e.g.
             :func:`pyHisto.stain.qc.calibration_pixels`; enables the
-            measured-extreme candidates.
+            ``ext`` candidates.
         background: glass RGB (I0) of ``pixels``, (3,) or (N, 3) per pixel;
             default: the calibration's fixed or pooled background, else the
             glass of ``pixels``.
-        steps: fractions ``t`` for the vectors moved towards the reference.
+        steps: fractions ``t`` for the ``midNN`` vectors (moved towards the reference).
         extra: ``{name: StainMatrix or {stain: [r, g, b]}}`` appended as given.
         dark_fraction: share of pixels taken as darkest (extreme stain 1).
         extreme_fraction: share of pixels taken as most stain-2-like.
 
     Returns:
-        ``{name: StainMatrix}`` in this order (``s1``/``s2`` = stain 1/2;
-        ``ref`` = reference, ``p`` = ``round(100 t)``):
+        ``{name: StainMatrix}``.  A name is ``<source of stain 1>-<source of
+        stain 2>``, with the sources
 
-        * ``calibrated``; ``reference``;
-        * ``calibrated_s1+reference_s2``, ``reference_s1+calibrated_s2``;
-        * per step: ``calibrated_s1+s2_toward_reference_p`` (calibrated stain 2
-          moved a fraction ``t`` of the way to the reference stain 2 by
-          :func:`slerp`) and ``s1_toward_reference_p+calibrated_s2``;
-        * with ``pixels``: ``extreme_s1+reference_s2``,
-          ``extreme_s1+calibrated_s2``, ``calibrated_s1+extreme_s2``,
-          ``reference_s1+extreme_s2``, ``extreme_s1+extreme_s2``;
-        * the ``extra`` matrices.
+        * ``est``: estimated by the calibration (the calibrated vector);
+        * ``ref``: the protocol reference;
+        * ``midNN``: ``est`` turned ``NN`` % of the way towards ``ref`` by
+          :func:`slerp` (``NN = round(100 t)`` for each ``t`` in ``steps``);
+        * ``ext``: measured from the extreme pixels (below; needs ``pixels``).
+
+        Order: ``est-est``, ``ref-ref``, ``est-ref``, ``ref-est``, per step
+        ``est-midNN`` and ``midNN-est``, then with ``pixels`` ``ext-ref``,
+        ``ext-est``, ``est-ext``, ``ref-ext``, ``ext-ext``, then the ``extra``
+        matrices.
 
         Stain names follow the reference (else the calibrated matrix); the
         calibrated vectors are taken in their order.  The residual of every
         matrix is the normalised cross product.  Combinations whose two
         vectors are less than ``MIN_CANDIDATE_ANGLE_DEG`` apart are skipped;
-        without a reference only the calibrated and measured ones remain.
+        without a reference only ``est-est`` and the ``ext`` ones remain.
 
     Extreme directions (generic for any two-stain protocol), from the pixels
     that pass the filter of :func:`separation`, with the calibrated vectors
     $s_1, s_2$ as basis:
 
-    * ``extreme_s1``: among the stain-1-dominant pixels ($c_1 > c_2$,
+    * ``ext`` for stain 1: among the stain-1-dominant pixels ($c_1 > c_2$,
       $c_1 > 0$, with $c = \mathrm{OD}\,V^{-1}$), the ``dark_fraction``
       with the largest $\lVert\mathrm{OD}\rVert$; the direction is the
       normalised component-wise median of their unit OD vectors.
-    * ``extreme_s2``: with $e_1 = s_1$ and $e_2$ the unit component of $s_2$
+    * ``ext`` for stain 2: with $e_1 = s_1$ and $e_2$ the unit component of $s_2$
       orthogonal to $s_1$, the in-plane angle
       $\varphi = \operatorname{atan2}(\mathrm{OD}\cdot e_2, \mathrm{OD}\cdot e_1)$;
       the ``extreme_fraction`` of pixels with the largest $\varphi$ (furthest
@@ -242,16 +243,16 @@ def candidates(calibration_or_stains, *, protocol=None, reference=None, pixels=N
         except ValueError:
             pass
 
-    add("calibrated", c1, c2, check=False)
+    add("est-est", c1, c2, check=False)
     if ref is not None:
         r1, r2 = ref.vectors[0], ref.vectors[1]
-        add("reference", r1, r2, check=False)
-        add("calibrated_s1+reference_s2", c1, r2)
-        add("reference_s1+calibrated_s2", r1, c2)
+        add("ref-ref", r1, r2, check=False)
+        add("est-ref", c1, r2)
+        add("ref-est", r1, c2)
         for t in steps:
             p = int(round(100 * float(t)))
-            add(f"calibrated_s1+s2_toward_reference_{p}", c1, slerp(c2, r2, t))
-            add(f"s1_toward_reference_{p}+calibrated_s2", slerp(c1, r1, t), c2)
+            add(f"est-mid{p}", c1, slerp(c2, r2, t))
+            add(f"mid{p}-est", slerp(c1, r1, t), c2)
 
     if pixels is not None:
         if background is None:
@@ -260,15 +261,15 @@ def candidates(calibration_or_stains, *, protocol=None, reference=None, pixels=N
         base = StainMatrix(names, [c1, c2])
         e1, e2 = _extremes(base, od, dark_fraction, extreme_fraction)
         if e1 is not None and ref is not None:
-            add("extreme_s1+reference_s2", e1, ref.vectors[1])
+            add("ext-ref", e1, ref.vectors[1])
         if e1 is not None:
-            add("extreme_s1+calibrated_s2", e1, c2)
+            add("ext-est", e1, c2)
         if e2 is not None:
-            add("calibrated_s1+extreme_s2", c1, e2)
+            add("est-ext", c1, e2)
         if e2 is not None and ref is not None:
-            add("reference_s1+extreme_s2", ref.vectors[0], e2)
+            add("ref-ext", ref.vectors[0], e2)
         if e1 is not None and e2 is not None:
-            add("extreme_s1+extreme_s2", e1, e2)
+            add("ext-ext", e1, e2)
 
     for name, m in (extra or {}).items():
         if name in out:
