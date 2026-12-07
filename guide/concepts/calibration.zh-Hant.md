@@ -65,7 +65,7 @@ $$
 
 <figure markdown="span">
   ![以這些向量分離的一個取樣區域：RGB、PSR、FG 與 Residual 面板](../assets/img/figures/calibration_result_strip.jpg)
-  <figcaption markdown>結果：以校準後的向量對一個取樣區域做去卷積：RGB | PSR | FG | Residual
+  <figcaption markdown>結果：以校準後的向量對一個取樣區域做去卷積：RGB、PSR、FG、Residual
   （Residual 幾乎是空白，代表兩個向量足以解釋影像的顏色）。色塊採用 QuPath 的染劑顏色。
   Images: Dafni Gyftaki-Venieri and Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.</figcaption>
 </figure>

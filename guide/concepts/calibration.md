@@ -73,7 +73,7 @@ edge of its own cloud of pixels.
 <figure markdown="span">
   ![One sampled region separated with these vectors: RGB, PSR, FG and Residual panels](../assets/img/figures/calibration_result_strip.jpg)
   <figcaption markdown>Result: one sampled region deconvolved with the calibrated vectors:
-  RGB | PSR | FG | Residual (a near-empty residual means the two vectors explain the colours).
+  RGB, PSR, FG, Residual (a near-empty residual means the two vectors explain the colours).
   Swatches use QuPath's stain colours. Images: Dafni Gyftaki-Venieri and Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.</figcaption>
 </figure>
 

@@ -75,7 +75,7 @@ $$
 
 </div>
 </div>
-<p class="ph-caption" markdown>左：切片與兩個裁切位置（1：呼吸道周圍的緻密膠原蛋白，2：肺泡組織）。右：每個裁切影像搭配三個候選；每一列依序為 RGB | PSR | BG（苦味酸）| 染色向量。使用 `est-est` 時，最深的纖維出現在 BG 欄；使用 `ref-ref` 時則留在 PSR，BG 只保留橘色的組織（肌肉、上皮）。 影像：Nan Yang，Nanchahal 研究組，牛津大學 Kennedy 風濕病研究所。（Images: Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.）</p>
+<p class="ph-caption" markdown>左：切片與兩個裁切位置（1：呼吸道周圍的緻密膠原蛋白，2：肺泡組織）。右：每個裁切影像搭配三個候選；每一列依序為 RGB、PSR、BG（苦味酸）、染色向量。使用 `est-est` 時，最深的纖維出現在 BG 欄；使用 `ref-ref` 時則留在 PSR，BG 只保留橘色的組織（肌肉、上皮）。 影像：Nan Yang，Nanchahal 研究組，牛津大學 Kennedy 風濕病研究所。（Images: Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.）</p>
 
 ## 如何檢查你的切片
 

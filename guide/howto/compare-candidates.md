@@ -200,7 +200,7 @@ In each plane, check where the vectors run relative to the cloud:
 
 </div>
 </div>
-<p class="ph-caption" markdown>`qc.compare_candidates()` on a real slide: left, where the crops are; right, one tab per crop, one row per candidate (RGB | stain 1 | stain 2 | stain vectors). Images: Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.</p>
+<p class="ph-caption" markdown>`qc.compare_candidates()` on a real slide: left, where the crops are; right, one tab per crop, one row per candidate (RGB, stain 1, stain 2, stain vectors). Images: Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.</p>
 
 `qc.compare_candidates(crops, candidates, background)` draws one row per
 candidate on the same crops. The report uses up to four used regions with the

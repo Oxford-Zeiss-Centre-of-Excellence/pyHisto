@@ -126,7 +126,7 @@ The **QC sheet** is the quickest check:
   uncovered area (no-data) in black with a magenta outline, and the numbered
   region boxes. A 1 mm scale bar sits in the corner.
 - **Below**: 4 rows × 2 regions. Each region is a strip of four squares,
-  **RGB | PSR | FG | Residual**, under a caption bar with its number, `used`
+  **RGB, PSR, FG, Residual**, under a caption bar with its number, `used`
   or `not used`, its position, and how far its own PSR and FG vectors were
   from the result.
 - The **RGB** square is **white-corrected**: each channel is scaled so that the

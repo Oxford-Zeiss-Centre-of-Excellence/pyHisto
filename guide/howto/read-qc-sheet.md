@@ -22,9 +22,9 @@ all on a grid of square panels 8 wide.
     - a scale bar (bottom right).
 - **Below: 4 rows of 2 regions, 8 regions per sheet.** Each region is a
   caption bar over a strip of four squares:
-  **RGB | stain 1 | stain 2 | Residual**, named after your
+  **RGB, stain 1, stain 2, Residual**, named after your
   [staining protocol](../imaging/staining-protocols.md) (on this PSR + FG
-  example: RGB | PSR | FG | Residual). A slide with more than 8 regions gets more
+  example: RGB, PSR, FG, Residual). A slide with more than 8 regions gets more
   sheets (`qc_sheet_<slide>_02.png`, ...); empty slots stay white.
 
 The caption reads, for example, `#0  used  x=29871 y=5351 L0  PSR 5.3°  FG 1.9°`:

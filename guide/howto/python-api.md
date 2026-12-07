@@ -122,7 +122,7 @@ Stain Editor* (the figure above).
 
 <figure markdown="span">
   ![RGB, PSR, FG and Residual panels of one region](../assets/img/figures/calibration_result_strip.jpg){ loading=lazy }
-  <figcaption markdown>`qc.channel_separation()`: one region as RGB | PSR | FG | Residual. `qc.region_sheets()` and `qc.report()` put the overview and all regions on one page (see [Interpret the QC sheet](read-qc-sheet.md)). Images: Dafni Gyftaki-Venieri and Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.</figcaption>
+  <figcaption markdown>`qc.channel_separation()`: one region as RGB, PSR, FG, Residual. `qc.region_sheets()` and `qc.report()` put the overview and all regions on one page (see [Interpret the QC sheet](read-qc-sheet.md)). Images: Dafni Gyftaki-Venieri and Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.</figcaption>
 </figure>
 
 

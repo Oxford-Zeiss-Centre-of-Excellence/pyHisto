@@ -89,7 +89,7 @@ it, and they are about 61° apart.
 
 </div>
 </div>
-<p class="ph-caption" markdown>Left: the section with the two crops (1: dense collagen around an airway, 2: alveolar tissue). Right: each crop with three candidates; each row is RGB | PSR | BG (picric acid) | stain vectors. With `est-est` the darkest fibres appear in the BG column; with `ref-ref` they stay in PSR, and BG keeps the orange tissue (muscle, epithelium). Images: Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.</p>
+<p class="ph-caption" markdown>Left: the section with the two crops (1: dense collagen around an airway, 2: alveolar tissue). Right: each crop with three candidates; each row is RGB, PSR, BG (picric acid), stain vectors. With `est-est` the darkest fibres appear in the BG column; with `ref-ref` they stay in PSR, and BG keeps the orange tissue (muscle, epithelium). Images: Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.</p>
 
 ## How to check your slides
 

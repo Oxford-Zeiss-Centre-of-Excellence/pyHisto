@@ -121,7 +121,7 @@ report: qc/slide/report.html
 - **上方**：裁切到組織範圍、橫跨整張表寬度的切片，組織輪廓以綠色標示，掃描器未涵蓋的區域（無資料區域）
   為黑色並以洋紅色勾勒，另有編號的區域方框。角落有 1 mm 的比例尺。
 - **下方**：4 列 × 2 個區域。每個區域是一條由四個方格組成的條帶，
-  **RGB | PSR | FG | Residual**，上方的標題列顯示編號、`used` 或 `not used`、
+  **RGB、PSR、FG、Residual**，上方的標題列顯示編號、`used` 或 `not used`、
   位置，以及它自己的 PSR 和 FG 向量與結果相差多少。
 - **RGB** 方格經過**白色校正**：每個通道都經過縮放，讓切片背景變成純白，
   $I'_c = \min\!\big(255,\ \operatorname{round}(255 \cdot I_c / I_{0,c})\big)$

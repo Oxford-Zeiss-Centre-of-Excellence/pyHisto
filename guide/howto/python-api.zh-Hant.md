@@ -119,7 +119,7 @@ $\mathbf{C} = \mathbf{OD}\,V^{-1}$，其中染色向量為 $V$ 的各列
 
 <figure markdown="span">
   ![一個區域的 RGB、PSR、FG 與 Residual 面板](../assets/img/figures/calibration_result_strip.jpg){ loading=lazy }
-  <figcaption markdown>`qc.channel_separation()`：一個區域的 RGB | PSR | FG | Residual。`qc.region_sheets()` 與 `qc.report()` 會把總覽和所有區域放在同一頁（見[解讀 QC 表](read-qc-sheet.md)）。Images: Dafni Gyftaki-Venieri and Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.</figcaption>
+  <figcaption markdown>`qc.channel_separation()`：一個區域的 RGB、PSR、FG、Residual。`qc.region_sheets()` 與 `qc.report()` 會把總覽和所有區域放在同一頁（見[解讀 QC 表](read-qc-sheet.md)）。Images: Dafni Gyftaki-Venieri and Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.</figcaption>
 </figure>
 
 

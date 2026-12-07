@@ -20,9 +20,9 @@
       **深灰色** = 已停用；
     - 比例尺（右下角）。
 - **下方：4 列、每列 2 個區域，每張表 8 個區域。** 每個區域是一條標題列，
-  下方是由四個方格組成的條帶：**RGB | 染劑 1 | 染劑 2 | Residual**，名稱來自你的
+  下方是由四個方格組成的條帶：**RGB、染劑 1、染劑 2、Residual**，名稱來自你的
   [染色方法](../imaging/staining-protocols.md)（在這個 PSR + FG 例子中是
-  RGB | PSR | FG | Residual）。超過 8 個區域的
+  RGB、PSR、FG、Residual）。超過 8 個區域的
   切片會有更多張表（`qc_sheet_<slide>_02.png`、...）；空位維持白色。
 
 標題的內容例如 `#0  used  x=29871 y=5351 L0  PSR 5.3°  FG 1.9°`：
