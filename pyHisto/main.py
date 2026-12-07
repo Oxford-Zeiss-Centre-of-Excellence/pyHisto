@@ -205,8 +205,8 @@ def get_parser():
     cal.add_argument("--channel-order", default=None,
                      help="stored channel order for unlabelled stores (RGB or BGR)")
     cal.add_argument("--candidates", action="store_true",
-                     help="also write candidates/: alternative stain matrices (calibrated, "
-                          "protocol reference, mixtures, measured extremes) with separation "
+                     help="also write candidates/: alternative stain matrices (est-est, ref-ref, "
+                          "mixtures, midNN, measured extremes) with separation "
                           "numbers, comparison sheets and vector plots; pick one with "
                           "'histo select-stains'")
     cal.set_defaults(func=calibrate_command)
@@ -217,7 +217,10 @@ def get_parser():
                     "(and stain_map.json next to it). The first estimate is kept under "
                     "'estimated_stains' and the choice is recorded in params.selection.")
     sel.add_argument("calibration", help="calibration.json written by 'histo calibrate'")
-    sel.add_argument("name", help="candidate name (see candidates/candidates.json)")
+    sel.add_argument("name", help="candidate name, <source of stain 1>-<source of stain 2> with "
+                                  "est (estimated), ref (protocol reference), midNN, ext "
+                                  "(extreme pixels), e.g. ref-ref or est-mid50; see "
+                                  "candidates/candidates.json")
     sel.add_argument("--note", default=None, help="free text stored with the selection")
     sel.add_argument("--candidates-dir", default=None,
                      help="folder of the candidate stain maps (default: candidates/ next to "
