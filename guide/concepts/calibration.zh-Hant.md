@@ -32,24 +32,6 @@ $$
 
 **所用的影像、得到的染色向量，以及結果：**
 
-<div class="ph-side ph-side--wide" markdown>
-<div class="ph-side__img" markdown>
-
-![教學用小鼠肺臟場景與 12 個編號取樣區域](../assets/img/figures/calibration_region_overlay.jpg)
-
-</div>
-<div class="ph-side__body" markdown>
-
-![三張像素光密度散佈圖（紅對綠、紅對藍、綠對藍）；每個點以該像素本身的顏色繪製，校準後的 PSR 與 FG 向量以各自的染劑顏色從原點畫出](../assets/img/figures/stain_vectors_od_planes.jpg)
-
-</div>
-</div>
-
-<p class="ph-caption" markdown>以 QuPath「Visual Stain Editor」的方式呈現染色向量：取自教學用小鼠肺臟 12 個取樣區域的
-  10,000 個染色像素，畫在光密度空間中（每個點都是它經白色校正後的顏色），校準得到的 PSR 與 FG 向量
-  以 QuPath 的染劑顏色從原點畫出。只含一種染劑的像素落在該向量的直線上；混合染色則填滿兩線之間的扇形區域。
-  此圖由 `histo.stain.qc.vector_plots` 產生；`histo calibrate` 會把它寫成 `stain_vectors.png`。
-  Images: Dafni Gyftaki-Venieri and Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.</p>
 
 | 染劑 | | 校準後的 OD 向量 (R, G, B) | 參考 `psr-fg` | 與參考的夾角 | 變異 中位數 / p95 |
 |---|:-:|---|---|:-:|:-:|
@@ -62,13 +44,6 @@ $$
 
 請像在 QuPath 中一樣檢查這些散佈圖（見 QuPath 文件
 [*Separating stains → Check scatterplots*](https://qupath.readthedocs.io/en/stable/docs/tutorials/separating_stains.html#check-scatterplots)）：每種染劑的直線應沿著它自己那團像素的邊緣延伸。
-
-<figure markdown="span">
-  ![以這些向量分離的一個取樣區域：RGB、PSR、FG 與 Residual 面板](../assets/img/figures/calibration_result_strip.jpg)
-  <figcaption markdown>結果：以校準後的向量對一個取樣區域做去卷積：RGB、PSR、FG、Residual
-  （Residual 幾乎是空白，代表兩個向量足以解釋影像的顏色）。色塊採用 QuPath 的染劑顏色。
-  Images: Dafni Gyftaki-Venieri and Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.</figcaption>
-</figure>
 
 
 pyHisto 使用 QuPath 本身的演算法（「Estimate stain vectors」，QuPath 0.7.0），
@@ -221,17 +196,6 @@ flowchart LR
 感測器和白平衡設定記錄下來。因此空白玻片通常不是 `(255, 255, 255)`，而是帶點
 色調的灰色，而且會因掃描器、燈源、切片甚至日期而不同：世上有許多**不同的白色**。
 
-<figure markdown="span">
-  ![七個實際量測的空白玻片顏色色塊，每個旁邊有一條純白色條：四個肝臟 PSR 影像塊是偏粉紅的灰色（約 230, 220, 220）；三色染色腎臟掃描與小鼠肺臟教學切片是約 210 的中性灰；一張 H&E 掃描為 246, 243, 243](../assets/img/figures/wb_different_whites.jpg)
-  <figcaption markdown>不同的白色：真實掃描中量測到的空白玻片顏色（各通道眾數，
-  與 pyHisto 量測 $I_0$ 的方式相同），每個旁邊都有一條純 `(255, 255, 255)` 色條。
-  肝臟 PSR 影像塊：Decoding Fibrosis / CoCoMASLD tiles, Wojciechowska M., Zenodo,
-  [doi:10.5281/zenodo.20929332](https://doi.org/10.5281/zenodo.20929332),
-  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。腎臟三色染色：
-  OpenSlide test data, Zeiss-5, Venklab, Pathology, UTHSCSA（CC0）。H&E：OpenSlide
-  test data, Aperio CMU-1-Small-Region（CC0）。小鼠肺臟：影像：Dafni
-  Gyftaki-Venieri 與 Nan Yang，Nanchahal 研究組，牛津大學 Kennedy 風濕病研究所。</figcaption>
-</figure>
 
 ### 為什麼 OD 需要正確的白色
 

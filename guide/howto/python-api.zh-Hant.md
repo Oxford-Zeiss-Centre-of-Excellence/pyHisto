@@ -17,11 +17,6 @@ thumb = slides[0].thumbnail(1024)
 `slide_id` 預設為 store 的資料夾名稱，用來在區域和結果中識別切片；兩個同名的
 store 需要不同的 `slide_id=`。
 
-<figure markdown="span">
-  ![左：切片縮圖與橘色方框；右：read_region 對該方框回傳的 512 × 512 RGB 影像塊](../assets/img/figures/api_open_slide.jpg){ loading=lazy }
-  <figcaption markdown>`thumbnail()` 給出整張切片；`read_region()` 只回傳你要求的像素（橘色方框），而且是真實 RGB。小鼠肺臟，第 16 週。Images: Dafni Gyftaki-Venieri and Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.</figcaption>
-</figure>
-
 
 ## 染色矩陣
 
@@ -56,11 +51,6 @@ sm = histo.stain.estimate(rgb, background=(212, 214, 212), reference=sm)
 就使用像素各通道的眾數（與 QuPath GUI 的行為相同）。`smooth=True` 會先套用
 QuPath 的 2 次 3×3 平均濾波。
 
-<figure markdown="span">
-  ![三個平面上的像素光密度與估計出的染色向量](../assets/img/figures/stain_vectors_od_planes.jpg){ loading=lazy }
-  <figcaption markdown>`estimate()` 找到的東西：像素的光密度，以及包住它們的兩個染色向量（QuPath 風格的呈現，見[染色向量與校準](../concepts/calibration.md)）。Images: Dafni Gyftaki-Venieri and Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.</figcaption>
-</figure>
-
 
 ## 取樣、檢視、校準
 
@@ -80,20 +70,6 @@ cal.stains, cal.variance, cal.excluded, cal.deviations, cal.pooled
 `RegionSet` JSON 是檢視區域時交換用的格式（規劃中的檢視應用程式會編輯這個
 檔案）。只會使用 `enabled` 的區域；結果中的索引（`excluded`、`deviations`、
 `per_region`）指的是在 `regions.enabled()` 中的位置。
-
-<div class="ph-side" markdown>
-<div class="ph-side__img" markdown>
-
-![切片總覽與 12 個建議區域](../assets/img/figures/calibration_region_overlay.jpg)
-
-</div>
-<div class="ph-side__body" markdown>
-
-![每種染劑各區域偏差的盒鬚圖](../assets/img/figures/calibration_stain_variance.jpg)
-
-</div>
-</div>
-<p class="ph-caption" markdown>左：`propose_regions()` 在切片上選出的區域。右：`cal.variance`，每個區域的向量與校準結果相差多少。Images: Dafni Gyftaki-Venieri and Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.</p>
 
 
 ## QC 影像
@@ -115,12 +91,7 @@ qc.report(cal, slides, "qc/out")                                # the whole bund
 $\mathbf{C} = \mathbf{OD}\,V^{-1}$，其中染色向量為 $V$ 的各列
 （[細節](../concepts/calibration.md)），用於 QC，不適合處理整張切片。
 `qc.vector_plots` 會把像素的光密度畫在紅–綠、紅–藍、綠–藍三個平面上並加上染色向量，
-與 QuPath 的「Visual Stain Editor」相同（即上方的圖）。
-
-<figure markdown="span">
-  ![一個區域的 RGB、PSR、FG 與 Residual 面板](../assets/img/figures/calibration_result_strip.jpg){ loading=lazy }
-  <figcaption markdown>`qc.channel_separation()`：一個區域的 RGB、PSR、FG、Residual。`qc.region_sheets()` 與 `qc.report()` 會把總覽和所有區域放在同一頁（見[解讀 QC 表](read-qc-sheet.md)）。Images: Dafni Gyftaki-Venieri and Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.</figcaption>
-</figure>
+與 QuPath 的「Visual Stain Editor」相同。
 
 
 ## 儲存與重新載入

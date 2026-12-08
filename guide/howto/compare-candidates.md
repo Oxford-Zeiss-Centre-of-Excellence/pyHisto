@@ -182,25 +182,6 @@ In each plane, check where the vectors run relative to the cloud:
 
 ## 4. Compare the separations side by side
 
-<div class="ph-side ph-side--wide" markdown>
-<div class="ph-side__img" markdown>
-
-![Overstained PSR-only mouse lung section with the two crop positions](../assets/img/figures/candidates_real_overview.jpg)
-
-</div>
-<div class="ph-side__body" markdown>
-
-=== "Crop 1"
-
-    ![Crop 1 separated with est-est, est-mid50 and ref-ref: RGB, PSR, BG and stain-vector plots](../assets/img/figures/candidates_real_crop1.jpg)
-
-=== "Crop 2"
-
-    ![Crop 2 separated with est-est, est-mid50 and ref-ref: RGB, PSR, BG and stain-vector plots](../assets/img/figures/candidates_real_crop2.jpg)
-
-</div>
-</div>
-<p class="ph-caption" markdown>`qc.compare_candidates()` on a real slide: left, where the crops are; right, one tab per crop, one row per candidate (RGB, stain 1, stain 2, stain vectors). Images: Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.</p>
 
 `qc.compare_candidates(crops, candidates, background)` draws one row per
 candidate on the same crops. The report uses up to four used regions with the

@@ -82,22 +82,6 @@ report: qc/slide/report.html
 The run is easier to judge with two pictures of it, both written into the QC
 folder or drawn from `calibration.json`:
 
-<figure markdown="span">
-  ![Slide thumbnail with the tissue outlined in green and 12 numbered cyan boxes, mostly around airways and vessels](../assets/img/figures/calibration_region_overlay.jpg){ width="640" }
-  <figcaption markdown>Where the 12 regions fell (`overlay_<slide>.png`, made by
-  `histo.stain.qc.region_overlay`): white-corrected thumbnail, tissue outline
-  in green, the scanner's no-data area in black, region boxes numbered as in the
-  QC sheet, 1 mm scale bar. PSR/FG-stained mouse lung, week 16.
-  Images: Dafni Gyftaki-Venieri and Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.</figcaption>
-</figure>
-
-<figure markdown="span">
-  ![Box-and-whisker plot: stain (PSR, FG, Residual) on the x-axis, each region's deviation in degrees on the y-axis, one dot per region](../assets/img/figures/calibration_stain_variance.jpg)
-  <figcaption markdown>The same stain variance as the table above: one box per stain (median, quartiles,
-  whiskers at 1.5 × IQR), one dot per region (`deviations` in `calibration.json`). FG regions sit tightly around 2°; PSR regions spread out to
-  13°. Same mouse lung as above.
-  Images: Dafni Gyftaki-Venieri and Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.</figcaption>
-</figure>
 
 ## 3. Look at the QC report
 
@@ -115,11 +99,6 @@ Open `qc/slide/report.html` in a browser. The folder contains:
 
 The **QC sheet** is the quickest check:
 
-<figure markdown="span">
-  ![A QC sheet: slide overview on top with numbered region boxes; below, 8 regions in 2 columns, each a strip of RGB, PSR, FG and Residual](../assets/qc_sheet_example.jpg)
-  <figcaption markdown>QC sheet of a PSR/FG-stained mouse lung, week 16.
-  Images: Dafni Gyftaki-Venieri and Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.</figcaption>
-</figure>
 
 - **Top**: the slide, cropped to the tissue and spanning the full sheet width,
   with the tissue outline in green, the scanner's

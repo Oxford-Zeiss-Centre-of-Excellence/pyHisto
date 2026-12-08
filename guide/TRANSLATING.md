@@ -36,7 +36,7 @@ under the language in `mkdocs.yml`.
    `Residual`), terminal output and URLs.
 3. **Keep the maths identical**: copy `$...$` and `$$...$$` blocks unchanged;
    translate only the words around them. Every formula matches the code.
-4. **Keep image paths unchanged** (`../assets/qc_sheet_example.jpg`);
+4. **Keep image paths unchanged** (`../assets/img/figures/protocol_he.jpg`);
    translate only the alt text in `![…]`.
 5. **Keep admonitions, tabs, cards and buttons** (`!!! tip`, `=== "Python"`,
    `{ .md-button }`) as they are; translate only their visible titles/text.

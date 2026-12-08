@@ -56,10 +56,6 @@ fibres in the picric-acid channel.
 On a real overstained slide the same pattern appears: one fan, a flat top in
 green OD near 0.85, and fitted vectors only 17.8° apart.
 
-<figure markdown="span">
-  ![Overstained PSR-only mouse lung: OD scatter with the calibrated and the reference vectors](../assets/img/figures/candidates_real_vector_plots.jpg){ loading=lazy }
-  <figcaption markdown>Overstained PSR-only mouse lung, pixels from 27 crops of 9 sections. Top: `est-est` (calibrated vectors), inside the fan. Bottom: `ref-ref` (protocol reference), enclosing it. Images: Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.</figcaption>
-</figure>
 
 ## What the protocol reference does
 
@@ -71,25 +67,6 @@ what PSR explains goes to picric acid: the yellow tint of muscle and
 cytoplasm. The two vectors **enclose** the cloud instead of cutting through
 it, and they are about 61° apart.
 
-<div class="ph-side ph-side--wide" markdown>
-<div class="ph-side__img" markdown>
-
-![Overstained PSR-only mouse lung section with the two crop positions](../assets/img/figures/candidates_real_overview.jpg)
-
-</div>
-<div class="ph-side__body" markdown>
-
-=== "Crop 1"
-
-    ![Crop 1 separated with est-est, est-mid50 and ref-ref: RGB, PSR, BG and stain-vector plots](../assets/img/figures/candidates_real_crop1.jpg)
-
-=== "Crop 2"
-
-    ![Crop 2 separated with est-est, est-mid50 and ref-ref: RGB, PSR, BG and stain-vector plots](../assets/img/figures/candidates_real_crop2.jpg)
-
-</div>
-</div>
-<p class="ph-caption" markdown>Left: the section with the two crops (1: dense collagen around an airway, 2: alveolar tissue). Right: each crop with three candidates; each row is RGB, PSR, BG (picric acid), stain vectors. With `est-est` the darkest fibres appear in the BG column; with `ref-ref` they stay in PSR, and BG keeps the orange tissue (muscle, epithelium). Images: Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.</p>
 
 ## How to check your slides
 

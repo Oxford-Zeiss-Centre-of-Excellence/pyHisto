@@ -79,22 +79,6 @@ report: qc/slide/report.html
 用兩張圖來看這次執行會更容易判斷，兩者都寫在 QC 資料夾裡，或可從
 `calibration.json` 畫出：
 
-<figure markdown="span">
-  ![切片縮圖：組織以綠色勾勒，12 個編號的青色方框大多位於氣道與血管周圍](../assets/img/figures/calibration_region_overlay.jpg){ width="640" }
-  <figcaption markdown>12 個區域的位置（`overlay_<slide>.png`，由
-  `histo.stain.qc.region_overlay` 產生）：經白色校正的縮圖，組織輪廓為綠色，
-  掃描器的無資料區域為黑色，區域方框的編號與 QC 表相同，比例尺 1 mm。
-  PSR/FG 染色小鼠肺臟（第 16 週）。
-  影像：Dafni Gyftaki-Venieri 與 Nan Yang，Nanchahal 研究組，牛津大學 Kennedy 風濕病研究所。</figcaption>
-</figure>
-
-<figure markdown="span">
-  ![盒鬚圖：x 軸為染劑（PSR、FG、Residual），y 軸為每個區域的偏差角度，每個區域一個點](../assets/img/figures/calibration_stain_variance.jpg)
-  <figcaption markdown>與上表相同的染色變異：每種染劑一個盒鬚（中位數、四分位數，鬚線為 1.5 × IQR），
-  每個區域一個點（`calibration.json` 中的 `deviations`）。FG 的區域緊密集中在
-  2° 左右；PSR 的區域則散布到 13°。與上圖同一個小鼠肺臟。
-  影像：Dafni Gyftaki-Venieri 與 Nan Yang，Nanchahal 研究組，牛津大學 Kennedy 風濕病研究所。</figcaption>
-</figure>
 
 ## 3. 檢視 QC 報告
 
@@ -112,11 +96,6 @@ report: qc/slide/report.html
 
 **QC 表**是最快的檢查方式：
 
-<figure markdown="span">
-  ![QC 表：上方是切片總覽和編號的區域方框；下方是分成 2 欄的 8 個區域，每個區域是一條 RGB、PSR、FG 和 Residual 的條帶](../assets/qc_sheet_example.jpg)
-  <figcaption markdown>PSR/FG 染色小鼠肺臟（第 16 週）的 QC 表。
-  影像：Dafni Gyftaki-Venieri 與 Nan Yang，Nanchahal 研究組，牛津大學 Kennedy 風濕病研究所。</figcaption>
-</figure>
 
 - **上方**：裁切到組織範圍、橫跨整張表寬度的切片，組織輪廓以綠色標示，掃描器未涵蓋的區域（無資料區域）
   為黑色並以洋紅色勾勒，另有編號的區域方框。角落有 1 mm 的比例尺。

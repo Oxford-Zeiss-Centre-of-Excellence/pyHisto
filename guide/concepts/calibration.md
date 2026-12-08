@@ -37,25 +37,6 @@ some FG is counted as PSR (or the reverse), and the collagen % moves.
 
 **The image used, the stain vectors found, and the result:**
 
-<div class="ph-side ph-side--wide" markdown>
-<div class="ph-side__img" markdown>
-
-![The tutorial mouse-lung scene with the 12 numbered sampling regions](../assets/img/figures/calibration_region_overlay.jpg)
-
-</div>
-<div class="ph-side__body" markdown>
-
-![Three scatter plots of pixel optical density (Red vs Green, Red vs Blue, Green vs Blue); each point is drawn in its own pixel colour, and the calibrated PSR and FG vectors are lines from the origin in their stain colours](../assets/img/figures/stain_vectors_od_planes.jpg)
-
-</div>
-</div>
-
-<p class="ph-caption" markdown>The stain vectors seen the way QuPath's *Visual Stain Editor* shows them:
-  10,000 stained pixels from the 12 sampled regions of the tutorial mouse lung, plotted in optical
-  density (each dot in its own white-corrected colour), with the calibrated PSR and FG vectors drawn
-  from the origin in QuPath's stain colours. Pixels made of one stain fall along its line; mixtures
-  fill the wedge between them. Produced by `histo.stain.qc.vector_plots`; `histo calibrate` writes
-  it as `stain_vectors.png`. Images: Dafni Gyftaki-Venieri and Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.</p>
 
 | Stain | | Calibrated OD vector (R, G, B) | Reference `psr-fg` | Angle to reference | Variance median / p95 |
 |---|:-:|---|---|:-:|:-:|
@@ -69,13 +50,6 @@ Background $I_0$ = (212, 214, 212), measured on this slide; 12 of 12 regions use
 Check the scatterplots the same way you would in QuPath (see QuPath's
 [*Separating stains → Check scatterplots*](https://qupath.readthedocs.io/en/stable/docs/tutorials/separating_stains.html#check-scatterplots)): each stain's line should run along the
 edge of its own cloud of pixels.
-
-<figure markdown="span">
-  ![One sampled region separated with these vectors: RGB, PSR, FG and Residual panels](../assets/img/figures/calibration_result_strip.jpg)
-  <figcaption markdown>Result: one sampled region deconvolved with the calibrated vectors:
-  RGB, PSR, FG, Residual (a near-empty residual means the two vectors explain the colours).
-  Swatches use QuPath's stain colours. Images: Dafni Gyftaki-Venieri and Nan Yang, Nanchahal Group, Kennedy Institute of Rheumatology, University of Oxford.</figcaption>
-</figure>
 
 
 pyHisto uses QuPath's own algorithm ("Estimate stain vectors", QuPath 0.7.0),
@@ -246,19 +220,6 @@ setting. So the empty glass is usually not `(255, 255, 255)` but a slightly
 tinted grey, and it differs between scanners, lamps, slides and even days:
 there are many **different whites**.
 
-<figure markdown="span">
-  ![Seven colour swatches of measured empty glass, each next to a pure white strip: four liver PSR tiles with pinkish greys around 230, 220, 220; a trichrome kidney scan and the mouse lung tutorial slide with neutral greys around 210; an H&E scan at 246, 243, 243](../assets/img/figures/wb_different_whites.jpg)
-  <figcaption markdown>Different whites: the measured colour of empty glass
-  (per-channel mode, as pyHisto measures $I_0$) in real scans, each next to a
-  pure `(255, 255, 255)` strip. Liver PSR tiles: Decoding Fibrosis / CoCoMASLD
-  tiles, Wojciechowska M., Zenodo,
-  [doi:10.5281/zenodo.20929332](https://doi.org/10.5281/zenodo.20929332),
-  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Kidney trichrome:
-  OpenSlide test data, Zeiss-5, Venklab, Pathology, UTHSCSA (CC0). H&E: OpenSlide
-  test data, Aperio CMU-1-Small-Region (CC0). Mouse lung: Images: Dafni
-  Gyftaki-Venieri and Nan Yang, Nanchahal Group, Kennedy Institute of
-  Rheumatology, University of Oxford.</figcaption>
-</figure>
 
 ### Why OD needs the right white
 
